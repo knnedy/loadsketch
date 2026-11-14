@@ -1,6 +1,7 @@
 "use client";
 
-import { MainMenu } from "./main-menu";
+import Link from "next/link";
+import { FileMenu, MainMenu } from "./main-menu";
 import { MenuTip, useMenuTip } from "./menu-tip";
 import { ProjectName } from "./project-name";
 import { SaveStatus } from "./save-status";
@@ -15,7 +16,7 @@ export function ProjectIsland({
   const { visible, dismiss } = useMenuTip();
 
   return (
-    <div className="absolute top-4 left-4 z-20 flex h-10 items-center gap-2 rounded-2xl border border-border bg-card/95 pr-3 pl-1.5 shadow-lg backdrop-blur-sm">
+    <div className="absolute top-4 left-4 z-20 flex h-10 items-center gap-2 rounded-2xl border border-border bg-card/95 px-1.5 shadow-lg backdrop-blur-sm">
       <div className="relative">
         <MainMenu
           showTooltip={!visible}
@@ -25,8 +26,17 @@ export function ProjectIsland({
         />
         {visible && <MenuTip onDismiss={dismiss} />}
       </div>
+      <Link
+        href="/projects"
+        className="shrink-0 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:text-foreground">
+        Projects
+      </Link>
+      <span aria-hidden className="text-sm text-muted-foreground/50">
+        /
+      </span>
       <ProjectName projectId={projectId} initialName={projectName} />
       <SaveStatus projectId={projectId} />
+      <FileMenu />
     </div>
   );
 }
