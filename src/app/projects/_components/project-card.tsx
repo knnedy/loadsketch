@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { MoreHorizontal, Pencil, Trash2, Waypoints } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,11 +20,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  formatPreviewCounts,
+  type ProjectPreview,
+} from "@/lib/project-preview";
 import { MAX_PROJECT_NAME_LENGTH } from "@/lib/utils";
 import { deleteProject, renameProject, type ActionResult } from "../actions";
-import { RelativeTime } from "./relative-time";
-import type { ProjectPreview } from "@/lib/project-preview";
 import { ProjectPreviewSvg } from "./project-preview-svg";
+import { RelativeTime } from "./relative-time";
 
 type ActionError = Extract<ActionResult, { ok: false }>["error"];
 
@@ -192,10 +195,10 @@ export function ProjectCard({
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-foreground/25">
+    <div className="group relative h-full overflow-hidden rounded-2xl border border-border bg-card transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg motion-reduce:hover:translate-y-0">
       <Link
         href={`/projects/${id}`}
-        className="block outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-inset">
+        className="flex h-full flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-inset">
         <div
           className="relative aspect-16/10 border-b border-border bg-muted/30"
           style={{
@@ -204,7 +207,7 @@ export function ProjectCard({
             backgroundSize: "24px 24px",
           }}>
           {preview ? (
-            <div className="absolute inset-0 p-3">
+            <div className="absolute inset-0 p-4">
               <ProjectPreviewSvg preview={preview} />
             </div>
           ) : (
@@ -216,29 +219,26 @@ export function ProjectCard({
           )}
         </div>
 
-        <div className="flex items-end justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {name}
-            </p>
-            <p className="text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <p className="truncate text-[15px] font-semibold text-foreground">
+            {name}
+          </p>
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span className="truncate">
               Edited <RelativeTime date={updatedAt} />
-            </p>
-          </div>
-          {preview && preview.componentCount > 0 && (
-            <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-              {preview.componentCount}{" "}
-              {preview.componentCount === 1 ? "component" : "components"}
             </span>
-          )}
+            <span className="shrink-0 tabular-nums">
+              {formatPreviewCounts(preview)}
+            </span>
+          </div>
         </div>
       </Link>
 
-      <div className="absolute top-2.5 right-2.5">
+      <div className="absolute top-3 right-3">
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Actions for ${name}`}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card/90 text-muted-foreground backdrop-blur-sm transition-opacity outline-none hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card/90 text-muted-foreground backdrop-blur-sm transition-opacity outline-none hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
             <MoreHorizontal size={16} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
