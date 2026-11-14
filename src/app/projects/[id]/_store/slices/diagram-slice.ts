@@ -1,8 +1,6 @@
-import type { Edge, Node } from "@xyflow/react";
 import type { StateCreator } from "zustand";
-import type { TopologyEdgeData, TopologyNodeData } from "@/lib/types/topology";
-import { componentCatalog } from "@/lib/catalog/components";
-import type { Template } from "@/lib/catalog/templates";
+import type { TopologyNodeData } from "@/lib/types/topology";
+import { buildTemplate, type Template } from "@/lib/catalog/templates";
 import { tidyLayout } from "@/lib/layout";
 import type { IdCounters } from "../id-counters";
 import type { AppEdge, AppNode, TopologyState } from "../topology-store";
@@ -89,43 +87,17 @@ export const createDiagramSlice =
       });
     },
     insertTemplate: (template) => {
-      const offsetX = 900;
-      const offsetY = 40;
-      const idMap = new Map<number, string>();
-
-      const newNodes: Node<TopologyNodeData>[] = template.nodes.map(
-        (tn, index) => {
-          const component = componentCatalog.find(
-            (c) => c.id === tn.componentId,
-          );
-          if (!component)
-            throw new Error(`Unknown component id: ${tn.componentId}`);
-          const id = `${component.id}-${counters.next("node")}`;
-          idMap.set(index, id);
-          return {
-            id,
-            type: "component",
-            position: { x: offsetX + tn.x, y: offsetY + tn.y },
-            data: {
-              componentId: component.id,
-              label: component.label,
-              category: component.category,
-            },
-          };
-        },
-      );
-      const newEdges: Edge<TopologyEdgeData>[] = template.edges.map((te) => ({
-        id: `edge-${idMap.get(te.from)}-${idMap.get(te.to)}-${Date.now()}-${Math.random()}`,
-        source: idMap.get(te.from)!,
-        target: idMap.get(te.to)!,
-        type: "component",
-        data: { style: "sync", direction: "forward" },
-        ...markersForDirection("forward"),
-      }));
+      const built = buildTemplate(template, counters.next, { x: 900, y: 40 });
 
       set({
-        nodes: [...get().nodes, ...newNodes],
-        edges: [...get().edges, ...newEdges],
+        nodes: [...get().nodes, ...(built.nodes as AppNode[])],
+        edges: [
+          ...get().edges,
+          ...built.edges.map(
+            (edge) =>
+              ({ ...edge, ...markersForDirection("forward") }) as AppEdge,
+          ),
+        ],
       });
     },
     tidyLayout: async () => {
