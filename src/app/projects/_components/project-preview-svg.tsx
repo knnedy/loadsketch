@@ -1,8 +1,21 @@
-import type { ProjectPreview } from "@/lib/project-preview";
+import type { PreviewEdge, ProjectPreview } from "@/lib/project-preview";
 
 const PADDING_RATIO = 0.1;
 const MIN_WIDTH = 520;
 const MIN_HEIGHT = 325; // 16:10, matching the thumbnail
+const MARKER_RADIUS = 4;
+
+function curve({ x1, y1, x2, y2, axis }: PreviewEdge) {
+  if (axis === "x") {
+    const mid = (x1 + x2) / 2;
+    return `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`;
+  }
+  const mid = (y1 + y2) / 2;
+  return `M ${x1} ${y1} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${y2}`;
+}
+
+const colorOf = (category?: string) =>
+  category ? `var(--cat-${category})` : "var(--muted-foreground)";
 
 export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
   const { bounds, nodes, edges } = preview;
@@ -43,21 +56,14 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
         ))}
 
       {edges.map((e, i) => (
-        <line
+        <path
           key={`edge-${i}`}
-          x1={e.x1}
-          y1={e.y1}
-          x2={e.x2}
-          y2={e.y2}
-          strokeWidth={1.25}
-          strokeDasharray={e.dashed ? "3 3" : undefined}
+          d={curve(e)}
+          fill="none"
+          strokeWidth={1.5}
+          strokeDasharray={e.dashed ? "4 3" : undefined}
           vectorEffect="non-scaling-stroke"
-          style={{
-            stroke: e.category
-              ? `var(--cat-${e.category})`
-              : "var(--muted-foreground)",
-            strokeOpacity: 0.65,
-          }}
+          style={{ stroke: colorOf(e.category), strokeOpacity: 0.7 }}
         />
       ))}
 
@@ -65,9 +71,11 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
         .filter((n) => n.kind !== "group")
         .map((n, i) => {
           const color =
-            n.kind === "component" && n.category
-              ? `var(--cat-${n.category})`
+            n.kind === "component"
+              ? colorOf(n.category)
               : "var(--muted-foreground)";
+          const radius =
+            n.category === "client" ? n.height / 2 : n.kind === "note" ? 8 : 12;
           return (
             <rect
               key={`node-${i}`}
@@ -75,8 +83,8 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
               y={n.y}
               width={n.width}
               height={n.height}
-              rx={Math.min(n.width, n.height) * 0.22}
-              strokeWidth={1.25}
+              rx={radius}
+              strokeWidth={1.5}
               vectorEffect="non-scaling-stroke"
               style={{
                 fill: `color-mix(in oklch, ${color} ${n.kind === "note" ? 10 : 18}%, var(--card))`,
@@ -86,6 +94,16 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
             />
           );
         })}
+
+      {edges.map((e, i) => (
+        <circle
+          key={`marker-${i}`}
+          cx={e.x2}
+          cy={e.y2}
+          r={MARKER_RADIUS}
+          style={{ fill: colorOf(e.category) }}
+        />
+      ))}
     </svg>
   );
 }
