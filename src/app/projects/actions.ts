@@ -7,6 +7,11 @@ import { db } from "@/server/db";
 import { projects, topologies } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { isUuid, normalizeProjectName } from "@/lib/utils";
+import { validateTopology } from "@/app/projects/[id]/_lib/topology-io";
+import type {
+  AppEdge,
+  AppNode,
+} from "@/app/projects/[id]/_store/topology-store";
 
 export type ActionResult =
   | { ok: true }
@@ -28,6 +33,38 @@ export async function createProject(): Promise<{
       .values({ userId: session.user.id })
       .returning({ id: projects.id });
     await tx.insert(topologies).values({ projectId: project.id });
+    return project.id;
+  });
+
+  redirect(`/projects/${projectId}`);
+}
+
+// Same contract as createProject, with a starting diagram. The diagram is
+// untrusted input and goes through the same validation as a save.
+export async function createProjectFromTemplate(
+  name: string,
+  nodes: AppNode[],
+  edges: AppEdge[],
+): Promise<{ ok: false; error: "unauthorized" | "invalid" }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "unauthorized" };
+
+  const normalized = normalizeProjectName(name);
+  if (!normalized) return { ok: false, error: "invalid" };
+
+  let topology: ReturnType<typeof validateTopology>;
+  try {
+    topology = validateTopology({ nodes, edges });
+  } catch {
+    return { ok: false, error: "invalid" };
+  }
+
+  const projectId = await db.transaction(async (tx) => {
+    const [project] = await tx
+      .insert(projects)
+      .values({ userId: session.user.id, name: normalized })
+      .returning({ id: projects.id });
+    await tx.insert(topologies).values({ projectId: project.id, ...topology });
     return project.id;
   });
 
