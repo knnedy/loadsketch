@@ -18,6 +18,7 @@ export interface PreviewEdge {
   y1: number;
   x2: number;
   y2: number;
+  axis: "x" | "y";
   dashed: boolean;
   category?: string;
 }
@@ -27,10 +28,12 @@ export interface ProjectPreview {
   nodes: PreviewNode[];
   edges: PreviewEdge[];
   componentCount: number;
+  connectionCount: number;
 }
 
 const DEFAULT_SIZE = {
-  component: { width: 144, height: 46 },
+  component: { width: 160, height: 94 },
+  client: { width: 112, height: 46 },
   group: { width: 320, height: 220 },
   note: { width: 200, height: 140 },
 } as const;
@@ -46,6 +49,59 @@ function numberOrUndefined(value: unknown) {
   return typeof value === "number" && Number.isFinite(value)
     ? value
     : undefined;
+}
+
+function connect(from: PreviewNode, to: PreviewNode) {
+  const fromMidY = from.y + from.height / 2;
+  const toMidY = to.y + to.height / 2;
+
+  if (to.x >= from.x + from.width) {
+    return {
+      axis: "x" as const,
+      x1: from.x + from.width,
+      y1: fromMidY,
+      x2: to.x,
+      y2: toMidY,
+    };
+  }
+  if (to.x + to.width <= from.x) {
+    return {
+      axis: "x" as const,
+      x1: from.x,
+      y1: fromMidY,
+      x2: to.x + to.width,
+      y2: toMidY,
+    };
+  }
+
+  const fromMidX = from.x + from.width / 2;
+  const toMidX = to.x + to.width / 2;
+  return to.y >= from.y
+    ? {
+        axis: "y" as const,
+        x1: fromMidX,
+        y1: from.y + from.height,
+        x2: toMidX,
+        y2: to.y,
+      }
+    : {
+        axis: "y" as const,
+        x1: fromMidX,
+        y1: from.y,
+        x2: toMidX,
+        y2: to.y + to.height,
+      };
+}
+
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? "" : "s"}`;
+
+export function formatPreviewCounts(preview: ProjectPreview | null): string {
+  if (!preview || preview.componentCount === 0) return "No components";
+  return `${plural(preview.componentCount, "component")} · ${plural(
+    preview.connectionCount,
+    "connection",
+  )}`;
 }
 
 // Reduces a stored topology to the few numbers a card thumbnail needs, so
@@ -65,7 +121,11 @@ export function buildProjectPreview(
 
     // Children of a group store positions relative to it.
     const parent = node.parentId ? byId.get(node.parentId) : undefined;
-    const fallback = DEFAULT_SIZE[kind];
+    const category =
+      kind === "component"
+        ? (node.data as TopologyNodeData).category
+        : undefined;
+    const fallback = DEFAULT_SIZE[category === "client" ? "client" : kind];
 
     placed.set(node.id, {
       kind,
@@ -81,10 +141,7 @@ export function buildProjectPreview(
         numberOrUndefined(node.height) ??
         numberOrUndefined(node.style?.height) ??
         fallback.height,
-      category:
-        kind === "component"
-          ? (node.data as TopologyNodeData).category
-          : undefined,
+      category,
     });
   }
 
@@ -97,10 +154,7 @@ export function buildProjectPreview(
     const to = placed.get(edge.target);
     if (!from || !to) continue;
     previewEdges.push({
-      x1: from.x + from.width / 2,
-      y1: from.y + from.height / 2,
-      x2: to.x + to.width / 2,
-      y2: to.y + to.height / 2,
+      ...connect(from, to),
       dashed: edge.data?.style === "async",
       category: from.category,
     });
@@ -116,5 +170,6 @@ export function buildProjectPreview(
     nodes: previewNodes,
     edges: previewEdges,
     componentCount: previewNodes.filter((n) => n.kind === "component").length,
+    connectionCount: previewEdges.length,
   };
 }
