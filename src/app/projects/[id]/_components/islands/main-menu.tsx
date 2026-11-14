@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useReactFlow } from "@xyflow/react";
-import { ChevronDown, Waypoints } from "lucide-react";
+import { ChevronDown, Ellipsis, Waypoints } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -39,6 +38,53 @@ function Keys({ keys }: { keys: string[] }) {
   );
 }
 
+export function FileMenu() {
+  const { exportPng, exportJson, openImportPicker } = useDiagramFiles();
+
+  const hasNodes = useTopologyStore((s) => s.nodes.length > 0);
+  const openPanel = useTopologyStore((s) => s.openPanel);
+
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              aria-label="File"
+              className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground">
+              <Ellipsis size={16} />
+            </DropdownMenuTrigger>
+          }
+        />
+        <TooltipContent side="bottom">File</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" sideOffset={10} className="w-56">
+        <DropdownMenuItem onClick={() => openPanel("history")}>
+          Version history...
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => openPanel("share")}>
+          Share...
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={!hasNodes}
+          onClick={() => openPanel("save-template")}>
+          Save as template...
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={!hasNodes} onClick={exportPng}>
+          Export as PNG
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={!hasNodes} onClick={exportJson}>
+          Export as JSON
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={openImportPicker}>
+          Import JSON...
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function MainMenu({
   onOpenChange,
   showTooltip = true,
@@ -48,7 +94,6 @@ export function MainMenu({
 }) {
   const { resolvedTheme, setTheme } = useTheme();
   const { fitView } = useReactFlow();
-  const { exportPng, exportJson, openImportPicker } = useDiagramFiles();
 
   const hasNodes = useTopologyStore((s) => s.nodes.length > 0);
   const hasSelection = useTopologyStore(
@@ -91,37 +136,6 @@ export function MainMenu({
         <TooltipContent side="bottom">Menu</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start" sideOffset={10} className="w-60">
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>File</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-56">
-            <DropdownMenuItem onClick={() => openPanel("history")}>
-              Version history...
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => openPanel("share")}>
-              Share...
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!hasNodes}
-              onClick={() => openPanel("save-template")}>
-              Save as template...
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={!hasNodes} onClick={exportPng}>
-              Export as PNG
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!hasNodes} onClick={exportJson}>
-              Export as JSON
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={openImportPicker}>
-              Import JSON...
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href="/projects" />}>
-              Back to projects
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Edit</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-56">
