@@ -9,7 +9,7 @@ export interface PreviewNode {
   y: number;
   width: number;
   height: number;
-  kind: "component" | "group" | "note";
+  kind: "component" | "group";
   category?: string;
 }
 
@@ -35,13 +35,12 @@ const DEFAULT_SIZE = {
   component: { width: 160, height: 94 },
   client: { width: 112, height: 46 },
   group: { width: 320, height: 220 },
-  note: { width: 200, height: 140 },
 } as const;
 
+// Notes carry text, which a thumbnail can't show, so they are left out.
 function kindOf(node: AppNode): PreviewNode["kind"] | null {
   if (node.type === "component") return "component";
   if (node.type === "group-container") return "group";
-  if (node.type === "note") return "note";
   return null;
 }
 
