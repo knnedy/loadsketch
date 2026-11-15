@@ -4,11 +4,14 @@ import { useRef, useState } from "react";
 import {
   BaseEdge,
   EdgeLabelRenderer,
+  Position,
+  useStore,
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
 import { Activity, Ban } from "lucide-react";
 import type { TopologyEdgeData, TopologyNodeData } from "@/lib/types/topology";
+import { formatRateCompact } from "@/lib/simulation/capacity";
 import {
   DOWNSTREAM_FAILURE,
   failureTints,
@@ -22,7 +25,49 @@ import { useEdgeRoute } from "./edge-routes";
 
 type ComponentEdgeType = Edge<TopologyEdgeData, "component">;
 
-const BADGE_OFFSET = 22;
+const RATE_THRESHOLD = 0.5;
+
+// Below this zoom the rate chips would crowd the lines, the same point where
+// nodes drop their detail rows.
+const DETAIL_ZOOM = 0.6;
+
+// A label sits on the line. Anything else stacks below it, one item high at a
+// time, so the status never covers the label.
+const LABEL_STACK = 24;
+const STACK_ITEM = 20;
+
+const ARROW = { length: 8, half: 4.5, gap: 2 };
+
+// The angle that points an arrow toward the node its handle belongs to.
+const ARROW_ANGLE: Record<Position, number> = {
+  [Position.Left]: 0,
+  [Position.Right]: 180,
+  [Position.Top]: 90,
+  [Position.Bottom]: 270,
+};
+
+// Drawn by the edge, not by React Flow's markers, which scale with the
+// stroke and so grow huge on busy edges.
+function Arrowhead({
+  x,
+  y,
+  position,
+  color,
+}: {
+  x: number;
+  y: number;
+  position: Position;
+  color: string;
+}) {
+  const back = -ARROW.gap - ARROW.length;
+  return (
+    <polygon
+      points={`${back},${-ARROW.half} ${-ARROW.gap},0 ${back},${ARROW.half}`}
+      transform={`translate(${x} ${y}) rotate(${ARROW_ANGLE[position]})`}
+      style={{ fill: color, pointerEvents: "none" }}
+    />
+  );
+}
 
 export function ComponentEdge({
   id,
@@ -34,8 +79,6 @@ export function ComponentEdge({
   targetY,
   sourcePosition,
   targetPosition,
-  markerStart,
-  markerEnd,
   data,
   selected,
 }: EdgeProps<ComponentEdgeType>) {
@@ -63,6 +106,10 @@ export function ComponentEdge({
 
   const flow =
     useThrottledSimulation((s) => s.frame?.edges[id] ?? null) ?? null;
+
+  // Only a boolean is selected, so the edge re-renders when the zoom crosses
+  // the threshold and not on every zoom step.
+  const detailed = useStore((s) => s.transform[2] >= DETAIL_ZOOM);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data?.label ?? "");
@@ -111,6 +158,17 @@ export function ComponentEdge({
   const stroke = selected ? "var(--primary)" : breakerColor;
   const width = strokeWidthFor(flow?.flow ?? 0) + (selected ? 0.5 : 0);
 
+  const direction = data?.direction ?? "forward";
+  const arrowAtTarget =
+    direction === "forward" || direction === "bidirectional";
+  const arrowAtSource = direction === "bidirectional";
+
+  const rate = flow && flow.flow >= RATE_THRESHOLD ? flow : null;
+  const showRate = detailed && rate !== null && !open;
+  const retrying = rate !== null && rate.retry >= RATE_THRESHOLD;
+  const showStatus = showRate || open || probing;
+  const hasLabel = Boolean(data?.label) || editing;
+
   function startEditing() {
     settledRef.current = false;
     setDraft(data?.label ?? "");
@@ -134,19 +192,33 @@ export function ComponentEdge({
     <>
       <BaseEdge
         path={path}
-        markerStart={markerStart}
-        markerEnd={markerEnd}
         className={probing ? "animate-pulse" : undefined}
         style={{
           stroke,
           strokeWidth: width,
           strokeDasharray: open ? "2 5" : isAsync ? "6 4" : undefined,
           strokeLinecap: open ? "round" : undefined,
-          filter: `drop-shadow(0 0 ${selected ? 4 : 2.5}px color-mix(in oklch, ${stroke} ${
-            selected ? 65 : 45
+          filter: `drop-shadow(0 0 ${selected ? 4 : 2}px color-mix(in oklch, ${stroke} ${
+            selected ? 55 : 30
           }%, transparent))`,
         }}
       />
+      {arrowAtTarget && (
+        <Arrowhead
+          x={targetX}
+          y={targetY}
+          position={targetPosition}
+          color={stroke}
+        />
+      )}
+      {arrowAtSource && (
+        <Arrowhead
+          x={sourceX}
+          y={sourceY}
+          position={sourcePosition}
+          color={stroke}
+        />
+      )}
       <EdgeLabelRenderer>
         <div
           className="nodrag nopan pointer-events-auto absolute"
@@ -179,24 +251,38 @@ export function ComponentEdge({
             )
           )}
         </div>
-        {(open || probing) && (
+        {showStatus && (
           <div
-            className="pointer-events-none absolute"
+            className="pointer-events-none absolute flex flex-col items-center gap-1"
             style={{
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${
-                labelY + (data?.label ? BADGE_OFFSET : 0)
+              transform: `translate(-50%, 0) translate(${labelX}px, ${
+                labelY + (hasLabel ? LABEL_STACK : 0) - STACK_ITEM / 2
               }px)`,
             }}>
-            <span
-              className={cn(
-                "flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[10px] font-semibold tracking-wide whitespace-nowrap uppercase shadow-sm",
-                open
-                  ? "border-destructive/40 text-destructive"
-                  : "border-amber-500/40 text-amber-600 dark:text-amber-400",
-              )}>
-              {open ? <Ban size={10} /> : <Activity size={10} />}
-              {open ? "open" : "half-open"}
-            </span>
+            {showRate && rate && (
+              <span className="flex items-center gap-1.5 rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums shadow-sm">
+                <span className="text-foreground">
+                  {formatRateCompact(rate.flow)}/s
+                </span>
+                {retrying && (
+                  <span className="text-amber-600 dark:text-amber-400">
+                    +{formatRateCompact(rate.retry)} retry
+                  </span>
+                )}
+              </span>
+            )}
+            {(open || probing) && (
+              <span
+                className={cn(
+                  "flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[10px] font-semibold tracking-wide whitespace-nowrap uppercase shadow-sm",
+                  open
+                    ? "border-destructive/40 text-destructive"
+                    : "border-amber-500/40 text-amber-600 dark:text-amber-400",
+                )}>
+                {open ? <Ban size={10} /> : <Activity size={10} />}
+                {open ? "open" : "half-open"}
+              </span>
+            )}
           </div>
         )}
       </EdgeLabelRenderer>
