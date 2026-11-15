@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpDown, Search } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,11 +9,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import type { ProjectPreview } from "@/lib/project-preview";
+import { ContinueCard } from "./continue-card";
+import { NewProjectBar } from "./new-project-bar";
 import { NewProjectButton } from "./new-project-button";
-import { NewProjectTile } from "./new-project-tile";
 import { ProjectCard } from "./project-card";
+import { useProjectsSearch } from "./projects-search";
+import { RelativeTime } from "./relative-time";
 import { TemplateSection } from "./template-section";
 
 type SortKey = "edited" | "name" | "size";
@@ -50,23 +52,38 @@ const COMPARATORS: Record<SortKey, (a: ProjectItem, b: ProjectItem) => number> =
   };
 
 export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
-  const [query, setQuery] = useState("");
+  const { query, setQuery } = useProjectsSearch();
   const [sort, setSort] = useState<SortKey>("edited");
 
   const needle = query.trim().toLowerCase();
+
+  const latest = useMemo(
+    () =>
+      projects.reduce<ProjectItem | null>(
+        (best, project) =>
+          !best || project.updatedAt.getTime() > best.updatedAt.getTime()
+            ? project
+            : best,
+        null,
+      ),
+    [projects],
+  );
+  const featured = needle ? null : latest;
+
   const visible = useMemo(
     () =>
       projects
-        .filter((project) => project.name.toLowerCase().includes(needle))
+        .filter(
+          (project) =>
+            project.id !== featured?.id &&
+            project.name.toLowerCase().includes(needle),
+        )
         .sort(COMPARATORS[sort]),
-    [projects, needle, sort],
+    [projects, featured, needle, sort],
   );
 
   const sortLabel = SORTS.find((option) => option.value === sort)?.label ?? "";
   const noun = projects.length === 1 ? "project" : "projects";
-  const countLabel = needle
-    ? `${visible.length} of ${projects.length} ${noun}`
-    : `${projects.length} ${noun}`;
 
   return (
     <>
@@ -75,26 +92,19 @@ export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Projects
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-            {countLabel}
+          <p className="mt-1.5 font-mono text-sm text-muted-foreground">
+            {needle
+              ? `${visible.length} of ${projects.length} ${noun}`
+              : `${projects.length} ${noun}`}
+            {latest && (
+              <>
+                {" · "}Last edited <RelativeTime date={latest.updatedAt} />
+              </>
+            )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search
-              size={14}
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search projects"
-              aria-label="Search projects"
-              className="h-9 w-full pl-8 sm:w-56"
-            />
-          </div>
-
+        <div className="flex items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Sort projects"
@@ -121,43 +131,62 @@ export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
         </div>
       </div>
 
-      {visible.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-          <p className="text-sm text-foreground">
-            No projects match &ldquo;{query.trim()}&rdquo;
-          </p>
+      {featured && (
+        <section aria-label="Continue where you left off" className="mt-8">
+          <h2 className="mb-3 font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
+            Continue where you left off
+          </h2>
+          <ContinueCard
+            id={featured.id}
+            name={featured.name}
+            updatedAt={featured.updatedAt}
+            preview={featured.preview}
+          />
+        </section>
+      )}
+
+      {needle && visible.length === 0 && (
+        <p className="mt-8 text-sm text-muted-foreground">
+          No projects match &ldquo;{query.trim()}&rdquo;.{" "}
           <button
             type="button"
             onClick={() => setQuery("")}
-            className="text-xs text-primary hover:underline">
+            className="text-primary hover:underline">
             Clear search
           </button>
-        </div>
-      ) : (
-        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {!needle && (
-            <li>
-              <NewProjectTile />
-            </li>
-          )}
-          {visible.map((project) => (
-            <li key={project.id}>
-              <ProjectCard
-                id={project.id}
-                name={project.name}
-                updatedAt={project.updatedAt}
-                preview={project.preview}
-              />
-            </li>
-          ))}
-        </ul>
+        </p>
       )}
 
-      {!needle && (
-        <div className="mt-14">
-          <TemplateSection />
-        </div>
+      {visible.length > 0 && (
+        <section aria-labelledby="all-projects" className="mt-14">
+          <h2
+            id="all-projects"
+            className="text-lg font-semibold tracking-tight text-foreground">
+            {needle ? "Results" : "All projects"}
+          </h2>
+          <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((project) => (
+              <li key={project.id}>
+                <ProjectCard
+                  id={project.id}
+                  name={project.name}
+                  updatedAt={project.updatedAt}
+                  preview={project.preview}
+                />
+              </li>
+            ))}
+          </ul>
+          {!needle && (
+            <div className="mt-5">
+              <NewProjectBar />
+            </div>
+          )}
+        </section>
       )}
+
+      <div className="mt-14">
+        <TemplateSection />
+      </div>
     </>
   );
 }
