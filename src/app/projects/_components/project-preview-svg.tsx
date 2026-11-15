@@ -68,14 +68,9 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
       ))}
 
       {nodes
-        .filter((n) => n.kind !== "group")
+        .filter((n) => n.kind === "component")
         .map((n, i) => {
-          const color =
-            n.kind === "component"
-              ? colorOf(n.category)
-              : "var(--muted-foreground)";
-          const radius =
-            n.category === "client" ? n.height / 2 : n.kind === "note" ? 8 : 12;
+          const color = colorOf(n.category);
           return (
             <rect
               key={`node-${i}`}
@@ -83,13 +78,12 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
               y={n.y}
               width={n.width}
               height={n.height}
-              rx={radius}
+              rx={n.category === "client" ? n.height / 2 : 12}
               strokeWidth={1.5}
               vectorEffect="non-scaling-stroke"
               style={{
-                fill: `color-mix(in oklch, ${color} ${n.kind === "note" ? 10 : 18}%, var(--card))`,
+                fill: `color-mix(in oklch, ${color} 18%, var(--card))`,
                 stroke: color,
-                strokeOpacity: n.kind === "note" ? 0.5 : 1,
               }}
             />
           );
