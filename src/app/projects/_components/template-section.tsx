@@ -18,6 +18,7 @@ import {
 } from "@/lib/project-preview";
 import { useCreateProject } from "../_hooks/use-create-project";
 import { ProjectPreviewSvg } from "./project-preview-svg";
+import { useProjectsSearch } from "./projects-search";
 
 function prepare(template: Template) {
   let next = 0;
@@ -32,10 +33,7 @@ function prepare(template: Template) {
     template,
     nodes,
     edges,
-    preview: buildProjectPreview(
-      nodes.filter((node) => node.type !== "note"),
-      edges,
-    ),
+    preview: buildProjectPreview(nodes, edges),
   };
 }
 
@@ -43,7 +41,17 @@ const prepared = templates.map(prepare);
 
 export function TemplateSection() {
   const { pending, error, createFromTemplate } = useCreateProject();
+  const { query } = useProjectsSearch();
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const needle = query.trim().toLowerCase();
+  const visible = prepared.filter(({ template }) =>
+    [template.name, template.description, ...template.concepts].some((text) =>
+      text.toLowerCase().includes(needle),
+    ),
+  );
+
+  if (visible.length === 0) return null;
 
   function select(item: (typeof prepared)[number]) {
     setActiveId(item.template.id);
@@ -52,26 +60,26 @@ export function TemplateSection() {
 
   return (
     <section aria-labelledby="templates-heading">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
         <h2
           id="templates-heading"
-          className="text-base font-semibold tracking-tight text-foreground">
+          className="text-lg font-semibold tracking-tight text-foreground">
           Start from a template
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Pre-built architectures with capacity, buffer and retry settings tuned
-          to show specific failure modes.
+        <p className="text-[13px] text-muted-foreground">
+          Each one is tuned to show a specific failure mode. Open it, run it,
+          and follow the note on the canvas.
         </p>
       </div>
 
-      <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {prepared.map((item) => (
+      <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map((item) => (
           <li key={item.template.id}>
             <button
               type="button"
               disabled={pending}
               onClick={() => select(item)}
-              className="group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition-[transform,box-shadow,border-color] duration-200 ease-out outline-none hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait disabled:opacity-70 motion-reduce:hover:translate-y-0">
+              className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition-[transform,box-shadow,border-color] duration-200 ease-out outline-none hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait disabled:opacity-70 motion-reduce:hover:translate-y-0">
               <div
                 className="relative aspect-video border-b border-border bg-muted/30"
                 style={{
@@ -90,14 +98,23 @@ export function TemplateSection() {
                   </div>
                 )}
               </div>
-              <div className="flex flex-col gap-1 px-5 py-4">
+              <div className="flex flex-1 flex-col gap-1 px-5 py-4">
                 <p className="text-[15px] font-semibold text-foreground">
                   {item.template.name}
                 </p>
                 <p className="text-xs text-pretty text-muted-foreground">
                   {item.template.description}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {item.template.concepts.map((concept) => (
+                    <li
+                      key={concept}
+                      className="rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                      {concept}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-auto pt-3 text-xs text-muted-foreground tabular-nums">
                   {formatPreviewCounts(item.preview)}
                 </p>
               </div>
