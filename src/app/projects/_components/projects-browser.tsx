@@ -10,13 +10,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ProjectPreview } from "@/lib/project-preview";
+import { useViewMode } from "../_hooks/use-view-mode";
 import { ContinueCard } from "./continue-card";
 import { NewProjectBar } from "./new-project-bar";
 import { NewProjectButton } from "./new-project-button";
 import { ProjectCard } from "./project-card";
+import { ProjectRow, ProjectRowHeader } from "./project-row";
 import { useProjectsSearch } from "./projects-search";
 import { RelativeTime } from "./relative-time";
 import { TemplateSection } from "./template-section";
+import { ViewToggle } from "./view-toggle";
 
 type SortKey = "edited" | "name" | "size";
 
@@ -53,6 +56,7 @@ const COMPARATORS: Record<SortKey, (a: ProjectItem, b: ProjectItem) => number> =
 
 export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
   const { query, setQuery } = useProjectsSearch();
+  const { view, setView } = useViewMode();
   const [sort, setSort] = useState<SortKey>("edited");
 
   const needle = query.trim().toLowerCase();
@@ -127,6 +131,7 @@ export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          <ViewToggle value={view} onChange={setView} />
           <NewProjectButton />
         </div>
       </div>
@@ -164,18 +169,38 @@ export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
             className="text-lg font-semibold tracking-tight text-foreground">
             {needle ? "Results" : "All projects"}
           </h2>
-          <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((project) => (
-              <li key={project.id}>
-                <ProjectCard
-                  id={project.id}
-                  name={project.name}
-                  updatedAt={project.updatedAt}
-                  preview={project.preview}
-                />
-              </li>
-            ))}
-          </ul>
+
+          {view === "grid" ? (
+            <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {visible.map((project) => (
+                <li key={project.id}>
+                  <ProjectCard
+                    id={project.id}
+                    name={project.name}
+                    updatedAt={project.updatedAt}
+                    preview={project.preview}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-4">
+              <ProjectRowHeader />
+              <ul className="flex flex-col gap-2">
+                {visible.map((project) => (
+                  <li key={project.id}>
+                    <ProjectRow
+                      id={project.id}
+                      name={project.name}
+                      updatedAt={project.updatedAt}
+                      preview={project.preview}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {!needle && (
             <div className="mt-5">
               <NewProjectBar />
