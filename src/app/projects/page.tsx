@@ -3,6 +3,7 @@ import { requireSession } from "@/server/session";
 import { listProjects } from "@/server/projects";
 import { ProjectsHeader } from "./_components/projects-header";
 import { ProjectsBrowser } from "./_components/projects-browser";
+import { ProjectsSearchProvider } from "./_components/projects-search";
 import { EmptyProjects } from "./_components/empty-projects";
 
 export const metadata: Metadata = { title: "Projects | Loadscape" };
@@ -12,23 +13,25 @@ export default async function ProjectsPage() {
   const projects = await listProjects(user.id);
 
   return (
-    <div className="flex flex-1 flex-col">
-      <ProjectsHeader user={{ name: user.name, email: user.email }} />
+    <ProjectsSearchProvider>
+      <div className="flex flex-1 flex-col">
+        <ProjectsHeader user={{ name: user.name, email: user.email }} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
-        {projects.length === 0 ? (
-          <EmptyProjects />
-        ) : (
-          <ProjectsBrowser
-            projects={projects.map(({ id, name, updatedAt, preview }) => ({
-              id,
-              name,
-              updatedAt,
-              preview,
-            }))}
-          />
-        )}
-      </main>
-    </div>
+        <main className="mx-auto w-full max-w-300 flex-1 px-8 py-10">
+          {projects.length === 0 ? (
+            <EmptyProjects />
+          ) : (
+            <ProjectsBrowser
+              projects={projects.map(({ id, name, updatedAt, preview }) => ({
+                id,
+                name,
+                updatedAt,
+                preview,
+              }))}
+            />
+          )}
+        </main>
+      </div>
+    </ProjectsSearchProvider>
   );
 }
