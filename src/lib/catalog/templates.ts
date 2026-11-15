@@ -80,6 +80,7 @@ export interface Template {
   id: string;
   name: string;
   description: string;
+  concepts: string[];
   groups: TemplateGroup[];
   notes: TemplateNote[];
   components: TemplateComponent[];
@@ -193,6 +194,7 @@ export const templates: Template[] = [
     id: "three-tier-web-app",
     name: "Three-tier web app",
     description: "CDN, load balancer, two API servers, Redis and PostgreSQL",
+    concepts: ["cache hit ratio", "load spike"],
     groups: [
       {
         id: "edge",
@@ -301,6 +303,7 @@ export const templates: Template[] = [
     name: "Order pipeline",
     description:
       "Rate-limited gateway, SQS queue, worker and payments with retries",
+    concepts: ["async queue", "rate limit", "retries"],
     groups: [
       {
         id: "ingress",
@@ -411,6 +414,7 @@ export const templates: Template[] = [
     name: "Resilient API under failure",
     description:
       "Flaky dependency with retries, a circuit breaker and a bounded database line",
+    concepts: ["retry storm", "circuit breaker", "timeouts"],
     groups: [
       {
         id: "service",
