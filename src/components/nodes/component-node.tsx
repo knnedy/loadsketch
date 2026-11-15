@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import {
+  Handle,
+  Position,
+  useStore,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
 import { PowerOff } from "lucide-react";
 import type { TopologyNodeData } from "@/lib/types/topology";
 import {
@@ -26,6 +32,10 @@ import { Icon as IconifyIcon } from "@iconify/react";
 type ComponentNodeType = Node<TopologyNodeData, "component">;
 
 const RATE_THRESHOLD = 0.5;
+
+// Below this zoom the small text is unreadable, so nodes keep only the name,
+// the utilization and any warnings.
+const DETAIL_ZOOM = 0.6;
 
 // `dropped` includes what the rate limiter turned away and what a killed node
 // refused. Those are policy and fault injection, not overload, so they are
@@ -82,7 +92,15 @@ function Row({
   );
 }
 
-function Gauge({ frame, isQueue }: { frame: NodeFrame; isQueue: boolean }) {
+function Gauge({
+  frame,
+  isQueue,
+  detailed,
+}: {
+  frame: NodeFrame;
+  isQueue: boolean;
+  detailed: boolean;
+}) {
   const percent = Math.round(frame.utilization * 100);
   const drops = overloadDrops(frame);
   const dropping = drops >= RATE_THRESHOLD;
@@ -100,21 +118,27 @@ function Gauge({ frame, isQueue }: { frame: NodeFrame; isQueue: boolean }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="h-1 overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div
           className={`h-full rounded-full transition-[width] duration-100 ${toneFor(frame, isQueue)}`}
           style={{ width: `${percent}%` }}
         />
       </div>
-      <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
-        <span>{percent}%</span>
-        {dropping && (
-          <span className="text-destructive">
+      <div className="flex items-baseline justify-between font-mono">
+        <span className="text-[15px] leading-none font-medium text-foreground tabular-nums">
+          {percent}%
+        </span>
+        {dropping ? (
+          <span className="text-[11px] text-destructive">
             drop {formatRateCompact(drops)}/s
+          </span>
+        ) : (
+          <span className="text-[11px] text-muted-foreground">
+            {formatRateCompact(frame.offered)} req/s
           </span>
         )}
       </div>
-      {estimate && (
+      {detailed && estimate && (
         <div
           title={latencyTitle(estimate)}
           className="flex justify-between font-mono text-[10px] text-muted-foreground">
@@ -143,7 +167,7 @@ function Gauge({ frame, isQueue }: { frame: NodeFrame; isQueue: boolean }) {
           tone={isQueue ? "warning" : "destructive"}
         />
       )}
-      {isQueue && (
+      {detailed && isQueue && (
         <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
           <span>depth {formatRateCompact(frame.queue)}</span>
           <span>lag {formatLag(frame.lagSeconds)}</span>
@@ -171,6 +195,10 @@ export function ComponentNode({
   const isQueue = preset.role === "queue";
   const instances = data.instances ?? 1;
   const perInstance = data.capacity ?? preset.capacity;
+
+  // Selecting a boolean means a node only re-renders when the zoom crosses
+  // the threshold, not on every zoom step.
+  const detailed = useStore((s) => s.transform[2] >= DETAIL_ZOOM);
 
   const frame =
     useThrottledSimulation((s) => s.frame?.nodes[id] ?? null) ?? null;
@@ -205,11 +233,11 @@ export function ComponentNode({
   }
 
   const handleStyle = {
-    background: down ? "var(--destructive)" : catColor,
+    background: "var(--card)",
     width: 8,
     height: 8,
     borderRadius: 2,
-    border: "1.5px solid var(--card)",
+    border: `1.5px solid ${down ? "var(--destructive)" : catColor}`,
   };
 
   return (
@@ -217,7 +245,7 @@ export function ComponentNode({
       className={`group relative flex flex-col bg-card transition-shadow ${
         isCapsule
           ? "items-center justify-center rounded-full px-5 py-2.5"
-          : "gap-2 rounded-xl px-3 py-2.5"
+          : "gap-1.5 rounded-xl px-3 py-2.5"
       }`}
       style={{
         border: down
@@ -245,9 +273,9 @@ export function ComponentNode({
         style={handleStyle}
       />
 
-      <div className={`flex items-center gap-2 ${isCapsule ? "" : "mb-0.5"}`}>
+      <div className="flex items-center gap-2">
         {component && (
-          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-white p-0.5 text-neutral-800">
+          <div className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-md bg-white p-0.5 text-neutral-800">
             <IconifyIcon icon={component.icon} width={14} height={14} />
           </div>
         )}
@@ -268,11 +296,12 @@ export function ComponentNode({
           />
         ) : (
           <span
+            title={data.label}
             onDoubleClick={(e) => {
               e.stopPropagation();
               if (!readOnly) startEditing();
             }}
-            className={`truncate text-[13px] leading-tight font-medium ${
+            className={`line-clamp-2 min-w-0 text-[13px] leading-tight font-semibold wrap-break-word ${
               down ? "text-muted-foreground" : "text-foreground"
             }`}>
             {data.label}
@@ -288,20 +317,32 @@ export function ComponentNode({
 
       {!isCapsule && (
         <>
-          {limitsLoad && (
+          {detailed && (
+            <div className="truncate text-[11px] text-muted-foreground">
+              {annotation}
+            </div>
+          )}
+          {detailed && limitsLoad && (
             <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
               <span>cap</span>
               <span>
                 {instances > 1
-                  ? `${instances} × ${formatRate(perInstance)}`
+                  ? `${instances} x ${formatRate(perInstance)}`
                   : formatRate(perInstance)}
               </span>
             </div>
           )}
-          <div className="truncate text-[11px] text-muted-foreground italic">
-            ({annotation})
-          </div>
-          {limitsLoad && frame && <Gauge frame={frame} isQueue={isQueue} />}
+          {limitsLoad && frame && (
+            <Gauge frame={frame} isQueue={isQueue} detailed={detailed} />
+          )}
+          {!limitsLoad && frame && (
+            <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
+              <span>calls</span>
+              <span className="text-foreground">
+                {formatRateCompact(frame.offered)}/s
+              </span>
+            </div>
+          )}
         </>
       )}
 
