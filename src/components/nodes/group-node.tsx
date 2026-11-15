@@ -1,7 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { NodeResizer, type Node, type NodeProps } from "@xyflow/react";
+import { useMemo, useRef, useState } from "react";
+import {
+  NodeResizer,
+  useStore,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
 import { Check } from "lucide-react";
 import {
   Popover,
@@ -9,15 +14,56 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
+import { formatRateCompact } from "@/lib/simulation/capacity";
+import { useThrottledSimulation } from "@/app/projects/[id]/_hooks/use-throttled-simulation";
 import { useTopologyStore } from "@/app/projects/[id]/_store/topology-provider";
 import type { TopologyGroupData } from "@/lib/types/topology";
 
 type GroupNodeType = Node<TopologyGroupData, "group-container">;
 
+const RATE_THRESHOLD = 0.5;
+
+// Same point where nodes and edges drop their small text.
+const DETAIL_ZOOM = 0.6;
+
 export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
   const renameGroup = useTopologyStore((s) => s.renameGroup);
   const updateGroupColor = useTopologyStore((s) => s.updateGroupColor);
   const readOnly = useTopologyStore((s) => s.readOnly);
+
+  // The edges that carry traffic into this group from outside it. Selecting
+  // a joined string keeps the value stable, so the group only re-renders when
+  // this set changes and not on every drag.
+  const inboundKey = useTopologyStore((s) => {
+    const inside = new Set<string>();
+    for (const node of s.nodes) {
+      if (node.parentId === id) inside.add(node.id);
+    }
+    if (inside.size === 0) return "";
+    const ids: string[] = [];
+    for (const edge of s.edges) {
+      if (inside.has(edge.target) && !inside.has(edge.source)) {
+        ids.push(edge.id);
+      }
+    }
+    return ids.join("\n");
+  });
+  const inboundIds = useMemo(
+    () => (inboundKey ? inboundKey.split("\n") : []),
+    [inboundKey],
+  );
+
+  const inflow =
+    useThrottledSimulation((s) => {
+      if (!s.frame || inboundIds.length === 0) return null;
+      let total = 0;
+      for (const edgeId of inboundIds) {
+        total += s.frame.edges[edgeId]?.flow ?? 0;
+      }
+      return total;
+    }) ?? null;
+
+  const detailed = useStore((s) => s.transform[2] >= DETAIL_ZOOM);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data.label);
@@ -43,6 +89,13 @@ export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
     setEditing(false);
   }
 
+  const dot = (
+    <span
+      className="size-2 rounded-full"
+      style={{ backgroundColor: data.color }}
+    />
+  );
+
   return (
     <>
       <NodeResizer
@@ -53,25 +106,27 @@ export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
         lineStyle={{ borderColor: "var(--primary)" }}
       />
       <div
-        className="h-full w-full rounded-xl border-2 border-dashed"
+        className="h-full w-full rounded-2xl border border-dashed"
         style={{
-          borderColor: data.color,
-          backgroundColor: `color-mix(in oklch, ${data.color} 7%, transparent)`,
+          borderColor: `color-mix(in oklch, ${data.color} 50%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${data.color} 6%, transparent)`,
         }}
       />
-      <div className="nodrag absolute -top-3 left-3 flex items-center gap-1.5">
+      <div
+        className="nodrag absolute -top-3 left-3.5 flex h-6 items-center gap-1.5 rounded-full border pr-2.5 pl-1 text-xs whitespace-nowrap text-foreground"
+        style={{
+          borderColor: `color-mix(in oklch, ${data.color} 55%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${data.color} 16%, var(--card))`,
+        }}>
         {readOnly ? (
-          <span
-            className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-card"
-            style={{ backgroundColor: data.color }}
-          />
+          <span className="flex size-4 items-center justify-center">{dot}</span>
         ) : (
           <Popover>
             <PopoverTrigger
               aria-label="Group color"
-              className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-card"
-              style={{ backgroundColor: data.color }}
-            />
+              className="flex size-4 items-center justify-center rounded-full transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-primary/60">
+              {dot}
+            </PopoverTrigger>
             <PopoverContent
               side="bottom"
               align="start"
@@ -90,13 +145,18 @@ export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
                         : undefined,
                   }}>
                   {color === data.color && (
-                    <Check size={11} className="text-white" strokeWidth={3} />
+                    <Check
+                      size={11}
+                      className="text-neutral-900"
+                      strokeWidth={3}
+                    />
                   )}
                 </button>
               ))}
             </PopoverContent>
           </Popover>
         )}
+
         {editing ? (
           <input
             autoFocus
@@ -109,7 +169,7 @@ export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
               if (e.key === "Escape") cancel();
             }}
             aria-label="Group name"
-            className="w-32 rounded border border-border bg-card px-1.5 py-0.5 text-xs text-foreground outline-none"
+            className="w-32 bg-transparent font-semibold text-foreground outline-none"
           />
         ) : (
           <span
@@ -117,9 +177,16 @@ export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
               e.stopPropagation();
               if (!readOnly) startEditing();
             }}
-            className="rounded-md px-2 py-0.5 text-xs font-semibold text-white shadow-sm"
-            style={{ backgroundColor: data.color }}>
+            className="font-semibold">
             {data.label}
+          </span>
+        )}
+
+        {detailed && inflow !== null && inflow >= RATE_THRESHOLD && (
+          <span
+            title="Traffic entering this group"
+            className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {formatRateCompact(inflow)}/s
           </span>
         )}
       </div>
