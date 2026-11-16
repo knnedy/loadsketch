@@ -6,6 +6,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
 } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -14,12 +15,17 @@ import {
   loadNoteMarkdown,
   readNoteMarkdown,
 } from "@/lib/note-editor";
+import type { SlashHandlers, SlashState } from "@/lib/note-slash";
 import { cn } from "@/lib/utils";
 import { NoteToolbar } from "./note-toolbar";
+import { SlashMenu } from "./note-slash-menu";
 
 // Typing is written to the store after a pause, so a burst of typing is one
 // undo step instead of one per keystroke.
 const COMMIT_DELAY_MS = 500;
+
+const itemKey = (state: SlashState) =>
+  state.items.map((item) => item.id).join(",");
 
 export function NoteEditor({
   text,
@@ -34,8 +40,6 @@ export function NoteEditor({
   onCommit: (markdown: string) => void;
   onFinish: () => void;
 }) {
-  const extensions = useMemo(() => createNoteExtensions(), []);
-
   const onCommitRef = useRef(onCommit);
   const onFinishRef = useRef(onFinish);
   useEffect(() => {
@@ -60,6 +64,58 @@ export function NoteEditor({
     onCommitRef.current(pending);
   }, []);
 
+  // The "/" menu. The editor asks for keys synchronously, so the current
+  // menu and highlight are also kept in refs.
+  const [slash, setSlash] = useState<SlashState | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const slashRef = useRef<SlashState | null>(null);
+  const slashIndexRef = useRef(0);
+
+  const highlight = useCallback((next: number) => {
+    slashIndexRef.current = next;
+    setSlashIndex(next);
+  }, []);
+
+  const slashHandlers = useMemo<SlashHandlers>(
+    () => ({
+      onChange: (next) => {
+        const previous = slashRef.current;
+        slashRef.current = next;
+        // The highlight goes back to the top when the list changes.
+        if (!next || !previous || itemKey(next) !== itemKey(previous)) {
+          slashIndexRef.current = 0;
+          setSlashIndex(0);
+        }
+        setSlash(next);
+      },
+      onKeyDown: (event) => {
+        const state = slashRef.current;
+        if (!state || state.items.length === 0) return false;
+        const count = state.items.length;
+        switch (event.key) {
+          case "ArrowDown":
+            highlight((slashIndexRef.current + 1) % count);
+            return true;
+          case "ArrowUp":
+            highlight((slashIndexRef.current + count - 1) % count);
+            return true;
+          case "Enter":
+          case "Tab":
+            state.command(state.items[slashIndexRef.current] ?? state.items[0]);
+            return true;
+          default:
+            return false;
+        }
+      },
+    }),
+    [highlight],
+  );
+
+  const extensions = useMemo(
+    () => createNoteExtensions(slashHandlers),
+    [slashHandlers],
+  );
+
   const editor = useEditor({
     extensions,
     content: text,
@@ -71,6 +127,8 @@ export function NoteEditor({
       attributes: { class: "note-prose", "aria-label": "Note text" },
       handleKeyDown: (_view, event) => {
         if (event.key !== "Escape") return false;
+        // With the "/" menu open, Escape closes the menu first.
+        if (slashRef.current && slashRef.current.items.length > 0) return false;
         onFinishRef.current();
         return true;
       },
@@ -81,6 +139,8 @@ export function NoteEditor({
       timerRef.current = setTimeout(flush, COMMIT_DELAY_MS);
     },
     onBlur: () => {
+      slashRef.current = null;
+      setSlash(null);
       flush();
       onFinishRef.current();
     },
@@ -104,6 +164,8 @@ export function NoteEditor({
   // Leaving the canvas mid-sentence still saves what was typed.
   useEffect(() => flush, [flush]);
 
+  const menuOpen = editable && slash !== null && slash.items.length > 0;
+
   return (
     <div
       className={cn(
@@ -117,6 +179,9 @@ export function NoteEditor({
       onKeyDown={editable ? (event) => event.stopPropagation() : undefined}>
       <EditorContent editor={editor} />
       {editable && editor && <NoteToolbar editor={editor} />}
+      {menuOpen && (
+        <SlashMenu state={slash} index={slashIndex} onHover={highlight} />
+      )}
     </div>
   );
 }
