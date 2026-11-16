@@ -227,12 +227,12 @@ export const templates: Template[] = [
     notes: [
       {
         id: "try",
-        text: "Try it: open Load, keep Spike, set Multiplier to 3× and apply, then run. The CDN and Redis absorb most of the extra requests and the API servers peak at 80% utilization, but PostgreSQL's capacity of 300 req/s is exceeded once load passes about 1.9×. Its buffer fills after roughly 6 s and it starts dropping requests. Then lower Redis's hit ratio and see how much of the database's headroom the cache was providing.",
+        text: "## Try it\n\n1. Open **Load**, keep **Spike**, set **Multiplier** to `3×` and apply, then run. The CDN and Redis absorb most of the extra requests, and the API servers peak at 80% utilization.\n2. PostgreSQL's capacity of 300 req/s is exceeded once load passes about `1.9×`. Its buffer fills after roughly 6 s and it starts dropping requests.\n3. Lower Redis's **hit ratio** and see how much of the database's headroom the cache was providing.",
         color: green,
         x: 0,
         y: 500,
         width: 800,
-        height: 130,
+        height: 210,
       },
     ],
     components: [
@@ -336,12 +336,12 @@ export const templates: Template[] = [
     notes: [
       {
         id: "try",
-        text: "Try it: kill the worker. Clients still get responses because the API only waits for the hand-off to SQS, but every message the queue delivers is lost until you revive it. Kill Stripe instead and retries pile up on the worker's payment edge until the circuit breaker opens and fails calls fast. A 3× Spike from Load holds for about 6 s before the gateway's rate limit starts shedding the excess, while the queue backlog builds and then drains once the spike ends.",
+        text: "## Try it\n\n1. **Kill the worker.** Clients still get responses because the API only waits for the hand-off to SQS, but every message the queue delivers is lost until you revive it.\n2. **Kill Stripe.** Retries pile up on the worker's payment edge until the circuit breaker opens and fails calls fast.\n3. Apply a `3×` **Spike** from **Load**. The gateway's rate limit starts shedding the excess after about 6 s, while the queue backlog builds and then drains once the spike ends.",
         color: green,
         x: 0,
         y: 420,
         width: 800,
-        height: 140,
+        height: 210,
       },
     ],
     components: [
@@ -447,12 +447,12 @@ export const templates: Template[] = [
     notes: [
       {
         id: "try",
-        text: "Try it: raise Twilio's failure rate to 80%. Failed calls are retried up to 3 times with exponential backoff, so Twilio sees roughly 3× its normal call volume (about 118 req/s instead of 40) until the circuit breaker opens at a 70% failure rate and fails calls fast. A 3× Spike from Load instead builds a backlog in PostgreSQL's buffer, and requests that wait longer than 500 ms time out.",
+        text: "## Try it\n\n1. Raise Twilio's **failure rate** to 80%. Failed calls are retried up to 3 times with exponential backoff, so Twilio sees roughly 3× its normal call volume (about 118 req/s instead of 40).\n2. The circuit breaker opens at a 70% failure rate and fails calls fast. Lower the rate and it closes again once a probe succeeds.\n3. Apply a `3×` **Spike** from **Load** instead: a backlog builds in PostgreSQL's buffer, and requests that wait longer than 500 ms time out.",
         color: green,
         x: 0,
         y: 520,
-        width: 700,
-        height: 150,
+        width: 760,
+        height: 210,
       },
     ],
     components: [
