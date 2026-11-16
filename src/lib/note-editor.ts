@@ -4,12 +4,16 @@ import TaskList from "@tiptap/extension-task-list";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
+import { createSlashExtension, type SlashHandlers } from "./note-slash";
 
 // Notes are stored as Markdown in `data.text`. The schema is deliberately
 // small: raw HTML, links and images are not part of it, so anything of that
 // kind in a note is dropped on load and a note can never carry markup into
 // the page.
-export function createNoteExtensions(): Extensions {
+//
+// `slash` wires up the "/" block menu. Without it a note is still fully
+// editable, which is all that loading and saving need.
+export function createNoteExtensions(slash?: SlashHandlers): Extensions {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
@@ -24,10 +28,11 @@ export function createNoteExtensions(): Extensions {
     TaskList,
     TaskItem.configure({ nested: false }),
     Placeholder.configure({
-      placeholder: "Write a note...",
+      placeholder: "Write a note... type / for blocks",
       showOnlyWhenEditable: true,
     }),
     Markdown,
+    ...(slash ? [createSlashExtension(slash)] : []),
   ];
 }
 
