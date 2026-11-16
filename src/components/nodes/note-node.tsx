@@ -113,7 +113,7 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNodeType>) {
         )}
         {editable && (
           <p className="mt-2 shrink-0 font-mono text-[11px] text-muted-foreground">
-            Esc to finish · select text to format
+            Esc to finish · / for blocks · select text to format
           </p>
         )}
       </div>
