@@ -79,6 +79,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Skills installed by other tools:
+    ".agents/**",
   ]),
 ]);
 
