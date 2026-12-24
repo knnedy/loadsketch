@@ -9,12 +9,20 @@ import {
   Heading2,
   Italic,
   List,
+  ListChecks,
   ListOrdered,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type ToolId = "bold" | "italic" | "code" | "heading" | "bullet" | "ordered";
+type ToolId =
+  | "bold"
+  | "italic"
+  | "code"
+  | "heading"
+  | "bullet"
+  | "ordered"
+  | "checklist";
 
 interface Tool {
   id: ToolId;
@@ -23,7 +31,7 @@ interface Tool {
   run: (editor: Editor) => void;
 }
 
-const GROUPS: Tool[][] = [
+export const NOTE_TOOLS: Tool[][] = [
   [
     {
       id: "bold",
@@ -63,10 +71,16 @@ const GROUPS: Tool[][] = [
       icon: ListOrdered,
       run: (editor) => editor.chain().focus().toggleOrderedList().run(),
     },
+    {
+      id: "checklist",
+      label: "Checklist",
+      icon: ListChecks,
+      run: (editor) => editor.chain().focus().toggleTaskList().run(),
+    },
   ],
 ];
 
-const ALL_TOOLS = GROUPS.flat();
+const ALL_TOOLS = NOTE_TOOLS.flat();
 
 function isActive(editor: Editor, id: ToolId): boolean {
   switch (id) {
@@ -82,19 +96,25 @@ function isActive(editor: Editor, id: ToolId): boolean {
       return editor.isActive("bulletList");
     case "ordered":
       return editor.isActive("orderedList");
+    case "checklist":
+      return editor.isActive("taskList");
   }
 }
 
-// Floats above the selection. It is attached to the page, not the canvas, so
-// it stays the same size however far the diagram is zoomed.
-export function NoteToolbar({ editor }: { editor: Editor }) {
-  const active = useEditorState({
+export function useActiveTools(editor: Editor) {
+  return useEditorState({
     editor,
     selector: ({ editor: current }) =>
       Object.fromEntries(
         ALL_TOOLS.map((tool) => [tool.id, isActive(current, tool.id)]),
       ) as Record<ToolId, boolean>,
   });
+}
+
+// Floats above the selection. It is attached to the page, not the canvas, so
+// it stays the same size however far the diagram is zoomed.
+export function NoteToolbar({ editor }: { editor: Editor }) {
+  const active = useActiveTools(editor);
 
   return (
     <BubbleMenu
@@ -105,7 +125,7 @@ export function NoteToolbar({ editor }: { editor: Editor }) {
       // Keeps the selection: pressing a button must not move focus.
       onMouseDown={(event) => event.preventDefault()}
       className="z-50 flex items-center rounded-[10px] border border-border bg-popover p-1 shadow-xl">
-      {GROUPS.map((group, index) => (
+      {NOTE_TOOLS.map((group, index) => (
         <div key={index} className="flex items-center gap-0.5">
           {index > 0 && <span className="mx-1 h-4 w-px bg-border" />}
           {group.map((tool) => (

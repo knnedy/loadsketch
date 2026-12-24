@@ -13,6 +13,8 @@ import {
   ImageDown,
   Keyboard,
   Maximize,
+  PanelBottom,
+  PanelRight,
   Redo2,
   Share2,
   TriangleAlert,
@@ -172,7 +174,15 @@ function ShareButton() {
 
 export function TopBar({ onHelp }: { onHelp: () => void }) {
   const [name, setName] = useState("Online shop");
-  const { undo, redo } = useWorkspace();
+  const {
+    undo,
+    redo,
+    showResults,
+    showTimeline,
+    openResults,
+    closePanel,
+    toggleTimeline,
+  } = useWorkspace();
   const canUndo = useTopologyTemporalStore((s) => s.pastStates.length > 0);
   const canRedo = useTopologyTemporalStore((s) => s.futureStates.length > 0);
   return (
@@ -197,7 +207,25 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
         </button>
       </div>
       <Verdict />
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-0.5">
+        <button
+          type="button"
+          aria-label="Results"
+          title={showResults ? "Close results" : "Open results"}
+          aria-pressed={showResults}
+          onClick={showResults ? closePanel : openResults}
+          className={`${iconButton} aria-pressed:text-foreground max-lg:hidden`}>
+          <PanelRight />
+        </button>
+        <button
+          type="button"
+          aria-label="Timeline"
+          title={showTimeline ? "Close the timeline" : "Open the timeline"}
+          aria-pressed={showTimeline}
+          onClick={toggleTimeline}
+          className={`${iconButton} mr-2 aria-pressed:text-foreground max-lg:hidden`}>
+          <PanelBottom />
+        </button>
         <ShareButton />
       </div>
     </header>

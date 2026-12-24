@@ -52,6 +52,8 @@
   --popover-foreground: var(--foreground);
   --card-foreground: var(--foreground);
   --ring: var(--primary);
+  --accent: var(--hover);
+  --muted: var(--track);
   --hover: color-mix(in oklch, var(--foreground) 6%, transparent);
   --lift: 0 1px 2px oklch(0.2 0.02 260 / 6%), 0 8px 24px oklch(0.2 0.02 260 / 10%);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -68,17 +70,25 @@
 /* Tools, canvas and answers side by side, so nothing covers the diagram. */
 .design .workspace-grid {
   display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  padding-right: 10px;
+}
+.design .workspace-grid[data-panel] {
   grid-template-columns: 64px minmax(0, 1fr) 328px;
+  padding-right: 0;
+}
+.design .side-panel:not([data-open]) {
+  display: none;
 }
 @media (min-width: 1600px) {
-  .design .workspace-grid {
+  .design .workspace-grid[data-panel] {
     grid-template-columns: 64px minmax(0, 1fr) 360px;
   }
 }
 @media (max-width: 1023px) {
-  .design .workspace-grid {
+  .design .workspace-grid[data-panel] {
     grid-template-columns: 64px minmax(0, 1fr);
-    padding-right: 8px;
+    padding-right: 10px;
   }
   .design .side-panel {
     position: fixed;
@@ -90,12 +100,9 @@
     border-radius: 18px;
     box-shadow: var(--lift);
   }
-  .design .side-panel:not([data-open]) {
-    display: none;
-  }
 }
 @media (max-width: 639px) {
-  .design .workspace-grid {
+  .design .workspace-grid:is(*, [data-panel]) {
     grid-template-columns: minmax(0, 1fr);
     padding-right: 0;
   }
@@ -222,14 +229,47 @@
   box-shadow: 0 0 0 1px var(--primary);
 }
 
-/* Groups and notes take a trace of their own colour. */
+/* A group takes a trace of its own colour. */
 .design .group-area {
   border-color: color-mix(in oklab, var(--own) 26%, var(--border));
   background: color-mix(in oklab, var(--own) 5%, transparent);
 }
+
+/* A note is coloured paper with ink of the same colour, so it is never taken
+   for a component. It is as tall as its text. */
+.design .react-flow__node-note {
+  height: auto !important;
+}
 .design .note {
-  border-color: color-mix(in oklab, var(--own) 30%, var(--border));
-  background: color-mix(in oklab, var(--own) 11%, var(--card));
+  --paper: color-mix(in oklab, var(--own) 24%, white);
+  --ink: color-mix(in oklab, var(--own) 22%, oklch(0.24 0.01 260));
+  --soft: color-mix(in oklab, var(--ink) 72%, var(--paper));
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 1px 1px oklch(0.2 0.02 260 / 8%), 0 6px 14px -4px oklch(0.2 0.02 260 / 14%);
+  transition: box-shadow 160ms ease;
+}
+.dark .design .note {
+  --paper: color-mix(in oklab, var(--own) 30%, oklch(0.2 0.005 260));
+  --ink: color-mix(in oklab, var(--own) 16%, white);
+  box-shadow: 0 1px 1px oklch(0 0 0 / 30%), 0 6px 14px -4px oklch(0 0 0 / 45%);
+}
+.design .note.is-selected {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.design .note-prose {
+  --foreground: var(--ink);
+  --muted-foreground: var(--soft);
+  --note: var(--soft);
+  --border: color-mix(in oklab, var(--ink) 22%, transparent);
+  --muted: color-mix(in oklab, var(--ink) 10%, transparent);
+  line-height: 1.5;
+}
+.design .note-prose h1 {
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .design .note-prose h2 {
   color: inherit;
@@ -238,6 +278,66 @@
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+}
+.design .note-prose ol > li::before {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.design .note-prose input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--soft);
+  border-radius: 5px;
+  pointer-events: auto;
+  transition: background-color 120ms ease;
+}
+.design .note-prose input[type="checkbox"]:hover {
+  background: var(--muted);
+}
+.design .note-prose input[type="checkbox"]:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.design .note-prose input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--paper);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+/* From far away only its title is kept, drawn larger. */
+.design .note[data-far] > :first-child {
+  visibility: hidden;
+}
+.design .note-title {
+  position: absolute;
+  inset: 16px 18px;
+  overflow: hidden;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+/* A note is resized by its sides, with a grip in the middle of each. */
+.design .resize-side {
+  z-index: 1;
+  width: 14px;
+  border: 0 !important;
+}
+.design .resize-side::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 5px;
+  height: 26px;
+  border: 1.5px solid var(--primary);
+  border-radius: 99px;
+  background: var(--card);
+  transform: translate(-50%, -50%);
 }
 /* The item draws its own rounded outline, so the resizer's stays unseen. */
 .design .resize-line {
@@ -355,9 +455,40 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.design :is(.side-panel, .library-list, .panel) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+
+/* A thin bar over the content while it is in use, and faded edges where there
+   is more to see. */
+.design .scroll-view {
+  outline-offset: -2px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black min(20px, var(--scroll-area-overflow-y-start, 0px)),
+    black calc(100% - min(20px, var(--scroll-area-overflow-y-end, 0px))),
+    transparent
+  );
+}
+.design .scroll-bar {
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  width: 9px;
+  margin: 4px 1px;
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+.design .scroll-bar:is([data-hovering], [data-scrolling]) {
+  opacity: 1;
+  transition-duration: 80ms;
+}
+.design .scroll-thumb {
+  width: 4px;
+  border-radius: 99px;
+  background: color-mix(in oklch, var(--foreground) 26%, transparent);
+}
+.design .scroll-bar:hover .scroll-thumb {
+  width: 6px;
+  background: color-mix(in oklch, var(--foreground) 42%, transparent);
 }
 
 /* Sliders */

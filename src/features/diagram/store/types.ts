@@ -114,7 +114,7 @@ export interface AnnotationsSlice {
   addGroup: (place?: { around?: string[]; at?: Point }) => string;
   renameGroup: (id: string, label: string) => void;
   updateGroupColor: (id: string, color: string) => void;
-  addNote: (at?: Point) => string;
+  addNote: (at?: Point, width?: number) => string;
   updateNoteText: (id: string, text: string) => void;
   updateNoteColor: (id: string, color: string) => void;
 }

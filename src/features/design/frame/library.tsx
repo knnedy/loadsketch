@@ -9,6 +9,7 @@ import { templates, type Template } from "@/lib/catalog/templates";
 import { DRAG_TYPE } from "../canvas/canvas";
 import { Tile } from "../canvas/part-node";
 import { isPart, lookOf } from "../kinds";
+import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
 
 const byId = new Map(componentCatalog.map((item) => [item.id, item]));
@@ -39,7 +40,8 @@ function Components() {
           <span className="max-sm:hidden">, or drag it onto the canvas</span>
         )}
       </p>
-      <Command.List className="library-list min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
+      <Scroll className="flex-1">
+      <Command.List className="library-list px-2 pb-3">
         <Command.Empty className="px-2 py-6 text-center text-muted-foreground">
           No component with that name.
         </Command.Empty>
@@ -76,6 +78,7 @@ function Components() {
           </Command.Group>
         ))}
       </Command.List>
+      </Scroll>
     </Command>
   );
 }
@@ -127,14 +130,14 @@ export function Library() {
       {tab === "components" ? (
         <Components key={`${library.after}${library.at?.x}`} />
       ) : (
-        <div className="space-y-2.5 overflow-y-auto px-3 pb-3">
+        <Scroll className="flex-1"><div className="space-y-2.5 px-3 pb-3">
           <p className="px-1 text-xs text-muted-foreground">
             A template goes beside what is already there.
           </p>
           {templates.map((template) => (
             <TemplateCard key={template.id} template={template} />
           ))}
-        </div>
+        </div></Scroll>
       )}
     </aside>
   );

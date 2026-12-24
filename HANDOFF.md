@@ -76,7 +76,9 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
 - [x] The `/design` page is rebuilt around the real diagram store: a frame with tools,
   canvas, results and timeline. It has groups, notes, links with retries and breakers,
   outages with a start and end, templates, find, files, image export and shortcuts
-- [ ] **The user reviews the rebuilt page**
+- [x] After the user's review: results and the timeline can be closed, notes are redone
+  as paper that grows with its text, and the browser's scrollbars are gone
+- [ ] Critique and polish with the `impeccable` skill, which the user is installing
 - [ ] Test it with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
@@ -95,7 +97,6 @@ Every issue found goes in the stage that will fix it. Details are in
   preview saves a file with them down for the whole run
 - [ ] Version history, saving templates, share links and cloud saving need the server,
   so the preview doesn't have them
-- [ ] The note toolbar and "/" menu open outside the design and use the old colours
 - [ ] Dragging from the library doesn't work on touch screens. Tapping does
 
 - [ ] `docs/design-system.md` is named in `CLAUDE.md` but does not exist

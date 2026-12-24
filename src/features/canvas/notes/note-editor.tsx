@@ -8,8 +8,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import {
   createNoteExtensions,
   loadNoteMarkdown,
@@ -31,12 +32,18 @@ export function NoteEditor({
   text,
   color,
   editable,
+  host,
+  tools,
   onCommit,
   onFinish,
 }: {
   text: string;
   color: string;
   editable: boolean;
+  // Where the "/" menu opens. The page's body when left out.
+  host?: HTMLElement | null;
+  // Replaces the toolbar that floats above selected text.
+  tools?: (editor: Editor) => ReactNode;
   onCommit: (markdown: string) => void;
   onFinish: () => void;
 }) {
@@ -180,9 +187,16 @@ export function NoteEditor({
       // While typing, keys belong to the note and not to canvas shortcuts.
       onKeyDown={editable ? (event) => event.stopPropagation() : undefined}>
       <EditorContent editor={editor} />
-      {editable && editor && <NoteToolbar editor={editor} />}
+      {editable &&
+        editor &&
+        (tools ? tools(editor) : <NoteToolbar editor={editor} />)}
       {menuOpen && (
-        <SlashMenu state={slash} index={slashIndex} onHover={highlight} />
+        <SlashMenu
+          state={slash}
+          index={slashIndex}
+          host={host}
+          onHover={highlight}
+        />
       )}
     </div>
   );

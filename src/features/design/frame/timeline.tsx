@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { ChevronDown, ChevronUp, Pause, Play } from "lucide-react";
 import {
   estimateNodeLatency,
   formatLatency,
@@ -176,26 +176,58 @@ function Scrubber() {
   );
 }
 
-export function Timeline() {
+function PlayButton() {
   const { run } = useWorkspace();
-  const second = usePlayback((s) => s.second);
   const playing = usePlayback((s) => s.playing) && run.frames.length > 0;
-  const speed = usePlayback((s) => s.speed);
   const toggle = usePlayback((s) => s.toggle);
-  const setSpeed = usePlayback((s) => s.setSpeed);
   const Sign = playing ? Pause : Play;
+  return (
+    <button
+      type="button"
+      aria-label={playing ? "Pause" : "Play"}
+      title={`${playing ? "Pause" : "Play"} (space)`}
+      disabled={!run.frames.length}
+      onClick={toggle}
+      className="press grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background hover:opacity-90 disabled:opacity-40">
+      <Sign className={`size-3.5 fill-current ${playing ? "" : "translate-x-px"}`} />
+    </button>
+  );
+}
+
+// What stays of the timeline once it is closed.
+export function MiniPlayer() {
+  const { toggleTimeline } = useWorkspace();
+  const second = usePlayback((s) => s.second);
+  return (
+    <section
+      aria-label="Run"
+      className="panel enter absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-full! p-1 text-[13px]">
+      <PlayButton />
+      <span className="w-8 font-semibold">{clock(second)}</span>
+      <span aria-hidden className="h-1 w-28 overflow-hidden rounded-full bg-(--track) max-sm:w-16">
+        <span className="block h-full w-(--now) rounded-full bg-foreground" />
+      </span>
+      <button
+        type="button"
+        aria-label="Open the timeline"
+        title="Open the timeline"
+        onClick={toggleTimeline}
+        className="press grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+        <ChevronUp className="size-4" />
+      </button>
+    </section>
+  );
+}
+
+export function Timeline() {
+  const { toggleTimeline } = useWorkspace();
+  const second = usePlayback((s) => s.second);
+  const speed = usePlayback((s) => s.speed);
+  const setSpeed = usePlayback((s) => s.setSpeed);
   return (
     <section aria-label="Run" className="px-3 pt-2.5 pb-2">
       <div className="mb-3 flex items-center gap-3">
-        <button
-          type="button"
-          aria-label={playing ? "Pause" : "Play"}
-          title={`${playing ? "Pause" : "Play"} (space)`}
-          disabled={!run.frames.length}
-          onClick={toggle}
-          className="press grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background hover:opacity-90 disabled:opacity-40">
-          <Sign className={`size-3.5 fill-current ${playing ? "" : "translate-x-px"}`} />
-        </button>
+        <PlayButton />
         <span className="w-9 text-sm font-semibold">{clock(second)}</span>
         <div role="group" aria-label="Speed" className="flex text-xs font-medium max-sm:hidden">
           {SPEEDS.map((value) => (
@@ -211,6 +243,14 @@ export function Timeline() {
         </div>
         <span className="mx-auto max-sm:mx-0"><Now /></span>
         <span className="max-sm:ml-auto"><Traffic /></span>
+        <button
+          type="button"
+          aria-label="Close the timeline"
+          title="Close"
+          onClick={toggleTimeline}
+          className="press -ml-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+          <ChevronDown className="size-4" />
+        </button>
       </div>
       <Scrubber />
     </section>

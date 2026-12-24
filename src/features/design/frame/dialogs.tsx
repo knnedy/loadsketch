@@ -6,6 +6,7 @@ import { Group, Search, StickyNote } from "lucide-react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { Tile } from "../canvas/part-node";
 import { isArea, isPart, lookOf, nameOf } from "../kinds";
+import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
 import { Keys } from "./menu";
 
@@ -64,12 +65,14 @@ export function Finder({ open, onOpenChange }: Props) {
                 className="w-full bg-transparent text-sm outline-none!"
               />
             </label>
-            <Command.List className="max-h-80 overflow-y-auto p-2">
+            <Scroll className="max-h-80">
+            <Command.List className="p-2">
               <Command.Empty className="py-6 text-center text-muted-foreground">
                 Nothing with that name.
               </Command.Empty>
               <Found onPick={() => onOpenChange(false)} />
             </Command.List>
+            </Scroll>
           </Command>
         </Dialog.Popup>
       </Dialog.Portal>
@@ -93,6 +96,7 @@ const shortcuts: [string, [string, string[]][]][] = [
   ["Look around", [
     ["Find in the diagram", ["/"]],
     ["Show everything", ["mod", "0"]],
+    ["Only the canvas", ["mod", "\\"]],
     ["Select everything", ["mod", "A"]],
     ["Select with a box", ["Shift", "Drag"]],
     ["Clear the selection", ["Esc"]],
@@ -105,7 +109,8 @@ export function Shortcuts({ open, onOpenChange }: Props) {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal container={host}>
         <Dialog.Backdrop className={backdrop} />
-        <Dialog.Popup className={`${sheet} top-[14dvh] max-w-sm overflow-y-auto p-5`}>
+        <Dialog.Popup className={`${sheet} top-[14dvh] flex max-w-sm flex-col`}>
+          <Scroll className="flex-1"><div className="p-5">
           <Dialog.Title className="text-base font-semibold">Keyboard shortcuts</Dialog.Title>
           {shortcuts.map(([title, items]) => (
             <section key={title} className="mt-4">
@@ -120,6 +125,7 @@ export function Shortcuts({ open, onOpenChange }: Props) {
               </dl>
             </section>
           ))}
+          </div></Scroll>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

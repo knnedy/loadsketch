@@ -93,7 +93,7 @@ function CanvasItems({ at }: { at?: Point }) {
         onSelect={() => openLibrary({ tab: "components", at, once: true })}>
         Add a component here
       </Item>
-      <Item icon={<StickyNote />} onSelect={addNote}>
+      <Item icon={<StickyNote />} onSelect={() => addNote(at)}>
         Add a note
       </Item>
       <Item icon={<Group />} onSelect={addGroup}>

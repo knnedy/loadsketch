@@ -26,7 +26,7 @@ import { fromTopology } from "@/lib/simulation/from-topology";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { resolveGraph } from "@/lib/simulation/presets";
 import type { NodeFrame, SimNode } from "@/lib/simulation/types";
-import type { Point } from "@/lib/topology/placement";
+import { boxOf, freeSpot, type Point } from "@/lib/topology/placement";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppEdge, AppNode, TopologyNodeData } from "@/lib/topology/types";
 import { findingsOf, type Target } from "./findings";
@@ -95,8 +95,13 @@ function useWorkspaceValue(host: HTMLElement | null) {
   const [load, setLoad] = useState<LoadProfile>(SPIKE);
   const [outages, setOutages] = useState<Outage[]>([]);
   const [message, setMessage] = useState<string | null>(null);
-  // Small screens show results on request. Wide ones always have room.
-  const [showResults, setShowResults] = useState(false);
+  // Results stay closed once closed. Small screens start without them.
+  const [showResults, setShowResults] = useState(
+    () => matchMedia("(min-width: 1024px)").matches,
+  );
+  const [showTimeline, setShowTimeline] = useState(true);
+  // The note being written in.
+  const [writing, setWriting] = useState<string | null>(null);
   const [library, setLibrary] = useState<Library | null>(null);
 
   // Moving a component changes nothing the engine reads, so a run is recorded
@@ -160,6 +165,23 @@ function useWorkspaceValue(host: HTMLElement | null) {
         duration: calmly(),
       });
     };
+    // Opening or closing a panel resizes the canvas. What was in the middle
+    // stays in the middle.
+    const keepMiddle = (change: () => void) => {
+      const pane = host?.querySelector(".react-flow");
+      const [width, height] = [pane?.clientWidth ?? 0, pane?.clientHeight ?? 0];
+      change();
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!pane) return;
+          const { x, y, zoom } = flow.getViewport();
+          const right = (pane.clientWidth - width) / 2;
+          const down = (pane.clientHeight - height) / 2;
+          if (!right && !down) return;
+          flow.setViewport({ x: x + right, y: y + down, zoom });
+        }),
+      );
+    };
     const middle = (): Point => {
       const box = host?.querySelector(".react-flow")?.getBoundingClientRect();
       if (!box) return { x: 0, y: 0 };
@@ -183,7 +205,6 @@ function useWorkspaceValue(host: HTMLElement | null) {
       dismiss: () => setMessage(null),
       goTo: ({ kind, id }: Target, second?: number) => {
         if (second) playback.getState().seek(second);
-        setShowResults(false);
         if (kind === "node") {
           select([id]);
           reveal(id);
@@ -210,12 +231,23 @@ function useWorkspaceValue(host: HTMLElement | null) {
           topology().addComponent(component, { size, at: place.at, after }),
         );
       },
-      addNote: () => {
-        const { x, y } = middle();
-        const id = topology().addNote({ x: x - 100, y: y - 70 });
+      addNote: (at?: Point) => {
+        const { x, y } = at ?? middle();
+        const width = 240;
+        const from = { x: x - width / 2, y: y - 48 };
+        const { nodes } = topology();
+        const taken = nodes.filter((n) => !n.parentId).map((n) => boxOf(n, nodes));
+        const spot = at ? from : freeSpot(from, { width, height: 96 }, taken);
+        const id = topology().addNote(spot, width);
         select([id]);
+        // Hidden until it is measured, and then it can take the keyboard.
+        setTimeout(() => {
+          setWriting(id);
+          if (!at) reveal(id);
+        }, 60);
         return id;
       },
+      write: setWriting,
       addGroup: () => {
         const around = topology()
           .nodes.filter((node) => node.selected)
@@ -288,13 +320,24 @@ function useWorkspaceValue(host: HTMLElement | null) {
       setOutages,
       setLoad,
       openLibrary: setLibrary,
-      openResults: () => {
+      openResults: () =>
+        keepMiddle(() => {
+          select([]);
+          setShowResults(true);
+        }),
+      closePanel: () =>
+        keepMiddle(() => {
+          select([]);
+          setShowResults(false);
+        }),
+      toggleTimeline: () =>
+        keepMiddle(() => setShowTimeline((shown) => !shown)),
+      // Everything but the canvas goes, or comes back.
+      setFocus: (on: boolean) => {
         select([]);
-        setShowResults(true);
-      },
-      closePanel: () => {
-        select([]);
-        setShowResults(false);
+        setShowResults(!on);
+        setShowTimeline(!on);
+        showAll();
       },
     };
   }, [store, flow, edit, host, playback]);
@@ -339,6 +382,8 @@ function useWorkspaceValue(host: HTMLElement | null) {
     message,
     library,
     showResults,
+    showTimeline,
+    writing,
   };
 }
 

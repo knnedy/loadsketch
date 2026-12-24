@@ -5,8 +5,16 @@ import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
 import type { Note } from "../findings";
 import { clock } from "../recording";
+import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
-import { Disclosure, Figures, primary, secondary, Section } from "./controls";
+import {
+  ClosePanel,
+  Disclosure,
+  Figures,
+  primary,
+  secondary,
+  Section,
+} from "./controls";
 
 export const percent = (share: number) =>
   `${share < 1 ? Math.min(99.9, Math.floor(share * 1000) / 10) : 100}%`;
@@ -213,13 +221,11 @@ export function Results() {
   const loose = readiness.issues.filter((issue) => issue.severity === "warning");
   return (
     <>
-      <div className="flex h-12 shrink-0 items-center justify-between px-4 text-[13px]">
+      <div className="flex h-12 shrink-0 items-center justify-between pr-2.5 pl-4 text-[13px]">
         <span className="font-semibold">Results</span>
-        {run.summary && (
-          <span className="text-xs text-muted-foreground">5 minute run</span>
-        )}
+        <ClosePanel />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain text-[13px]">
+      <Scroll className="flex-1 text-[13px]">
         <Headline />
         <Message />
         {run.summary && (
@@ -277,7 +283,7 @@ export function Results() {
             </p>
           </Disclosure>
         )}
-      </div>
+      </Scroll>
     </>
   );
 }

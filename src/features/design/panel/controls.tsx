@@ -1,13 +1,28 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
+import { useWorkspace } from "../use-workspace";
 import { Slider } from "./slider";
 
 export const button =
   "press flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium [&_svg]:size-4";
 export const primary = `${button} bg-primary text-primary-foreground hover:opacity-90`;
 export const secondary = `${button} border bg-(--raised) hover:bg-(--hover)`;
+
+export function ClosePanel() {
+  const { closePanel } = useWorkspace();
+  return (
+    <button
+      type="button"
+      aria-label="Close panel"
+      title="Close"
+      onClick={closePanel}
+      className="press grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground max-lg:hidden">
+      <X className="size-4" />
+    </button>
+  );
+}
 
 export function Section({
   title,

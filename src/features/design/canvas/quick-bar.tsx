@@ -38,8 +38,8 @@ export function QuickBar() {
   const updateNoteColor = useTopologyStore((s) => s.updateNoteColor);
   const updateGroupColor = useTopologyStore((s) => s.updateGroupColor);
   const workspace = useWorkspace();
-  const { outages, duplicate, remove, takeDown, bringBack, addGroup } = workspace;
-  if (!selected.length || selected.some((node) => node.dragging)) return null;
+  const { outages, writing, duplicate, remove, takeDown, bringBack, addGroup } = workspace;
+  if (writing || !selected.length || selected.some((node) => node.dragging)) return null;
 
   const [node] = selected;
   const several = selected.length > 1;

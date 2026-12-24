@@ -51,7 +51,7 @@ export function Rail({ onFind, onHelp }: { onFind: () => void; onHelp: () => voi
       <Tool label="Group" title="Group what is selected, or add an empty group (⌘G)" onClick={addGroup}>
         <Group />
       </Tool>
-      <Tool label="Note" title="Add a note" onClick={addNote}>
+      <Tool label="Note" title="Add a note" onClick={() => addNote()}>
         <StickyNote />
       </Tool>
       <Tool label="Tidy" title="Line everything up" onClick={tidy}>

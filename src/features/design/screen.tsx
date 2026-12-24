@@ -3,14 +3,19 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Plus } from "lucide-react";
-import { TopologyProvider, useTopologyStore } from "@/features/diagram/store/topology-provider";
+import {
+  TopologyProvider,
+  useTopologyStore,
+  useTopologyStoreApi,
+} from "@/features/diagram/store/topology-provider";
 import { Canvas } from "./canvas/canvas";
 import { Finder, Shortcuts } from "./frame/dialogs";
 import { Library } from "./frame/library";
 import { Rail } from "./frame/rail";
-import { Timeline } from "./frame/timeline";
+import { MiniPlayer, Timeline } from "./frame/timeline";
 import { TopBar } from "./frame/top-bar";
 import { Panel } from "./panel/panel";
+import { isNote } from "./kinds";
 import { sample } from "./sample";
 import { useWorkspace, WorkspaceProvider } from "./use-workspace";
 
@@ -41,6 +46,11 @@ function useShortcuts(open: { find: () => void; help: () => void }) {
       else if (key === "g") run(workspace.addGroup);
       else if (key === "0") run(workspace.showAll);
       else if (key === "a") run(workspace.selectAll);
+      else if (key === "\\") {
+        run(() =>
+          workspace.setFocus(workspace.showResults || workspace.showTimeline),
+        );
+      }
       return;
     }
     const button = event.target instanceof HTMLButtonElement;
@@ -65,22 +75,37 @@ function useShortcuts(open: { find: () => void; help: () => void }) {
 }
 
 function Workspace() {
-  const { openLibrary, library, closePanel, showResults } = useWorkspace();
+  const { openLibrary, library, closePanel, reveal, showResults, showTimeline } =
+    useWorkspace();
+  const store = useTopologyStoreApi();
   const [finding, setFinding] = useState(false);
   const [helping, setHelping] = useState(false);
-  // On small screens the panel is a sheet, open while it has something to say.
-  const chosen = useTopologyStore(
-    (s) => s.nodes.some((n) => n.selected) || s.edges.some((e) => e.selected),
-  );
+  // With results closed, the panel opens only for what has settings.
+  const chosen = useTopologyStore((s) => {
+    const nodes = s.nodes.filter((node) => node.selected);
+    if (nodes.length === 1 && isNote(nodes[0])) return false;
+    return nodes.length > 0 || s.edges.some((edge) => edge.selected);
+  });
+  const open = chosen || showResults;
+  // An opening panel may cover what was just selected.
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => {
+      const [node, more] = store.getState().nodes.filter((n) => n.selected);
+      if (node && !more && !node.dragging) reveal(node.id);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [open, reveal, store]);
   useShortcuts({ find: () => setFinding(true), help: () => setHelping(true) });
   return (
     <div className="flex h-full flex-col">
       <TopBar onHelp={() => setHelping(true)} />
-      <div className="workspace-grid min-h-0 flex-1">
+      <div data-panel={open || undefined} className="workspace-grid min-h-0 flex-1">
         <Rail onFind={() => setFinding(true)} onHelp={() => setHelping(true)} />
         <main className="flex min-h-0 min-w-0 flex-col">
           <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] border bg-(--canvas) max-sm:mx-2">
             <Canvas />
+            {!showTimeline && <MiniPlayer />}
             <Library />
             {!library && (
               <button
@@ -92,11 +117,11 @@ function Workspace() {
               </button>
             )}
           </div>
-          <Timeline />
+          {showTimeline ? <Timeline /> : <div className="h-2.5 shrink-0" />}
         </main>
         <aside
           aria-label="Results and settings"
-          data-open={chosen || showResults || undefined}
+          data-open={open || undefined}
           className="side-panel flex min-h-0 flex-col">
           <button
             type="button"

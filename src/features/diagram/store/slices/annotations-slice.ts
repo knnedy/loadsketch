@@ -81,7 +81,7 @@ export const createAnnotationsSlice =
           n.id === id ? { ...n, data: { ...n.data, color } } : n,
         ),
       }),
-    addNote: (at) => {
+    addNote: (at, width = 200) => {
       const n = counters.next("note");
       const id = `note-${n}`;
       const color = groupColorPalette[(n - 1) % groupColorPalette.length];
@@ -89,7 +89,7 @@ export const createAnnotationsSlice =
         id,
         type: "note",
         position: at ?? { x: 200 + n * 20, y: 400 + n * 20 },
-        style: { width: 200, height: 140 },
+        style: { width, height: 140 },
         data: { text: "", color } satisfies TopologyNoteData,
       };
       set({ nodes: [...get().nodes, newNote], selectedNodeId: id });

@@ -11,7 +11,8 @@ import { Colours } from "../canvas/colours";
 import { Tile } from "../canvas/part-node";
 import { isArea, isNote, isPart, lookOf, nameOf } from "../kinds";
 import { useWorkspace } from "../use-workspace";
-import { Field, secondary, Section } from "./controls";
+import { Scroll } from "../scroll";
+import { ClosePanel, Field, secondary, Section } from "./controls";
 import { LinkSettings } from "./link-settings";
 import { PartSettings, specs } from "./part-settings";
 import { Message, Results } from "./results";
@@ -66,9 +67,10 @@ function Frame({
           <button type="button" aria-label="Remove" title="Remove" onClick={remove} className="press grid size-8 place-items-center rounded-lg hover:bg-(--hover) hover:text-foreground">
             <Trash2 className="size-4" />
           </button>
+          <ClosePanel />
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain text-[13px]">
+      <Scroll className="flex-1 text-[13px]">
         <header className="flex items-center gap-3 px-4 pt-1 pb-4">
           {sign}
           <div className="min-w-0 flex-1">
@@ -78,7 +80,7 @@ function Frame({
         </header>
         <Message />
         {children}
-      </div>
+      </Scroll>
     </>
   );
 }
@@ -181,14 +183,14 @@ export function Panel() {
   const edges = useTopologyStore(useShallow((s) => s.edges.filter((e) => e.selected)));
   const renameNode = useTopologyStore((s) => s.renameNode);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
-  const setNoteColour = useTopologyStore((s) => s.updateNoteColor);
   const setGroupColour = useTopologyStore((s) => s.updateGroupColor);
   const { names } = useWorkspace();
   const count = nodes.length + edges.length;
   const [node] = nodes;
   const [edge] = edges;
 
-  if (!count) return <Results />;
+  // A note is edited where it is, so it has nothing to say here.
+  if (!count || (count === 1 && node && isNote(node))) return <Results />;
   if (count > 1) {
     return (
       <Frame sign={<Sign>{count}</Sign>} title={<Heading>{count} selected</Heading>} subtitle="Changes apply to all of them">
@@ -219,29 +221,22 @@ export function Panel() {
       </Frame>
     );
   }
-  const note = isNote(node);
   const { color } = node.data as { color: string };
   return (
     <Frame
       key={node.id}
-      sign={<Sign>{note ? <StickyNote /> : <Group />}</Sign>}
-      title={
-        note ? (
-          <Heading>{nameOf(node)}</Heading>
-        ) : (
-          <NameField value={nameOf(node)} onChange={(name) => renameGroup(node.id, name)} />
-        )
-      }
-      subtitle={note ? "Note. Double-click it to write" : "Group"}>
+      sign={<Sign><Group /></Sign>}
+      title={<NameField value={nameOf(node)} onChange={(name) => renameGroup(node.id, name)} />}
+      subtitle="Group">
       <Section title="Colour">
         <div className="-ml-1.5">
           <Colours
             value={color}
-            onChange={(next) => (note ? setNoteColour : setGroupColour)(node.id, next)}
+            onChange={(next) => setGroupColour(node.id, next)}
           />
         </div>
       </Section>
-      {!note && <Contents id={node.id} />}
+      <Contents id={node.id} />
     </Frame>
   );
 }

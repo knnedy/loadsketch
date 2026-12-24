@@ -32,10 +32,12 @@ const MARGIN = 8;
 export function SlashMenu({
   state,
   index,
+  host,
   onHover,
 }: {
   state: SlashState;
   index: number;
+  host?: HTMLElement | null;
   onHover: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -85,6 +87,6 @@ export function SlashMenu({
         );
       })}
     </div>,
-    document.body,
+    host ?? document.body,
   );
 }
