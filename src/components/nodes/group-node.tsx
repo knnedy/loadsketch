@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/popover";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
 import { formatRateCompact } from "@/lib/simulation/capacity";
-import { useThrottledSimulation } from "@/app/projects/[id]/_hooks/use-throttled-simulation";
+import { useThrottledSimulation } from "@/features/run/hooks/use-throttled-simulation";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { TopologyGroupData } from "@/lib/topology/types";
 

@@ -19,15 +19,15 @@ import { cn } from "@/lib/utils";
 import {
   useSimulationStore,
   useSimulationStoreApi,
-} from "../../_store/simulation-provider";
-import { TICKS_PER_SECOND } from "../../_store/simulation-store";
+} from "../store/simulation-provider";
+import { TICKS_PER_SECOND } from "../store/simulation-store";
 import {
   Callout,
   Field,
   Segmented,
   UnitInput,
   type SegmentOption,
-} from "../inspector/field-parts";
+} from "@/components/field-parts";
 
 type Shape = LoadProfile["kind"];
 

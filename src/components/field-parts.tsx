@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { NumberInput } from "./number-input";
+import { NumberInput } from "@/app/projects/[id]/_components/inspector/number-input";
 
 const NO_SPINNER =
   "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";

@@ -4,7 +4,7 @@ import { Share2 } from "lucide-react";
 import { UserMenu, type AppUser } from "../../../_components/user-menu";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { ReadinessIndicator } from "./readiness-indicator";
-import { RunButton } from "./run-button";
+import { RunButton } from "@/features/run/components/run-button";
 
 export function ActionsIsland({ user }: { user: AppUser }) {
   const openPanel = useTopologyStore((s) => s.openPanel);

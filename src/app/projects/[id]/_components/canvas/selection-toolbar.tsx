@@ -18,7 +18,7 @@ import {
 } from "@/lib/simulation/capacity";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
-import { useNodeFault } from "../../_hooks/use-node-fault";
+import { useNodeFault } from "@/features/run/hooks/use-node-fault";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const buttonClass =

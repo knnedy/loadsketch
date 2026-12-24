@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useOptionalSimulationStoreApi } from "../_store/simulation-provider";
-import type { SimulationState } from "../_store/simulation-store";
+import { useOptionalSimulationStoreApi } from "../store/simulation-provider";
+import type { SimulationState } from "../store/simulation-store";
 
 // About 12 updates a second. The engine can tick far faster than React
 // should re-render, and the particle layer reads the store directly.

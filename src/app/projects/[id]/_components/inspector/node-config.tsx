@@ -24,7 +24,7 @@ import {
   toPercent,
   type SegmentOption,
   type SpecItem,
-} from "./field-parts";
+} from "@/components/field-parts";
 
 type FieldKey =
   | "capacity"

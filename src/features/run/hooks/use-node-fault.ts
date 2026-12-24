@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { useOptionalSimulationStoreApi } from "../_store/simulation-provider";
-import type { SimulationState } from "../_store/simulation-store";
+import { useOptionalSimulationStoreApi } from "../store/simulation-provider";
+import type { SimulationState } from "../store/simulation-store";
 
 // Reads one boolean from the run store without needing a provider, so
 // components that also render in the shared viewer can use it.

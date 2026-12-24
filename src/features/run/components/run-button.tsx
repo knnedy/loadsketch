@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { useSimulationStore } from "../../_store/simulation-provider";
+import { useSimulationStore } from "../store/simulation-provider";
 
 const LABELS = {
   idle: "Run",

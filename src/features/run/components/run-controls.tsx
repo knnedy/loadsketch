@@ -8,12 +8,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { useSimulationStore } from "../../_store/simulation-provider";
+import { useSimulationStore } from "../store/simulation-provider";
 import {
   RUN_LENGTH_SECONDS,
   SPEEDS,
   TICKS_PER_SECOND,
-} from "../../_store/simulation-store";
+} from "../store/simulation-store";
 import { LoadControl } from "./load-control";
 
 function formatClock(seconds: number) {

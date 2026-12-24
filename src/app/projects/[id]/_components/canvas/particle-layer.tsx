@@ -14,7 +14,7 @@ import {
   type Particle,
 } from "@/lib/simulation/particles";
 import type { SimGraph } from "@/lib/simulation/types";
-import { useOptionalSimulationStoreApi } from "../../_store/simulation-provider";
+import { useOptionalSimulationStoreApi } from "@/features/run/store/simulation-provider";
 
 const TAU = Math.PI * 2;
 const MAX_STEP_SECONDS = 0.1;

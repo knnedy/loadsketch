@@ -5,7 +5,7 @@ import { DT } from "@/lib/simulation/step";
 import {
   useSimulationStore,
   useSimulationStoreApi,
-} from "../_store/simulation-provider";
+} from "../store/simulation-provider";
 
 // A background tab can pause animation frames for seconds. Capping the
 // elapsed time per frame stops that turning into one enormous catch-up.

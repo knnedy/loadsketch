@@ -24,7 +24,7 @@ import {
   UnitInput,
   toPercent,
   type SegmentOption,
-} from "./field-parts";
+} from "@/components/field-parts";
 
 const DEFAULT_BACKOFF_MS = 100;
 const DEFAULT_COOLDOWN_MS = 5000;

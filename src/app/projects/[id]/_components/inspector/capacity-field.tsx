@@ -6,7 +6,7 @@ import {
   formatRate,
 } from "@/lib/simulation/capacity";
 import { cn } from "@/lib/utils";
-import { Callout, Field, Stepper, UnitInput } from "./field-parts";
+import { Callout, Field, Stepper, UnitInput } from "@/components/field-parts";
 
 const MIN_INSTANCES = 1;
 const MAX_INSTANCES = 10_000;

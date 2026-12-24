@@ -23,7 +23,7 @@ import type {
   TopologyNodeData,
 } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
-import { useNodeFault } from "../../_hooks/use-node-fault";
+import { useNodeFault } from "@/features/run/hooks/use-node-fault";
 import { formatKey } from "../../_lib/shortcuts";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 

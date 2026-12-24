@@ -14,7 +14,7 @@ import type { Frame } from "@/lib/simulation/types";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useFocusNode } from "@/features/diagram/hooks/use-focus-node";
-import { useSimulationStore } from "../../_store/simulation-provider";
+import { useSimulationStore } from "../store/simulation-provider";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const CHART_WIDTH = 288;

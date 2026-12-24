@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { fromTopology } from "@/lib/simulation/from-topology";
 import { resolveGraph } from "@/lib/simulation/presets";
-import { useSimulationStoreApi } from "../_store/simulation-provider";
+import { useSimulationStoreApi } from "../store/simulation-provider";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 export function useSimulationSync() {
