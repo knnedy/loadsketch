@@ -1,5 +1,6 @@
 import { addEdge, reconnectEdge } from "@xyflow/react";
 import type { StateCreator } from "zustand";
+import { newEdge } from "@/lib/topology/connection";
 import { markersForDirection } from "@/lib/topology/markers";
 import type { TopologyEdgeData, AppEdge } from "@/lib/topology/types";
 import type {
@@ -43,14 +44,7 @@ export const createEdgesSlice =
       if (cosmeticOnly && wasTracking) temporal.resume();
     },
     onConnect: (connection) => {
-      const newEdge: AppEdge = {
-        ...connection,
-        id: `edge-${connection.source}-${connection.target}-${Date.now()}`,
-        type: "component",
-        data: { style: "sync", direction: "forward" },
-        ...markersForDirection("forward"),
-      } as AppEdge;
-      set({ edges: addEdge<AppEdge>(newEdge, get().edges) });
+      set({ edges: addEdge<AppEdge>(newEdge(connection), get().edges) });
     },
     reconnectEdge: (oldEdge, newConnection) =>
       set({ edges: reconnectEdge(oldEdge, newConnection, get().edges) }),

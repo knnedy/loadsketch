@@ -1,8 +1,13 @@
 import type { StateCreator } from "zustand";
 import type { TopologyGroupData, TopologyNoteData } from "@/lib/topology/types";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
+import { boundsOf, boxOf, isGroup } from "@/lib/topology/placement";
 import type { IdCounters } from "../id-counters";
 import type { AnnotationsSlice, TopologyState } from "../types";
+
+// Room inside a group for its title and around its contents.
+const PAD = 24;
+const TITLE = 48;
 
 export const createAnnotationsSlice =
   (
@@ -14,22 +19,55 @@ export const createAnnotationsSlice =
     AnnotationsSlice
   > =>
   (set, get) => ({
-    addGroup: () => {
+    addGroup: ({ around = [], at } = {}) => {
       const n = counters.next("group");
       const id = `group-${n}`;
       const color = groupColorPalette[(n - 1) % groupColorPalette.length];
       const newGroup = {
         id,
         type: "group-container",
-        position: {
-          x: 160 + n * 20,
-          y: 60 + n * 20,
-        },
+        position: at ?? { x: 160 + n * 20, y: 60 + n * 20 },
         style: { width: 320, height: 220 },
         data: { label: "New Group", color } satisfies TopologyGroupData,
         zIndex: -1,
       };
-      set({ nodes: [newGroup, ...get().nodes], selectedNodeId: id });
+      const { nodes } = get();
+      const inside = nodes.filter(
+        (node) => around.includes(node.id) && !isGroup(node),
+      );
+      if (inside.length === 0) {
+        set({ nodes: [newGroup, ...nodes], selectedNodeId: id });
+        return id;
+      }
+
+      const bounds = boundsOf(inside.map((node) => boxOf(node, nodes)));
+      const position = { x: bounds.x - PAD, y: bounds.y - TITLE };
+      const members = new Set(inside);
+      const moved = nodes.map((node) => {
+        if (!members.has(node)) return node;
+        const { x, y } = boxOf(node, nodes);
+        return {
+          ...node,
+          parentId: id,
+          extent: undefined,
+          position: { x: x - position.x, y: y - position.y },
+        };
+      });
+      set({
+        nodes: [
+          {
+            ...newGroup,
+            position,
+            style: {
+              width: bounds.width + PAD * 2,
+              height: bounds.height + TITLE + PAD,
+            },
+          },
+          ...moved,
+        ],
+        selectedNodeId: id,
+      });
+      return id;
     },
     renameGroup: (id, label) =>
       set({
@@ -43,21 +81,19 @@ export const createAnnotationsSlice =
           n.id === id ? { ...n, data: { ...n.data, color } } : n,
         ),
       }),
-    addNote: () => {
+    addNote: (at) => {
       const n = counters.next("note");
       const id = `note-${n}`;
       const color = groupColorPalette[(n - 1) % groupColorPalette.length];
       const newNote = {
         id,
         type: "note",
-        position: {
-          x: 200 + n * 20,
-          y: 400 + n * 20,
-        },
+        position: at ?? { x: 200 + n * 20, y: 400 + n * 20 },
         style: { width: 200, height: 140 },
         data: { text: "", color } satisfies TopologyNoteData,
       };
       set({ nodes: [...get().nodes, newNote], selectedNodeId: id });
+      return id;
     },
     updateNoteText: (id, text) =>
       set({

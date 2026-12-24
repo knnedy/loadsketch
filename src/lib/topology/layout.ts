@@ -1,5 +1,6 @@
 import ELK from "elkjs/lib/elk.bundled.js";
 import type { Node, Edge } from "@xyflow/react";
+import { sizeOf } from "./placement";
 import type {
   TopologyNodeData,
   TopologyGroupData,
@@ -9,9 +10,6 @@ import type {
 const elk = new ELK();
 
 type AnyNode = Node<TopologyNodeData | TopologyGroupData | TopologyNoteData>;
-
-const DEFAULT_WIDTH = 140;
-const DEFAULT_HEIGHT = 70;
 
 interface ElkNode {
   id: string;
@@ -41,8 +39,7 @@ export async function tidyLayout(
 
   function toElkNode(n: AnyNode): ElkNode {
     const children = childrenByParent.get(n.id);
-    const width = (n.style?.width as number) ?? DEFAULT_WIDTH;
-    const height = (n.style?.height as number) ?? DEFAULT_HEIGHT;
+    const { width, height } = sizeOf(n);
     if (children && children.length > 0) {
       return {
         id: n.id,
@@ -60,6 +57,7 @@ export async function tidyLayout(
     return { id: n.id, width, height };
   }
 
+  const parentOf = new Map(layoutable.map((n) => [n.id, n.parentId ?? null]));
   const topLevel = layoutable.filter((n) => !n.parentId);
 
   const elkGraph: ElkNode = {
@@ -76,9 +74,11 @@ export async function tidyLayout(
     children: topLevel.map(toElkNode),
     edges: edges
       .filter((e) => {
-        const source = layoutable.find((n) => n.id === e.source);
-        const target = layoutable.find((n) => n.id === e.target);
-        return !source?.parentId && !target?.parentId;
+        // Links inside one group are laid out with that group.
+        const source = parentOf.get(e.source);
+        const target = parentOf.get(e.target);
+        if (source === undefined || target === undefined) return false;
+        return source === null || source !== target;
       })
       .map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
   };

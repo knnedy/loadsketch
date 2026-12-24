@@ -70,6 +70,8 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
   timeline, the full catalog, undo, groups.
 - [x] **The user chose this direction.** Every other design is removed, see `0b46711`.
   They want the whole canvas page sorted out next: groups, notes, summaries and all
+- [x] The store places new components, groups and notes where asked. Tidy up now uses
+  real card sizes and links that cross groups, so cards no longer overlap
 - [ ] Rebuild the `/design` page around the real diagram store with every feature
 - [ ] Test the chosen design with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`

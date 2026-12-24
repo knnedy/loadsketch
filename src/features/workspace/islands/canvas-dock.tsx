@@ -71,7 +71,7 @@ export function CanvasDock({
 
       <Tooltip>
         <TooltipTrigger
-          onClick={addGroup}
+          onClick={() => addGroup()}
           aria-label="Add group"
           className={iconButtonClass}>
           <BoxSelect size={17} />
@@ -81,7 +81,7 @@ export function CanvasDock({
 
       <Tooltip>
         <TooltipTrigger
-          onClick={addNote}
+          onClick={() => addNote()}
           aria-label="Add note"
           className={iconButtonClass}>
           <MessageSquareText size={17} />

@@ -219,8 +219,8 @@ export function MainMenu({
               Component...
               <Keys keys={["mod", "K"]} />
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={addGroup}>Group</DropdownMenuItem>
-            <DropdownMenuItem onClick={addNote}>Note</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => addGroup()}>Group</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => addNote()}>Note</DropdownMenuItem>
             <DropdownMenuItem onClick={() => openPanel("templates")}>
               Templates...
             </DropdownMenuItem>

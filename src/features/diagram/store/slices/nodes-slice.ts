@@ -1,5 +1,13 @@
 import type { Node } from "@xyflow/react";
 import type { StateCreator } from "zustand";
+import { newEdge } from "@/lib/topology/connection";
+import {
+  boxOf,
+  contains,
+  freeSpot,
+  isGroup,
+  spotAfter,
+} from "@/lib/topology/placement";
 import type { TopologyNodeData, AppNode } from "@/lib/topology/types";
 import type { IdCounters } from "../id-counters";
 import type {
@@ -42,7 +50,7 @@ export const createNodesSlice =
       set({ nodes: changes.applyTo(get().nodes) });
       if (cosmeticOnly && wasTracking) temporal.resume();
     },
-    addComponent: (component) => {
+    addComponent: (component, place) => {
       const n = counters.next("node");
       const id = `${component.id}-${n}`;
       const newNode: Node<TopologyNodeData> = {
@@ -58,7 +66,37 @@ export const createNodesSlice =
         },
         type: "component",
       };
-      set({ nodes: [...get().nodes, newNode] });
+      if (!place) {
+        set({ nodes: [...get().nodes, newNode] });
+        return id;
+      }
+
+      const { nodes, edges } = get();
+      const after = nodes.find((node) => node.id === place.after);
+      const at =
+        place.at ??
+        (after
+          ? spotAfter(after, place.size, nodes)
+          : freeSpot(
+              { x: 0, y: 0 },
+              place.size,
+              nodes.map((node) => boxOf(node, nodes)),
+            ));
+      const group = nodes.find(
+        (node) => isGroup(node) && contains(boxOf(node, nodes), at),
+      );
+      const placed: AppNode = {
+        ...newNode,
+        position: group
+          ? { x: at.x - group.position.x, y: at.y - group.position.y }
+          : at,
+        ...(group && { parentId: group.id }),
+      };
+      set({
+        nodes: [...nodes, placed],
+        edges: after ? [...edges, newEdge({ source: after.id, target: id })] : edges,
+      });
+      return id;
     },
     updateNodeConfig: (id, patch) =>
       set({

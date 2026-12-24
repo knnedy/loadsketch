@@ -8,6 +8,7 @@ import type { TemporalState } from "zundo";
 import type { StoreApi } from "zustand";
 import type { ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
+import type { Point, Size } from "@/lib/topology/placement";
 import type {
   AppEdge,
   AppNode,
@@ -39,10 +40,18 @@ export type NodeConfigPatch = Partial<
   >
 >;
 
+// Where something new goes. `at` is a point on the canvas. `after` is the
+// component it follows, which it is also connected to.
+export interface Placement {
+  size: Size;
+  at?: Point;
+  after?: string;
+}
+
 export interface NodesSlice {
   nodes: AppNode[];
   onNodesChange: (changes: NodeChangeset<AppNode>) => void;
-  addComponent: (component: ComponentDef) => void;
+  addComponent: (component: ComponentDef, place?: Placement) => string;
   updateNodeConfig: (id: string, patch: NodeConfigPatch) => void;
   updateSelectedConfig: (
     patch: NodeConfigPatch,
@@ -101,10 +110,11 @@ export interface SelectionSlice {
 }
 
 export interface AnnotationsSlice {
-  addGroup: () => void;
+  // Draws the group around these nodes, or at a point when there are none.
+  addGroup: (place?: { around?: string[]; at?: Point }) => string;
   renameGroup: (id: string, label: string) => void;
   updateGroupColor: (id: string, color: string) => void;
-  addNote: () => void;
+  addNote: (at?: Point) => string;
   updateNoteText: (id: string, text: string) => void;
   updateNoteColor: (id: string, color: string) => void;
 }
