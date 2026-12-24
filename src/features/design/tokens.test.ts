@@ -43,7 +43,7 @@ function contrast(one: Color, two: Color) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-const themes = designIds.flatMap((id) => {
+const themes = ["plus", ...designIds].flatMap((id) => {
   const selector = `.design[data-design="${id}"]`;
   return [
     [`${id} light`, colorsOf(selector)],

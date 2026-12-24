@@ -65,7 +65,12 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
 - [x] `/design`: five simple designs (Clean, Meter, Icons, Sidebar, Colour), light and
   dark, on the real engine and React Flow. You can drag, connect, add, delete and
   resize. Share does nothing there. Development only
-- [ ] **The user picks one of the five, or parts of several**
+- [x] The user liked Clean but found it too simple, and no improvement on their app
+- [x] Clean plus at `/design`: explains what broke and why, a chart on every card, a
+  timeline, the full catalog, undo, groups. The first five moved to `/design/all`
+- [ ] **The user approves Clean plus, or says what to change**
+- [ ] Notes, group editing, protocols, breakers, faults and share are not in the preview.
+  They need a place in the design before the app moves to it
 - [ ] Test the chosen design with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 

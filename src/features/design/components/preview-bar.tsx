@@ -12,7 +12,8 @@ export function PreviewBar() {
   const item =
     "shrink-0 rounded-md px-2.5 py-1 text-neutral-400 hover:text-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-white";
   const links = [
-    ["/design", "All five"],
+    ["/design", "Clean plus"],
+    ["/design/all", "First five"],
     ...designIds.map((id) => [`/design/${id}`, designs[id].name]),
   ];
   return (

@@ -1,4 +1,48 @@
 /* Preview tokens. Nothing here reaches the rest of the app. */
+.design[data-design="plus"] {
+  --radius: 12px;
+  --type: var(--font-geist-sans);
+  --canvas: oklch(0.968 0.005 250);
+  --background: oklch(0.968 0.005 250);
+  --card: oklch(1 0 0);
+  --foreground: oklch(0.25 0.018 252);
+  --muted-foreground: oklch(0.5 0.014 248);
+  --border: oklch(0.9 0.009 250);
+  --primary: oklch(0.53 0.14 245);
+  --primary-foreground: oklch(1 0 0);
+  --line: oklch(0.74 0.018 250);
+  --track: oklch(0.935 0.007 250);
+  --ok: oklch(0.66 0.13 155);
+  --ok-tint: oklch(0.88 0.07 155);
+  --warm: oklch(0.51 0.115 62);
+  --warm-fill: oklch(0.76 0.15 72);
+  --warm-tint: oklch(0.9 0.08 80);
+  --hot: oklch(0.53 0.2 27);
+  --hot-fill: oklch(0.6 0.21 27);
+  --hot-tint: oklch(0.89 0.06 22);
+}
+
+.dark .design[data-design="plus"] {
+  --canvas: oklch(0.172 0.014 258);
+  --background: oklch(0.172 0.014 258);
+  --card: oklch(0.222 0.017 258);
+  --foreground: oklch(0.93 0.008 245);
+  --muted-foreground: oklch(0.7 0.014 248);
+  --border: oklch(0.305 0.019 258);
+  --primary: oklch(0.75 0.12 238);
+  --primary-foreground: oklch(0.18 0.02 250);
+  --line: oklch(0.48 0.022 258);
+  --track: oklch(0.31 0.018 258);
+  --ok: oklch(0.74 0.14 155);
+  --ok-tint: oklch(0.36 0.06 158);
+  --warm: oklch(0.82 0.13 78);
+  --warm-fill: oklch(0.79 0.14 75);
+  --warm-tint: oklch(0.4 0.075 70);
+  --hot: oklch(0.73 0.16 24);
+  --hot-fill: oklch(0.65 0.2 26);
+  --hot-tint: oklch(0.38 0.11 25);
+}
+
 .design[data-design="clean"] {
   --radius: 12px;
   --type: var(--font-geist-sans);
@@ -258,6 +302,9 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+.design [data-slot="command-input"]:focus-visible {
+  outline: none;
+}
 
 .design .enter {
   transition:
@@ -344,6 +391,22 @@
 }
 .design [data-kind="queue"] {
   --hue: 345;
+}
+
+/* Clean plus: the card's edge carries its state. */
+.design .plus-card {
+  border-color: var(--border);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 5%), 0 4px 12px oklch(0.2 0.02 260 / 4%);
+}
+.dark .design .plus-card {
+  box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
+}
+.design .plus-card[data-health="hot"] {
+  border-color: var(--hot-fill);
+}
+.design .plus-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
 }
 
 /* Links */

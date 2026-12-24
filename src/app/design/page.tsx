@@ -1,5 +1,5 @@
-import { CompareScreen } from "@/features/design/screens/compare-screen";
+import { PlusScreen } from "@/features/design/plus/screen";
 
 export default function Page() {
-  return <CompareScreen />;
+  return <PlusScreen />;
 }
