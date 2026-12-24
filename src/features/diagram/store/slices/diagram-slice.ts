@@ -6,6 +6,33 @@ import type { IdCounters } from "../id-counters";
 import { markersForDirection } from "@/lib/topology/markers";
 import type { DiagramSlice, TopologyState } from "../types";
 
+const GAP = 96;
+
+const widthOf = (node: AppNode) =>
+  node.measured?.width ??
+  node.width ??
+  (typeof node.style?.width === "number" ? node.style.width : 160);
+
+// Children are positioned inside their group, so only top-level nodes count.
+function topLeft(nodes: AppNode[]) {
+  const top = nodes.filter((node) => !node.parentId);
+  if (top.length === 0) return { x: 0, y: 0 };
+  return {
+    x: Math.min(...top.map((node) => node.position.x)),
+    y: Math.min(...top.map((node) => node.position.y)),
+  };
+}
+
+// To the right of everything on the canvas, level with its top.
+function freeSpot(nodes: AppNode[]) {
+  const top = nodes.filter((node) => !node.parentId);
+  if (top.length === 0) return { x: 0, y: 0 };
+  return {
+    x: Math.max(...top.map((node) => node.position.x + widthOf(node))) + GAP,
+    y: topLeft(nodes).y,
+  };
+}
+
 export const createDiagramSlice =
   (
     counters: IdCounters,
@@ -16,24 +43,10 @@ export const createDiagramSlice =
     insertTopology: (incomingNodes, incomingEdges) => {
       if (incomingNodes.length === 0) return;
 
-      const widthOf = (n: AppNode) =>
-        n.measured?.width ??
-        n.width ??
-        (typeof n.style?.width === "number" ? n.style.width : 160);
-
-      const existing = get().nodes.filter((n) => !n.parentId);
-      const anchorX = existing.length
-        ? Math.max(...existing.map((n) => n.position.x + widthOf(n))) + 96
-        : 0;
-      const anchorY = existing.length
-        ? Math.min(...existing.map((n) => n.position.y))
-        : 0;
-
-      const topLevel = incomingNodes.filter((n) => !n.parentId);
-      const originX = Math.min(...topLevel.map((n) => n.position.x));
-      const originY = Math.min(...topLevel.map((n) => n.position.y));
-      const dx = anchorX - originX;
-      const dy = anchorY - originY;
+      const anchor = freeSpot(get().nodes);
+      const origin = topLeft(incomingNodes);
+      const dx = anchor.x - origin.x;
+      const dy = anchor.y - origin.y;
 
       const idMap = new Map<string, string>();
       const newNodes = incomingNodes.map((node) => {
@@ -80,10 +93,24 @@ export const createDiagramSlice =
       });
     },
     insertTemplate: (template) => {
-      const built = buildTemplate(template, counters.next, { x: 900, y: 40 });
+      const built = buildTemplate(template, counters.next, { x: 0, y: 0 });
+      const incoming = built.nodes as AppNode[];
+      const anchor = freeSpot(get().nodes);
+      const origin = topLeft(incoming);
+      const placed = incoming.map((node) =>
+        node.parentId
+          ? node
+          : {
+              ...node,
+              position: {
+                x: node.position.x + anchor.x - origin.x,
+                y: node.position.y + anchor.y - origin.y,
+              },
+            },
+      );
 
       set({
-        nodes: [...get().nodes, ...(built.nodes as AppNode[])],
+        nodes: [...get().nodes, ...placed],
         edges: [
           ...get().edges,
           ...built.edges.map(
