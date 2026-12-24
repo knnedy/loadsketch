@@ -40,7 +40,7 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
   return (
     <>
       {now && (
-        <div className="px-4 pb-5">
+        <div className="p-4">
           <Figures
             items={[
               { name: "Carrying", value: perSecond(now.flow) },
@@ -195,7 +195,7 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
           value={data.label ?? ""}
           maxLength={MAX_LABEL_LENGTH}
           onChange={(event) => edit(`${id}:label`, () => setLabel(id, event.target.value))}
-          className="h-8 w-full rounded-lg bg-(--well) px-2.5 shadow-(--edge)"
+          className="h-9 w-full rounded-lg border bg-(--well) px-2.5"
         />
         <div className="flex flex-wrap gap-1.5">
           {protocolPresets.map((protocol) => (

@@ -1,11 +1,11 @@
 /* Preview tokens. Nothing here reaches the rest of the app. */
 .design {
-  /* The frame, the canvas sunk into it, and cards resting on the canvas. */
-  --background: oklch(0.957 0.005 250);
-  --canvas: oklch(0.988 0.002 250);
+  /* White tools around a grey canvas, so the cards on it stand out. */
+  --background: oklch(0.996 0.001 250);
+  --canvas: oklch(0.96 0.005 250);
   --card: oklch(1 0 0);
   --raised: oklch(1 0 0);
-  --well: oklch(0.985 0.003 250);
+  --well: oklch(0.975 0.003 250);
   --foreground: oklch(0.25 0.018 252);
   --muted-foreground: oklch(0.49 0.014 248);
   --border: oklch(0.895 0.008 250);
@@ -47,7 +47,7 @@
 }
 
 .design {
-  --radius: 10px;
+  --radius: 12px;
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --card-foreground: var(--foreground);
@@ -55,11 +55,7 @@
   --accent: var(--hover);
   --muted: var(--track);
   --hover: color-mix(in oklch, var(--foreground) 6%, transparent);
-  /* One hairline for what sits on a surface, one soft lift for what floats. */
-  --edge: 0 0 0 1px var(--border);
-  --slot: var(--track);
-  --slot-on: var(--raised);
-  --lift: 0 0 0 1px oklch(0.2 0.02 260 / 7%), 0 2px 4px oklch(0.2 0.02 260 / 5%), 0 6px 16px -4px oklch(0.2 0.02 260 / 12%);
+  --lift: 0 1px 2px oklch(0.2 0.02 260 / 6%), 0 8px 24px oklch(0.2 0.02 260 / 10%);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --now: 0%;
   font-family: var(--font-geist-sans), sans-serif;
@@ -68,70 +64,73 @@
   background: var(--background);
 }
 .dark .design {
-  --slot: var(--well);
-  --slot-on: var(--track);
-  --lift: 0 0 0 1px var(--border), 0 6px 16px -4px oklch(0 0 0 / 50%);
+  --lift: 0 1px 2px oklch(0 0 0 / 30%), 0 10px 28px oklch(0 0 0 / 40%);
 }
 
-/* Tools, canvas and answers side by side, so nothing covers the diagram. */
-.design .workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding-inline: 10px;
+/* Left is what you add, right is what you selected, the bottom is what happened.
+   The settings and the last part of the run share one width, so they line up. */
+.design {
+  --side: 320px;
+  --slot: var(--track);
+  --slot-on: var(--raised);
 }
-.design .workspace-grid[data-panel] {
-  grid-template-columns: minmax(0, 1fr) 328px;
-  padding-right: 0;
+.dark .design {
+  --slot: var(--well);
+  --slot-on: var(--track);
+}
+@media (min-width: 1600px) {
+  .design {
+    --side: 360px;
+  }
 }
 .design .side-panel {
   position: relative;
+  width: var(--side);
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
 }
-.design .side-panel:not([data-open]) {
-  display: none;
+.design .run-area {
+  display: grid;
+  grid-template: 100% / var(--side) minmax(0, 1fr) var(--side);
+  height: 208px;
 }
-@media (min-width: 1600px) {
-  .design .workspace-grid[data-panel] {
-    grid-template-columns: minmax(0, 1fr) 360px;
+@media (max-width: 1279px) {
+  .design .run-area {
+    grid-template-columns: var(--side) minmax(0, 1fr);
   }
 }
 @media (max-width: 1023px) {
-  .design .workspace-grid[data-panel] {
-    grid-template-columns: minmax(0, 1fr);
-    padding-right: 10px;
+  .design .run-area {
+    grid-template-columns: 264px minmax(0, 1fr);
   }
   .design .side-panel {
     position: fixed;
     inset: auto 8px 8px;
     z-index: 40;
+    width: auto;
     height: min(62dvh, 560px);
     background: var(--card);
-    border-radius: 16px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
     box-shadow: var(--lift);
   }
 }
 @media (max-width: 639px) {
-  .design .workspace-grid:is(*, [data-panel]) {
-    padding-inline: 0;
+  .design .run-area {
+    display: block;
+    height: auto;
   }
 }
 
-/* What floats: menus and the library, and the small bars on the canvas. */
-.design :is(.panel, .bar) {
-  background: var(--raised);
+/* The few things that float: menus, the library and the bar on a selection. */
+.design .panel {
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--lift);
 }
-.design .bar {
-  border-radius: 12px;
-}
 .design .panel .panel {
   box-shadow: none;
-}
-
-/* What a chart is drawn on when it isn't on a card. */
-.design .chart-well {
-  --surface: var(--well);
-  background: var(--surface);
 }
 
 .design .press {
@@ -224,7 +223,7 @@
 /* The card's edge carries its state. */
 .design .card {
   border-color: var(--border);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 4%);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 5%), 0 4px 12px oklch(0.2 0.02 260 / 4%);
   transition:
     border-color 200ms ease,
     box-shadow 160ms ease;
@@ -450,7 +449,8 @@
 }
 .design .react-flow__attribution {
   background: transparent;
-  font-size: 11px;
+  color: var(--muted-foreground);
+  opacity: 0.6;
 }
 
 /* An outage on the timeline. The stripes tell it apart from lost requests. */

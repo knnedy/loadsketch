@@ -56,7 +56,7 @@ export function QuickBar() {
       style={{ zIndex: 1000 }}
       position={Position.Top}
       offset={10}>
-      <div className="bar flex items-center p-1">
+      <div className="panel flex items-center p-1">
         {several && (
           <span className="px-2 text-[13px] text-muted-foreground">
             {selected.length} selected

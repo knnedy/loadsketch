@@ -15,7 +15,6 @@ import { Scroll } from "../scroll";
 import { ClosePanel, Field, secondary, Section } from "./controls";
 import { LinkSettings } from "./link-settings";
 import { PartSettings, specs } from "./part-settings";
-import { Message, Results } from "./results";
 
 function NameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
@@ -30,7 +29,7 @@ function NameField({ value, onChange }: { value: string; onChange: (value: strin
         else event.target.value = value;
       }}
       onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="-ml-1 w-full truncate rounded bg-transparent px-1 text-[17px] leading-6 font-semibold tracking-[-0.015em] hover:bg-(--hover)"
+      className="-ml-1 w-full truncate rounded bg-transparent px-1 text-[15px] leading-5.5 font-semibold hover:bg-(--hover)"
     />
   );
 }
@@ -47,27 +46,24 @@ function Frame({
   children: ReactNode;
 }) {
   const { remove } = useWorkspace();
-  // Anything else has its own bar next to it on the canvas.
+  // Everything but a link has its own bar on the canvas.
   const link = useTopologyStore((s) => !s.nodes.some((n) => n.selected));
   return (
     <>
-      <header className="flex shrink-0 items-center gap-3 pt-3.5 pr-2.5 pb-3.5 pl-4 max-lg:pt-6">
+      <header className="flex shrink-0 items-center gap-3 border-b py-3 pr-2.5 pl-4 max-lg:pt-6">
         {sign}
         <div className="min-w-0 flex-1">
           {title}
           <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
         </div>
-        <span className="flex self-start">
-          {link && (
-            <button type="button" aria-label="Remove" title="Remove" onClick={remove} className="press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
-              <Trash2 className="size-4" />
-            </button>
-          )}
-          <ClosePanel covers />
-        </span>
+        {link && (
+          <button type="button" aria-label="Remove" title="Remove" onClick={remove} className="press -mr-3 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+            <Trash2 className="size-4" />
+          </button>
+        )}
+        <ClosePanel />
       </header>
-      <Scroll className="flex-1 text-[13px]">
-        <Message />
+      <Scroll className="flex-1 text-[13px] [&_section:first-child]:border-t-0">
         {children}
       </Scroll>
     </>
@@ -80,7 +76,7 @@ const Sign = ({ children }: { children: ReactNode }) => (
   </span>
 );
 const Heading = ({ children }: { children: ReactNode }) => (
-  <h2 className="truncate text-[17px] leading-6 font-semibold tracking-[-0.015em]">{children}</h2>
+  <h2 className="truncate text-[15px] leading-5.5 font-semibold">{children}</h2>
 );
 
 function Contents({ id }: { id: string }) {
@@ -179,7 +175,7 @@ export function Panel() {
   const [edge] = edges;
 
   // A note is edited where it is, so it has nothing to say here.
-  if (!count || (count === 1 && node && isNote(node))) return <Results />;
+  if (!count || (count === 1 && node && isNote(node))) return null;
   if (count > 1) {
     return (
       <Frame sign={<Sign>{count}</Sign>} title={<Heading>{count} selected</Heading>} subtitle="Changes apply to all of them">

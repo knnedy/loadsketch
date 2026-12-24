@@ -127,7 +127,7 @@ export const Link = memo(function Link({
       {!far && (chip.length > 0 || open || probing) && (
         <EdgeLabelRenderer>
           <div
-            className="pointer-events-none absolute flex flex-col items-center gap-1 text-[13px] leading-4.5 whitespace-nowrap"
+            className="pointer-events-none absolute flex flex-col items-center gap-1 text-xs whitespace-nowrap"
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
               zIndex: hover || selected ? 10 : 0,

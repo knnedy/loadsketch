@@ -116,7 +116,7 @@ export function Library() {
         event.stopPropagation();
         if (event.key === "Escape") openLibrary(null);
       }}
-      className="panel absolute top-3 bottom-3 left-24 z-30 max-sm:left-3 flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-[13px]">
+      className="panel absolute top-3 bottom-3 left-3 z-30 flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-[13px]">
       <div className="flex h-12 shrink-0 items-center justify-between pr-2 pl-4 text-sm font-semibold">
         {tab === "components" ? "Add a component" : "Templates"}
         <button

@@ -6,7 +6,6 @@ import { Popover } from "@base-ui/react/popover";
 import { useReactFlow } from "@xyflow/react";
 import { useTheme } from "next-themes";
 import {
-  Check,
   ChevronDown,
   CircleAlert,
   Download,
@@ -14,11 +13,9 @@ import {
   ImageDown,
   Keyboard,
   Maximize,
-  PanelRight,
   Redo2,
   Search,
   Share2,
-  TriangleAlert,
   Undo2,
   Wand2,
   Waypoints,
@@ -32,12 +29,12 @@ import { downloadText, downloadUrl } from "@/lib/download";
 import { renderCanvasToPng } from "@/lib/export-image";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
-import { clock, SECONDS } from "../recording";
+import { SECONDS } from "../recording";
 import { useWorkspace } from "../use-workspace";
 import { CheckItem, Divider, Item, popup } from "./menu";
 
 const iconButton =
-  "press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4";
+  "press grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4";
 
 function useFiles(onError: (message: string) => void) {
   const store = useTopologyStoreApi();
@@ -125,39 +122,11 @@ function MainMenu({ onHelp }: { onHelp: () => void }) {
   );
 }
 
-// The answer stays in sight whatever the panel shows.
-function Verdict({ className = "" }: { className?: string }) {
-  const { findings, run, readiness, openResults, playback } = useWorkspace();
-  const { problem } = findings;
-  const state = !run.summary ? "warm" : problem ? "hot" : "ok";
-  const Sign = state === "ok" ? Check : state === "hot" ? TriangleAlert : CircleAlert;
-  const text = !run.summary
-    ? readiness.errorCount
-      ? "Can't run yet"
-      : "Nothing to run yet"
-    : problem
-      ? `Breaks at ${clock(problem.second)}`
-      : "Keeps up";
-  return (
-    <button
-      type="button"
-      title="Show the results"
-      onClick={() => {
-        openResults();
-        if (problem) playback.getState().seek(problem.second);
-      }}
-      className={`press flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full bg-(--raised) pr-3.5 pl-3 text-[13px] font-medium shadow-(--edge) hover:bg-(--hover) ${className}`}>
-      <Sign aria-hidden className="size-3.5 shrink-0" style={{ color: `var(--${state})` }} />
-      <span className="truncate">{text}</span>
-    </button>
-  );
-}
-
 function ShareButton() {
   const { host } = useWorkspace();
   return (
     <Popover.Root>
-      <Popover.Trigger aria-label="Share" className="press ml-1 flex h-8 items-center gap-2 rounded-lg bg-(--raised) px-3 text-[13px] font-medium shadow-(--edge) hover:bg-(--hover)">
+      <Popover.Trigger aria-label="Share" className="press flex h-9 items-center gap-2 rounded-lg border bg-(--raised) px-3 text-[13px] font-medium hover:bg-(--hover)">
         <Share2 className="size-3.5" />
         <span className="max-md:hidden">Share</span>
       </Popover.Trigger>
@@ -176,25 +145,13 @@ function ShareButton() {
   );
 }
 
-export function TopBar({
-  open,
-  verdict,
-  onFind,
-  onHelp,
-}: {
-  // The panel is open.
-  open: boolean;
-  // Shown while the results aren't, so the answer is never said twice.
-  verdict: boolean;
-  onFind: () => void;
-  onHelp: () => void;
-}) {
+export function TopBar({ onFind, onHelp }: { onFind: () => void; onHelp: () => void }) {
   const [name, setName] = useState("Online shop");
-  const { undo, redo, openResults } = useWorkspace();
+  const { undo, redo } = useWorkspace();
   const canUndo = useTopologyTemporalStore((s) => s.pastStates.length > 0);
   const canRedo = useTopologyTemporalStore((s) => s.futureStates.length > 0);
   return (
-    <header className="relative grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-2.5 max-md:grid-cols-[auto_1fr_auto] max-md:gap-1.5">
+    <header className="relative flex h-13 shrink-0 items-center justify-between gap-3 border-b pr-4 pl-3.5">
       <div className="flex min-w-0 items-center gap-1">
         <MainMenu onHelp={onHelp} />
         <input
@@ -204,13 +161,9 @@ export function TopBar({
           onChange={(event) => setName(event.target.value)}
           onBlur={() => !name.trim() && setName("Untitled")}
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-          className="field-sizing-content max-w-60 min-w-12 truncate rounded-md bg-transparent px-1.5 py-1 text-sm font-semibold hover:bg-(--hover) max-md:hidden"
+          className="field-sizing-content max-w-60 min-w-12 truncate rounded-md bg-transparent px-1.5 py-1 text-sm font-semibold hover:bg-(--hover)"
         />
-        <h1 className="sr-only">{name}</h1>
-        <span title="This is a design preview" className="rounded-md bg-(--track) px-1.5 text-[11px] leading-5 font-medium text-muted-foreground max-xl:hidden">
-          Not saved
-        </span>
-        <span aria-hidden className="mx-1.5 h-4 w-px bg-border max-md:hidden" />
+        <span aria-hidden className="mx-1.5 h-5 w-px bg-border max-md:hidden" />
         <button type="button" aria-label="Undo" title="Undo (⌘Z)" disabled={!canUndo} onClick={undo} className={`${iconButton} max-md:hidden`}>
           <Undo2 />
         </button>
@@ -218,20 +171,10 @@ export function TopBar({
           <Redo2 />
         </button>
       </div>
-      {verdict ? <Verdict /> : <Verdict className="lg:hidden" />}
-      <div className="col-start-3 flex items-center justify-end gap-1">
+      <div className="flex items-center gap-1.5">
         <button type="button" aria-label="Find" title="Find something in the diagram (/)" onClick={onFind} className={iconButton}>
           <Search />
         </button>
-        {!open && (
-          <button
-            type="button"
-            onClick={openResults}
-            className="press flex h-8 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground max-lg:hidden">
-            <PanelRight className="size-4" />
-            Results
-          </button>
-        )}
         <ShareButton />
       </div>
     </header>

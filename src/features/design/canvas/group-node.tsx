@@ -65,7 +65,7 @@ export const GroupNode = memo(function GroupNode({
         className={`group-area size-full rounded-[20px] border ${selected ? "is-selected" : ""}`}
         style={{ "--own": data.color } as React.CSSProperties}>
         <div
-          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-sm"}`}>
+          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-[13px]"}`}>
           <span
             aria-hidden
             className="size-2 shrink-0 rounded-[3px]"
@@ -80,7 +80,7 @@ export const GroupNode = memo(function GroupNode({
           {!far && (
             <span
               data-health={worst ?? "fine"}
-              className="ml-auto flex shrink-0 items-center gap-2 text-[13px] text-muted-foreground">
+              className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
               {worst && (
                 <span className="font-medium text-(--health-text)">
                   {words[worst]}

@@ -136,7 +136,7 @@ function OutageControls({ id, name }: { id: string; name: string }) {
 
 export function PartSettings({ id, data }: { id: string; data: TopologyNodeData }) {
   const update = useTopologyStore((s) => s.updateNodeConfig);
-  const { run, edit, fix, findings } = useWorkspace();
+  const { run, edit, fix, findings, showRun } = useWorkspace();
   const { config, now } = useNow(id);
   const { preset } = lookOf(data);
   const base = PRESETS[preset];
@@ -180,17 +180,16 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
     limited &&
     !!summary &&
     summary.firstRefusedAt !== null &&
-    summary.peakUtilization > 0.99;
-  const { problem } = findings;
+    summary.peakUtilization > 0.99 &&
+    // The run below already says this about the first thing to break.
+    !(showRun && findings.problem?.id === id);
 
   return (
     <>
       {config && run.frames.length > 0 && (
-        <div className="px-4 pb-5">
-          <div className="chart-well overflow-hidden rounded-[10px] pt-2">
-            <LoadChart frames={run.frames} config={config} className="h-18" />
-          </div>
-          <p className="mt-2 mb-4 text-xs text-muted-foreground">
+        <div className="p-4">
+          <LoadChart frames={run.frames} config={config} className="h-20" />
+          <p className="mt-2 mb-3.5 text-xs text-muted-foreground">
             {preset === "queue"
               ? "Waiting over the run"
               : source
@@ -218,24 +217,22 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
                 ? [{ name: "Waiting", value: formatRateCompact(now?.queue ?? 0) }]
                 : []),
               ...(latency
-                ? [{ name: "Slowest 1% (p99)", value: formatLatency(latency.p99) }]
+                ? [{ name: "Slowest 1%", value: formatLatency(latency.p99) }]
                 : []),
             ]}
           />
           {latency && (
-            <p title={latencyTitle(latency)} className="mt-2.5 text-xs text-pretty text-muted-foreground">
+            <p title={latencyTitle(latency)} className="mt-2 text-xs text-muted-foreground">
               Typical answer {formatLatency(latency.p50)}, estimated with
               everything it calls.
             </p>
           )}
           {tooSmall && (
-            <div className="mt-4">
-              <p className="text-[13px] leading-5 text-pretty">
-                {problem?.id === id && problem.why
-                  ? problem.why
-                  : "It gets more than it can handle in this run."}
+            <div className="mt-4 rounded-[10px] bg-(--hot-tint) p-3">
+              <p className="text-[13px] leading-4.5">
+                It gets more than it can handle in this run.
               </p>
-              <button type="button" onClick={() => fix(id)} className={`${primary} mt-3`}>
+              <button type="button" onClick={() => fix(id)} className={`${primary} mt-3 w-full`}>
                 Find the right size
               </button>
             </div>

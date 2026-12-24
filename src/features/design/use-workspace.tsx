@@ -11,8 +11,10 @@ import {
 } from "react";
 import {
   EdgeChangeset,
+  getViewportForBounds,
   NodeChangeset,
-  useReactFlow, getViewportForBounds } from "@xyflow/react";
+  useReactFlow,
+} from "@xyflow/react";
 import { useStore } from "zustand";
 import {
   useTopologyStore,
@@ -29,7 +31,7 @@ import { boxOf, freeSpot, type Point } from "@/lib/topology/placement";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppEdge, AppNode, TopologyNodeData } from "@/lib/topology/types";
 import { findingsOf, type Target } from "./findings";
-import { cardOf, fit, isPart, lookOf } from "./kinds";
+import { cardOf, FIT, isPart, lookOf } from "./kinds";
 import { createPlayback, type Playback } from "./playback";
 import { findSize, recordRun, SECONDS, type Outage } from "./recording";
 import { SPIKE } from "./sample";
@@ -84,6 +86,12 @@ export interface Library {
   once?: boolean;
 }
 
+// What the last fix did.
+interface Message {
+  text: string;
+  changed: boolean;
+}
+
 function useWorkspaceValue(host: HTMLElement | null) {
   const store = useTopologyStoreApi();
   const flow = useReactFlow<AppNode, AppEdge>();
@@ -93,12 +101,11 @@ function useWorkspaceValue(host: HTMLElement | null) {
   const [edit] = useState(() => createEditor(store));
   const [load, setLoad] = useState<LoadProfile>(SPIKE);
   const [outages, setOutages] = useState<Outage[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
-  // Results stay closed once closed. Small screens start without them.
-  const [showResults, setShowResults] = useState(
-    () => matchMedia("(min-width: 1024px)").matches,
+  const [message, setMessage] = useState<Message | null>(null);
+  // Low windows start with the run closed to one line.
+  const [showRun, setShowRun] = useState(
+    () => matchMedia("(min-width: 640px) and (min-height: 700px)").matches,
   );
-  const [showTimeline, setShowTimeline] = useState(true);
   // The note being written in.
   const [writing, setWriting] = useState<string | null>(null);
   const [library, setLibrary] = useState<Library | null>(null);
@@ -142,55 +149,60 @@ function useWorkspaceValue(host: HTMLElement | null) {
     const showAll = () =>
       // Waits for React Flow to measure what was just added.
       setTimeout(
-        () => flow.fitView({ ...fit(), duration: calmly() }),
+        () => flow.fitView({ ...FIT, duration: calmly() }),
         60,
       );
-    // Moves the view only when the component can't be seen.
-    const reveal = (id: string) => {
+    // Moves the view only when the component can't be seen, and no further than
+    // it takes.
+    const reveal = (id: string, sideways = false) => {
       const pane = host?.querySelector(".react-flow");
       if (!pane || !topology().nodes.some((node) => node.id === id)) return;
       const { x, y, width, height } = flow.getNodesBounds([id]);
       const at = flow.getViewport();
-      const left = x * at.zoom + at.x;
-      const top = y * at.zoom + at.y;
-      const seen =
-        left >= 0 &&
-        top >= 0 &&
-        left + width * at.zoom <= pane.clientWidth &&
-        top + height * at.zoom <= pane.clientHeight;
-      if (seen) return;
-      flow.setCenter(x + width / 2, y + height / 2, {
-        zoom: Math.max(at.zoom, 0.6),
-        duration: calmly(),
-      });
-    };
-    // Opening or closing a panel resizes the canvas. What was in the middle
-    // stays in the middle.
-    const keepMiddle = (change: () => void) => {
-      const pane = host?.querySelector(".react-flow");
-      const [width, height] = [pane?.clientWidth ?? 0, pane?.clientHeight ?? 0];
-      // Someone looking at everything still wants to see everything, larger.
-      const { maxZoom, minZoom, padding } = fit();
-      const all = getViewportForBounds(
-        flow.getNodesBounds(flow.getNodes()), width, height, minZoom, maxZoom, padding,
+      const into = (start: number, size: number, room: number, margin: number) => {
+        if (start < 0) return margin - start;
+        return start + size > room ? room - margin - start - size : 0;
+      };
+      const right = into(x * at.zoom + at.x, width * at.zoom, pane.clientWidth, 40);
+      // More above, for the bar on a selection.
+      const down = sideways ? 0 : into(y * at.zoom + at.y, height * at.zoom, pane.clientHeight, 72);
+      if (!right && !down) return;
+      if (at.zoom < 0.6 && !sideways) {
+        flow.setCenter(x + width / 2, y + height / 2, { zoom: 0.6, duration: calmly() });
+        return;
+      }
+      flow.setViewport(
+        { x: at.x + right, y: at.y + down, zoom: at.zoom },
+        { duration: calmly() },
       );
+    };
+    // Opening or closing the run resizes the canvas. If everything was in view
+    // it still is, and otherwise the middle stays in the middle.
+    const resize = (change: () => void) => {
+      const pane = host?.querySelector(".react-flow");
+      if (!pane) return change();
+      const { clientWidth: width, clientHeight: height } = pane;
       const seen = flow.getViewport();
+      const all = getViewportForBounds(
+        flow.getNodesBounds(flow.getNodes()),
+        width,
+        height,
+        FIT.minZoom,
+        FIT.maxZoom,
+        FIT.padding,
+      );
       const whole =
         Math.abs(all.zoom - seen.zoom) < 0.01 &&
         Math.hypot(all.x - seen.x, all.y - seen.y) < 4;
       change();
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
-          if (!pane) return;
-          const { x, y, zoom } = flow.getViewport();
-          const right = (pane.clientWidth - width) / 2;
-          const down = (pane.clientHeight - height) / 2;
-          if (!right && !down) return;
           if (whole) {
-            flow.fitView({ ...fit(), duration: calmly() });
+            flow.fitView({ ...FIT, duration: calmly() });
             return;
           }
-          flow.setViewport({ x: x + right, y: y + down, zoom });
+          const down = (pane.clientHeight - height) / 2;
+          if (down) flow.setViewport({ ...seen, y: seen.y + down });
         }),
       );
     };
@@ -332,24 +344,11 @@ function useWorkspaceValue(host: HTMLElement | null) {
       setOutages,
       setLoad,
       openLibrary: setLibrary,
-      openResults: () =>
-        keepMiddle(() => {
-          select([]);
-          setShowResults(true);
-        }),
-      closePanel: () =>
-        keepMiddle(() => {
-          select([]);
-          setShowResults(false);
-        }),
-      toggleTimeline: () =>
-        keepMiddle(() => setShowTimeline((shown) => !shown)),
+      toggleRun: () => resize(() => setShowRun((shown) => !shown)),
       // Everything but the canvas goes, or comes back.
       setFocus: (on: boolean) => {
         select([]);
-        setShowResults(!on);
-        setShowTimeline(!on);
-        showAll();
+        resize(() => setShowRun(!on));
       },
     };
   }, [store, flow, edit, host, playback]);
@@ -364,7 +363,10 @@ function useWorkspaceValue(host: HTMLElement | null) {
     const size = findSize(key, id, run.graph, recorded, down);
     const name = node.data.label;
     if (!size) {
-      setMessage(`A bigger ${name} alone doesn't fix this.`);
+      setMessage({
+        text: `A bigger ${name} alone doesn't fix this.`,
+        changed: false,
+      });
       return;
     }
     edit(`fix:${id}`, () =>
@@ -372,11 +374,13 @@ function useWorkspaceValue(host: HTMLElement | null) {
     );
     const [old, next] = [config[key], size].map((n) => n.toLocaleString("en"));
     const each = config.instances > 1 ? " per copy" : "";
-    setMessage(
-      key === "instances"
-        ? `${name} now runs ${next} copies, was ${old}. That leaves some room.`
-        : `${name} now handles ${next}/s${each}, was ${old}/s. That leaves some room.`,
-    );
+    setMessage({
+      changed: true,
+      text:
+        key === "instances"
+          ? `${name} now runs ${next} copies, was ${old}. That leaves some room.`
+          : `${name} now handles ${next}/s${each}, was ${old}/s. That leaves some room.`,
+    });
   };
 
   return {
@@ -393,8 +397,7 @@ function useWorkspaceValue(host: HTMLElement | null) {
     outages,
     message,
     library,
-    showResults,
-    showTimeline,
+    showRun,
     writing,
   };
 }

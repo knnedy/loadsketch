@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { ReactFlowProvider } from "@xyflow/react";
+import { ReactFlowProvider, useReactFlow, type Viewport } from "@xyflow/react";
 import { Plus } from "lucide-react";
 import {
   TopologyProvider,
@@ -12,9 +12,9 @@ import { Canvas } from "./canvas/canvas";
 import { Finder, Shortcuts } from "./frame/dialogs";
 import { Library } from "./frame/library";
 import { Rail } from "./frame/rail";
-import { MiniPlayer, Timeline } from "./frame/timeline";
 import { TopBar } from "./frame/top-bar";
 import { Panel } from "./panel/panel";
+import { Run } from "./run/run";
 import { isNote } from "./kinds";
 import { sample } from "./sample";
 import { useWorkspace, WorkspaceProvider } from "./use-workspace";
@@ -47,9 +47,7 @@ function useShortcuts(open: { find: () => void; help: () => void }) {
       else if (key === "0") run(workspace.showAll);
       else if (key === "a") run(workspace.selectAll);
       else if (key === "\\") {
-        run(() =>
-          workspace.setFocus(workspace.showResults || workspace.showTimeline),
-        );
+        run(() => workspace.setFocus(workspace.showRun));
       }
       return;
     }
@@ -74,70 +72,96 @@ function useShortcuts(open: { find: () => void; help: () => void }) {
   }, []);
 }
 
-function Workspace() {
-  const { openLibrary, library, closePanel, reveal, showResults, showTimeline } =
-    useWorkspace();
+// The settings may cover what was just selected. The view moves aside to show
+// it, and back when they close, unless someone moved it in between.
+function useSettingsView(open: boolean) {
+  const { reveal } = useWorkspace();
   const store = useTopologyStoreApi();
+  const { getViewport, setViewport } = useReactFlow();
+  useEffect(() => {
+    if (!open) return;
+    const before = getViewport();
+    let after: Viewport | null = null;
+    const settle = setTimeout(() => {
+      const { nodes, edges } = store.getState();
+      const [node, more] = nodes.filter((n) => n.selected);
+      const link = edges.find((edge) => edge.selected);
+      if (node && !more && !node.dragging) reveal(node.id, true);
+      else if (!node && link) reveal(link.target, true);
+    }, 60);
+    const settled = setTimeout(() => {
+      after = getViewport();
+    }, 450);
+    return () => {
+      clearTimeout(settle);
+      clearTimeout(settled);
+      const now = getViewport();
+      if (after && after.x === now.x && after.y === now.y && after.zoom === now.zoom) {
+        setViewport(before, { duration: 200 });
+      }
+    };
+  }, [open, reveal, store, getViewport, setViewport]);
+}
+
+function Workspace() {
+  const { openLibrary, library, select } = useWorkspace();
   const [finding, setFinding] = useState(false);
   const [helping, setHelping] = useState(false);
-  // With results closed, the panel opens only for what has settings.
+  // A note is edited where it is, so it opens no settings.
   const chosen = useTopologyStore((s) => {
     const nodes = s.nodes.filter((node) => node.selected);
     if (nodes.length === 1 && isNote(nodes[0])) return false;
     return nodes.length > 0 || s.edges.some((edge) => edge.selected);
   });
-  const open = chosen || showResults;
-  // An opening panel may cover what was just selected.
+  // Pressing a card selects it. The settings wait for the release, so they
+  // never open under a drag.
+  const [held, setHeld] = useState(false);
+  const open = chosen && !held;
   useEffect(() => {
-    if (!open) return;
-    const timer = setTimeout(() => {
-      const [node, more] = store.getState().nodes.filter((n) => n.selected);
-      if (node && !more && !node.dragging) reveal(node.id);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [open, reveal, store]);
+    const release = () => setHeld(false);
+    addEventListener("pointerup", release, true);
+    addEventListener("pointercancel", release, true);
+    return () => {
+      removeEventListener("pointerup", release, true);
+      removeEventListener("pointercancel", release, true);
+    };
+  }, []);
+  useSettingsView(open);
   useShortcuts({ find: () => setFinding(true), help: () => setHelping(true) });
   return (
     <div className="flex h-full flex-col">
-      <TopBar
-        open={open}
-        verdict={chosen || !showResults}
-        onFind={() => setFinding(true)}
-        onHelp={() => setHelping(true)}
-      />
-      <div data-panel={open || undefined} className="workspace-grid min-h-0 flex-1">
-        <main className="flex min-h-0 min-w-0 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] bg-(--canvas) shadow-(--edge) max-sm:mx-2">
-            <Canvas />
-            <Rail />
-            {!showTimeline && <MiniPlayer />}
-            <Library />
-            {!library && (
-              <button
-                type="button"
-                aria-label="Add a component"
-                onClick={() => openLibrary({ tab: "components", once: true })}
-                className="press absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg sm:hidden">
-                <Plus className="size-5" />
-              </button>
-            )}
-          </div>
-          {showTimeline ? <Timeline /> : <div className="h-2.5 shrink-0" />}
+      <TopBar onFind={() => setFinding(true)} onHelp={() => setHelping(true)} />
+      <div className="flex min-h-0 flex-1">
+        <Rail onHelp={() => setHelping(true)} />
+        <main
+          onPointerDownCapture={() => setHeld(!open)}
+          className="relative min-w-0 flex-1 overflow-hidden bg-(--canvas)">
+          <Canvas />
+          <Library />
+          {!library && (
+            <button
+              type="button"
+              aria-label="Add a component"
+              onClick={() => openLibrary({ tab: "components", once: true })}
+              className="press absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg sm:hidden">
+              <Plus className="size-5" />
+            </button>
+          )}
         </main>
-        <aside
-          aria-label="Results and settings"
-          data-open={open || undefined}
-          className="side-panel flex min-h-0 flex-col">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={closePanel}
-            className="press absolute top-0 right-1/2 z-10 hidden h-6 w-20 translate-x-1/2 place-items-center max-lg:grid">
-            <span className="h-1 w-9 rounded-full bg-(--line)" />
-          </button>
-          <Panel />
-        </aside>
+        {open && (
+          <aside aria-label="Settings" className="side-panel flex min-h-0 flex-col">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => select([])}
+              className="press absolute top-0 right-1/2 z-10 hidden h-6 w-20 translate-x-1/2 place-items-center max-lg:grid">
+              <span className="h-1 w-9 rounded-full bg-(--line)" />
+            </button>
+            <Panel />
+          </aside>
+        )}
       </div>
+      <Run />
       <Finder open={finding} onOpenChange={setFinding} />
       <Shortcuts open={helping} onOpenChange={setHelping} />
     </div>
