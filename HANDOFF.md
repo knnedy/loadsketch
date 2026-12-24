@@ -14,7 +14,7 @@ Update this file with each commit.
 - [x] `typecheck` and `test` scripts, pinned pnpm version
 - [x] Import `cn` from `src/lib/utils` and drop the `cn` package
 - [x] Move `shadcn` to dev dependencies
-- [ ] Keep saved browser settings when the `loadscape:` keys change
+- [x] Keep saved browser settings when the `loadscape:` keys change
 - [ ] Rename Loadscape to Faultscape everywhere except the database
 - [ ] Replace the boilerplate README
 - [ ] CI workflow

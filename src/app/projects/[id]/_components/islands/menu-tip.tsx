@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { readSetting, writeSetting } from "@/lib/local-settings";
 
-const STORAGE_KEY = "loadscape:menu-tip-dismissed";
+const SETTING = "menu-tip-dismissed";
 
 const listeners = new Set<() => void>();
 // Covers browsers where storage is blocked: the tip stays dismissed for the
@@ -21,7 +22,7 @@ function subscribe(onChange: () => void) {
 function readDismissed() {
   if (dismissedThisSession) return true;
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "1";
+    return readSetting(SETTING) === "1";
   } catch {
     return true;
   }
@@ -30,7 +31,7 @@ function readDismissed() {
 function dismissTip() {
   dismissedThisSession = true;
   try {
-    window.localStorage.setItem(STORAGE_KEY, "1");
+    writeSetting(SETTING, "1");
   } catch {}
   listeners.forEach((listener) => listener());
 }

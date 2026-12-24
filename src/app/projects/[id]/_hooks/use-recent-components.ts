@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { readSetting, writeSetting } from "@/lib/local-settings";
 
-const STORAGE_KEY = "loadscape:recent-components";
-const CHANGE_EVENT = "loadscape:recent-components-change";
+const SETTING = "recent-components";
+const CHANGE_EVENT = "faultscape:recent-components-change";
 const MAX_RECENTS = 5;
 
 function subscribe(onChange: () => void) {
@@ -19,7 +20,7 @@ function subscribe(onChange: () => void) {
 // what useSyncExternalStore needs.
 function getSnapshot() {
   try {
-    return localStorage.getItem(STORAGE_KEY) ?? "";
+    return readSetting(SETTING) ?? "";
   } catch {
     return "";
   }
@@ -47,7 +48,7 @@ export function useRecentComponentIds() {
       ...parse(getSnapshot()).filter((existing) => existing !== id),
     ].slice(0, MAX_RECENTS);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      writeSetting(SETTING, JSON.stringify(next));
     } catch {
       return;
     }

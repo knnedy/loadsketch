@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { readSetting, writeSetting } from "@/lib/local-settings";
 
 export type ViewMode = "grid" | "list";
 
-const STORAGE_KEY = "loadscape:projects-view";
-const CHANGE_EVENT = "loadscape:projects-view-change";
+const SETTING = "projects-view";
+const CHANGE_EVENT = "faultscape:projects-view-change";
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
@@ -18,9 +19,7 @@ function subscribe(listener: () => void) {
 
 function read(): ViewMode {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "list"
-      ? "list"
-      : "grid";
+    return readSetting(SETTING) === "list" ? "list" : "grid";
   } catch {
     return "grid";
   }
@@ -31,7 +30,7 @@ export function useViewMode() {
 
   const setView = useCallback((next: ViewMode) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, next);
+      writeSetting(SETTING, next);
     } catch {
       return;
     } finally {
