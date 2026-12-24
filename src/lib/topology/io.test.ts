@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildTemplate, templates } from "@/lib/catalog/templates";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
 import { MAX_LABEL_LENGTH, MAX_NOTE_LENGTH } from "./limits";
-import { validateTopology } from "./io";
+import { prepareSave, validateTopology } from "./io";
+import type { AppNode } from "./types";
 import { markersForDirection } from "./markers";
 
 const component = (id: string, extra: object = {}, data: object = {}) => ({
@@ -156,6 +157,43 @@ describe("validateTopology rejects", () => {
     expect(() => nodesOf(component("a", { parentId: { id: "g" } }))).toThrow(
       /missing group/,
     );
+  });
+});
+
+describe("prepareSave", () => {
+  const notes = (count: number, text: string) =>
+    Array.from({ length: count }, (_, i) =>
+      note(`note-${i}`, { text }),
+    ) as unknown as AppNode[];
+
+  it("accepts the largest diagram of components and connections", () => {
+    const nodes = Array.from({ length: 500 }, (_, i) =>
+      component(`postgresql-${i}`),
+    ) as unknown as AppNode[];
+    const edges = Array.from({ length: 1000 }, (_, i) =>
+      edge({
+        id: `edge-postgresql-${i % 500}-postgresql-${(i * 7) % 500}-${i}`,
+        source: `postgresql-${i % 500}`,
+        target: `postgresql-${(i * 7) % 500}`,
+      }),
+    );
+    expect(prepareSave(nodes, edges as never).ok).toBe(true);
+  });
+
+  it("refuses a diagram over the request limit, counted in bytes", () => {
+    expect(prepareSave(notes(60, "x".repeat(15_000)), []).ok).toBe(true);
+    expect(prepareSave(notes(60, "é".repeat(15_000)), [])).toEqual({
+      ok: false,
+      message: expect.stringMatching(/too large to save/),
+    });
+  });
+
+  it("passes on the reason a diagram is invalid", () => {
+    const long = notes(1, "x".repeat(MAX_NOTE_LENGTH + 1));
+    expect(prepareSave(long, [])).toEqual({
+      ok: false,
+      message: expect.stringMatching(/note is too long/i),
+    });
   });
 });
 

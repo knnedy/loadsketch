@@ -66,9 +66,8 @@ stage comes up.
 
 ### Also found
 
-- **Large saves may fail forever (medium confidence, not reproduced):** server
-  actions stop at 1 MB and notes have no size limit. Autosave would treat that as
-  a network error and keep retrying.
+- **Fixed: large saves retried forever.** Server actions stop at 1 MB, and autosave
+  treated that as a network error. It now stops and says why.
 - **Repeated built-in templates overlap (high confidence):** they always land at
   the same spot (`src/features/diagram/store/slices/diagram-slice.ts`).
 - **Tests cover logic only:** no component, server action or browser tests.

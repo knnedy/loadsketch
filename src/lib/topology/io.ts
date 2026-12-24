@@ -15,6 +15,7 @@ import {
   MAX_LABEL_LENGTH,
   MAX_NODES,
   MAX_NOTE_LENGTH,
+  MAX_SAVE_BYTES,
   MAX_SIZE,
 } from "./limits";
 import { markersForDirection } from "./markers";
@@ -262,6 +263,31 @@ export function validateTopology(raw: unknown): {
   const edges = (raw.edges as Raw[]).map(cleanEdge);
 
   return { nodes, edges };
+}
+
+// Runs before a diagram is sent, so one that can never be stored is reported
+// with a reason instead of failing on the server.
+export function prepareSave(
+  nodes: AppNode[],
+  edges: AppEdge[],
+):
+  | { ok: true; topology: { nodes: AppNode[]; edges: AppEdge[] } }
+  | { ok: false; message: string } {
+  try {
+    const topology = validateTopology({ nodes, edges });
+    const bytes = new TextEncoder().encode(JSON.stringify(topology)).length;
+    if (bytes <= MAX_SAVE_BYTES) return { ok: true, topology };
+    return {
+      ok: false,
+      message:
+        "This diagram is too large to save. Shorten its notes or remove some components.",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : "Can't be saved.",
+    };
+  }
 }
 
 export function parseTopology(text: string) {

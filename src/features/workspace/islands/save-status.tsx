@@ -2,7 +2,7 @@
 
 import { AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAutosave } from "../hooks/use-autosave";
+import { useAutosave } from "../autosave/use-autosave";
 
 const base = "flex items-center gap-1.5 text-[11px] font-medium";
 const problem = cn(
@@ -11,7 +11,7 @@ const problem = cn(
 );
 
 export function SaveStatus({ projectId }: { projectId: string }) {
-  const { status, retry } = useAutosave(projectId);
+  const { status, message, retry } = useAutosave(projectId);
 
   if (status === "error") {
     return (
@@ -20,6 +20,22 @@ export function SaveStatus({ projectId }: { projectId: string }) {
         Not saved
         <span className="underline underline-offset-2">Retry</span>
       </button>
+    );
+  }
+
+  if (status === "blocked") {
+    return (
+      <div className="relative">
+        <span className={cn(base, "text-destructive")}>
+          <AlertCircle size={12} />
+          Not saved
+        </span>
+        <p
+          role="alert"
+          className="absolute top-full left-0 mt-4 w-64 rounded-xl border border-border bg-card p-3 text-xs text-foreground shadow-lg">
+          {message}
+        </p>
+      </div>
     );
   }
 

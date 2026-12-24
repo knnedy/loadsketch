@@ -38,7 +38,7 @@ The inspector, run summary and canvas were compared in a browser with commit
 ## Stage 3 progress
 
 - [x] Strict input checks: only known fields are stored, text is limited (finding 9)
-- [ ] Saves that can't succeed stop and say why
+- [x] Saves that can't succeed stop and say why
 - [ ] Diagrams with loops can run (finding 6)
 - [ ] Migration for `version` and `run_settings`. **The user runs it themselves.**
 - [ ] Two tabs no longer overwrite each other (finding 8)

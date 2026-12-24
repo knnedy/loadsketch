@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { prepareSave } from "@/lib/topology/io";
 import { MAX_SNAPSHOT_NAME_LENGTH } from "@/lib/utils";
 import { RelativeTime } from "@/components/relative-time";
 import {
@@ -66,11 +67,16 @@ function HistoryPanel({
     event.preventDefault();
     setError(null);
     const { nodes, edges } = storeApi.getState();
+    const prepared = prepareSave(nodes, edges);
+    if (!prepared.ok) {
+      setError(prepared.message);
+      return;
+    }
     startTransition(async () => {
       const result = await createSnapshot(
         projectId,
         name.trim() || defaultName,
-        { nodes, edges },
+        prepared.topology,
       );
       if (!result.ok) {
         setError(describeError(result.error));

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { prepareSave } from "@/lib/topology/io";
 import {
   MAX_TEMPLATE_DESCRIPTION_LENGTH,
   MAX_TEMPLATE_NAME_LENGTH,
@@ -46,8 +47,17 @@ export function SaveTemplateDialog({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     setError(null);
     const { nodes, edges } = storeApi.getState();
+    const prepared = prepareSave(nodes, edges);
+    if (!prepared.ok) {
+      setError(prepared.message);
+      return;
+    }
     startTransition(async () => {
-      const result = await saveAsTemplate(name, description, { nodes, edges });
+      const result = await saveAsTemplate(
+        name,
+        description,
+        prepared.topology,
+      );
       if (result.ok) {
         onClose();
         return;
