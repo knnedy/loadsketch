@@ -40,7 +40,8 @@ The inspector, run summary and canvas were compared in a browser with commit
 - [x] Strict input checks: only known fields are stored, text is limited (finding 9)
 - [x] Saves that can't succeed stop and say why
 - [x] Diagrams with loops can run (finding 6)
-- [ ] Migration for `version` and `run_settings`. **The user runs it themselves.**
+- [x] Migration `0001` adds `version` and `run_settings` to `topologies`.
+  **The user runs it themselves: `pnpm exec drizzle-kit migrate`.** Not confirmed yet.
 - [ ] Two tabs no longer overwrite each other (finding 8)
 - [ ] Run settings are saved and shared (finding 7)
 - [ ] Runs stay responsive on large diagrams (finding 11)

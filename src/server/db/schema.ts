@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -8,6 +9,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { AppNode, AppEdge } from "@/lib/topology/types";
 import { relations } from "drizzle-orm";
 
@@ -52,6 +54,12 @@ export const topologies = pgTable("topologies", {
     .references(() => projects.id, { onDelete: "cascade" }),
   nodes: jsonb("nodes").$type<AppNode[]>().notNull().default([]),
   edges: jsonb("edges").$type<AppEdge[]>().notNull().default([]),
+  runSettings: jsonb("run_settings")
+    .$type<Partial<RunSettings>>()
+    .notNull()
+    .default({}),
+  // Goes up by one with every save, so a tab can tell its copy is out of date.
+  version: integer("version").notNull().default(1),
   updatedAt: timestamp("updated_at", { precision: 6, withTimezone: true })
     .defaultNow()
     .$onUpdate(() => new Date())
