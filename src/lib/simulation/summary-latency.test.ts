@@ -62,14 +62,14 @@ describe("summarizeRun latency", () => {
       20,
     );
     const expected = estimateLatency(
-      sum(exponential(100), exponential(5 / 0.6)),
+      sum(exponential(20), exponential(5 / 0.6)),
     );
 
     it("estimates the end-to-end percentiles from the chain's moments", () => {
       expect(summary.latency).not.toBeNull();
       const latency = summary.latency!;
 
-      near(latency.meanMs, 108.333333, 4);
+      near(latency.meanMs, 28.333333, 4);
       near(latency.p50, expected.p50, 2);
       near(latency.p95, expected.p95, 2);
       near(latency.p99, expected.p99, 2);
@@ -88,7 +88,7 @@ describe("summarizeRun latency", () => {
       const { path } = summary.latency!;
 
       expect(path.map((hop) => hop.id)).toEqual(["api", "db"]);
-      near(path[0].ownMs, 100);
+      near(path[0].ownMs, 20);
       near(path[1].ownMs, 8.333333);
       near(path[0].utilization, 0.8);
       near(path[1].utilization, 0.4);
@@ -96,8 +96,8 @@ describe("summarizeRun latency", () => {
   });
 
   describe("through a traffic spike", () => {
-    // 50 req/s into an API of 100 req/s: 40 ms until a 1.8x surge from tick
-    // 51 takes it to 90% busy and 200 ms.
+    // One worker at 100 req/s: 50 req/s takes 20 ms, until a 1.8x surge from
+    // tick 51 makes it 90% busy and 100 ms.
     const summary = summarize(
       {
         nodes: [
@@ -105,7 +105,7 @@ describe("summarizeRun latency", () => {
           {
             id: "api",
             preset: "compute",
-            overrides: { capacity: 100, latencyMs: 20 },
+            overrides: { capacity: 100, latencyMs: 10, buffer: 10_000 },
           },
         ],
         edges: [edge("client", "api")],
@@ -118,12 +118,12 @@ describe("summarizeRun latency", () => {
       const { peak } = summary.latency!;
 
       expect(peak.at).toBe(6);
-      near(peak.p99, 4.60517 * 200, 1);
+      near(peak.p99, 4.60517 * 100, 1);
     });
 
     it("weights the run by the traffic each second carried", () => {
-      // Five seconds of 50 req/s at 40 ms and five of 90 req/s at 200 ms.
-      near(summary.latency!.meanMs, (50 * 40 + 90 * 200) / 140, 4);
+      // Five seconds of 50 req/s at 20 ms and five of 90 req/s at 100 ms.
+      near(summary.latency!.meanMs, (50 * 20 + 90 * 100) / 140, 4);
     });
 
     it("keeps the run-wide tail below the worst second's", () => {
@@ -137,7 +137,7 @@ describe("summarizeRun latency", () => {
       const { path } = summary.latency!;
 
       expect(path.map((hop) => hop.id)).toEqual(["api"]);
-      near(path[0].ownMs, 200, 3);
+      near(path[0].ownMs, 100, 3);
       near(path[0].utilization, 0.9, 6);
     });
   });
@@ -172,7 +172,7 @@ describe("summarizeRun latency", () => {
       const { path } = summary.latency!;
 
       expect(path.map((hop) => hop.id)).toEqual(["api", "slow"]);
-      near(path[1].ownMs, 100 / 0.9, 4);
+      near(path[1].ownMs, 100, 4);
     });
   });
 
@@ -202,7 +202,7 @@ describe("summarizeRun latency", () => {
       );
 
       expect(summary.latency!.path.map((hop) => hop.id)).toEqual(["api"]);
-      near(summary.latency!.meanMs, 10 / 0.9, 4);
+      near(summary.latency!.meanMs, 10, 4);
     });
   });
 

@@ -383,7 +383,9 @@ function SummaryCard() {
       <p className="mt-4 text-[11px] text-muted-foreground">
         Illustrative only. Capacities are assumptions: read this as the shape of
         a failure, not a forecast. Latency percentiles are estimates that assume
-        exponential service times and independent nodes.
+        each component works on capacity × latency requests at once, exponential
+        service times and independent nodes. Load adds waiting only where there
+        is a buffer.
         {looped &&
           " Work that goes round a loop arrives one 0.1 s step later."}
       </p>

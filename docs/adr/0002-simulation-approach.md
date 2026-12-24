@@ -1,6 +1,6 @@
 # 2. Average flow or individual requests
 
-- **Status:** proposed, the user decides
+- **Status:** accepted
 - **Date:** 2026-12-24
 
 ## Context
@@ -24,11 +24,11 @@ that averages do not show. At 80% load on ten workers the engine reports 100%
 success and the reference 87%.
 
 **Latency** agrees for a component that handles one request at a time. For one
-that handles several, which is nearly all of them, the engine is far too high.
-It applies the one-worker formula, latency / (1 - load), to every component.
-"Corrected" is a prototype that counts the workers:
+that handles several, which is nearly all of them, the engine was far too high.
+It applied the one-worker formula, latency / (1 - load), to every component.
+"Corrected" counts the workers and is what the engine now does:
 
-| p95, ms | Engine today | Corrected | Reference |
+| p95, ms | Before | Corrected | Reference |
 |---|---|---|---|
 | One worker, 80% load | 150 | 150 | 159 |
 | Ten workers, 50% load | 599 | 302 | 304 |
@@ -36,7 +36,7 @@ It applies the one-worker formula, latency / (1 - load), to every component.
 | Ten workers, 95% load | 5991 | 700 | 622 |
 | Four-step chain, 90% load | 766 | 129 | 141 |
 | Timeouts, 130% load | 6424 | 773 | 746 |
-| Retry storm, 120% load | 13605 | 2220 | 964 |
+| Retry storm, 120% load | 13605 | 2362 | 964 |
 
 The corrected version is still weak in a retry storm, because the averages count
 the full wait for attempts that are refused at once.
@@ -76,4 +76,13 @@ components get realistic defaults in Stage 5, since real servers do have a queue
 
 ## Decision
 
-Pending.
+Option B, chosen by the user on 2026-12-24. The formula is `waitForWorker` in
+`src/lib/simulation/latency-estimate.ts`.
+
+- An idle component has exactly the latency it is given. Load adds a wait for a free
+  worker, limited by the buffer and the timeout.
+- Tests hold p50 and p95 within 10-20% of the reference for seven cases.
+- With no buffer there is nowhere to wait, so latency stays flat as load rises. The
+  reference agrees, but it also refuses requests and the engine does not until 100%
+  load. Realistic buffers in Stage 5 are the fix.
+- Retry storms remain about 2.5 times too high at p95, also for Stage 5.

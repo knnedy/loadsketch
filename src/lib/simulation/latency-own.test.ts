@@ -49,17 +49,17 @@ describe("own latency", () => {
       20,
     );
 
-    near(frame.nodes.api.ownLatencyMs, 100);
-    near(frame.nodes.api.latencyMs, 108.333333333);
+    near(frame.nodes.api.ownLatencyMs, 20);
+    near(frame.nodes.api.latencyMs, 28.333333333);
     near(frame.nodes.db.ownLatencyMs, 8.333333333);
     near(frame.nodes.db.latencyMs, 8.333333333);
     near(frame.nodes.client.ownLatencyMs, 0);
-    near(frame.nodes.client.latencyMs, 108.333333333);
+    near(frame.nodes.client.latencyMs, 28.333333333);
   });
 
   it("includes the wait in a buffer", () => {
-    // After one tick a database at 80 req/s against 40 req/s holds 4
-    // requests, which is 100 ms of waiting on top of the stretched service.
+    // After ten ticks a database at 80 req/s against 40 req/s holds 40
+    // requests, which is 1 s of waiting on top of the 5 ms of service.
     const frame = run(
       {
         nodes: [
@@ -72,11 +72,11 @@ describe("own latency", () => {
         ],
         edges: [edge("client", "db")],
       },
-      1,
+      10,
     );
 
-    near(frame.nodes.db.ownLatencyMs, 200);
-    near(frame.nodes.db.latencyMs, 200);
+    near(frame.nodes.db.ownLatencyMs, 1005);
+    near(frame.nodes.db.latencyMs, 1005);
   });
 
   it("is the node's own delay before the cache thins what follows", () => {
@@ -100,9 +100,9 @@ describe("own latency", () => {
       20,
     );
 
-    near(frame.nodes.cache.ownLatencyMs, 12.5);
-    near(frame.nodes.cache.latencyMs, 12.5 + 0.2 * 25);
-    near(frame.nodes.api.ownLatencyMs, 25);
+    near(frame.nodes.cache.ownLatencyMs, 10);
+    near(frame.nodes.cache.latencyMs, 10 + 0.2 * 20);
+    near(frame.nodes.api.ownLatencyMs, 20);
   });
 
   it("is zero for a queue", () => {

@@ -9,6 +9,7 @@ import {
   quantile,
   sum,
   thin,
+  waitForWorker,
 } from "./latency-estimate";
 
 describe("moments", () => {
@@ -181,5 +182,46 @@ describe("estimateLatency", () => {
     );
 
     expect(estimate.p50).toBeLessThan(estimate.p99 / 10);
+  });
+});
+
+describe("waitForWorker", () => {
+  const load = {
+    capacity: 100,
+    latencyMs: 10,
+    utilization: 0.8,
+    maxWaitMs: Infinity,
+  };
+
+  it("with one worker, makes service plus wait the M/M/1 exponential", () => {
+    const total = sum(exponential(10), waitForWorker(load));
+    expect(total.mean).toBeCloseTo(50, 6);
+    expect(total.variance).toBeCloseTo(2500, 6);
+  });
+
+  it("with ten workers, is close to Erlang's exact wait", () => {
+    let blocked = 1;
+    for (let k = 1; k <= 10; k++) blocked = (8 * blocked) / (k + 8 * blocked);
+    const waits = blocked / (1 - 0.8 * (1 - blocked));
+    const exact = (waits * 1000) / (100 - 80);
+
+    const wait = waitForWorker({ ...load, latencyMs: 100 });
+    expect(Math.abs(wait.mean - exact) / exact).toBeLessThan(0.1);
+  });
+
+  it("adds nothing when idle, unlimited or without a buffer", () => {
+    expect(waitForWorker({ ...load, utilization: 0 }).mean).toBe(0);
+    expect(waitForWorker({ ...load, capacity: Infinity }).mean).toBe(0);
+    expect(waitForWorker({ ...load, maxWaitMs: 0 }).mean).toBe(0);
+  });
+
+  it("never falls as load rises, and stays finite in overload", () => {
+    let last = 0;
+    for (let percent = 0; percent <= 300; percent++) {
+      const { mean } = waitForWorker({ ...load, utilization: percent / 100 });
+      expect(mean).toBeGreaterThanOrEqual(last);
+      last = mean;
+    }
+    expect(last).toBeCloseTo(200, 6);
   });
 });

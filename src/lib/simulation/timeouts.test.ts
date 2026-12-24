@@ -99,7 +99,7 @@ describe("waiting line timeouts on a service", () => {
   });
 
   it("cap the wait in the response time at the timeout", () => {
-    near(frames[299].nodes.target.latencyMs, 2100);
+    near(frames[299].nodes.target.latencyMs, 2005);
   });
 });
 

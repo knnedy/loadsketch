@@ -4,8 +4,7 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 3 are done, except one decision:** ADR 2, on the simulation
-  approach. The research is in `docs/STATUS.md`.
+- **Stages 0 to 3 are done.** Stage 4 is next. The research is in `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -42,21 +41,57 @@ The inspector, run summary and canvas were compared in a browser with commit
 - [x] Diagrams with loops can run (finding 6)
 - [x] `version` and `run_settings` on `topologies`. All migrations are now one file,
   `0000_init`, which needs an empty database.
-  **The user is recreating their database and runs `pnpm exec drizzle-kit migrate`.**
+  The user has migrated their database. New changes need new migration files.
 - [x] Two tabs no longer overwrite each other (finding 8)
 - [x] Run settings are saved and shared (finding 7)
 - [x] Runs stay responsive on large diagrams (finding 11)
 - [x] Repeated templates land in free space
 - [x] ADR comparing simulation approaches (`docs/adr/0002-simulation-approach.md`)
+- [x] Latency corrected for components with several workers (option B in ADR 2)
 
 Saving, conflicts, run settings and share links were tested in a browser against a
 throwaway Postgres.
 
 ## Next
 
-1. The user picks an option in ADR 2. The recommendation is B, a corrected latency
-   formula.
-2. Stage 4, the new design system. It needs its own approved plan.
+Stage 4, the new design system. It needs its own approved plan.
+
+## Open issues by stage
+
+Every issue found goes in the stage that will fix it. Details are in
+`docs/STATUS.md`.
+
+**Stage 4, design system**
+
+- [ ] `PRODUCT.md`, `DESIGN.md` and `docs/design-system.md` are named in `CLAUDE.md`
+  but do not exist
+- [ ] Text sizes and warning colours are written by hand in components instead of
+  coming from tokens
+- [ ] `theme-toggle.tsx`, `ui/card.tsx`, `ui/separator.tsx` and `ui/sheet.tsx` are
+  unused: use or delete each one
+
+**Stage 5, features**
+
+- [ ] Most components have no buffer, so bursts lose nothing and latency stays flat
+  until 100% load. Fix first, with realistic component defaults
+- [ ] 75 components share 8 presets (finding 5)
+- [ ] Latency in retry storms is about 2.5 times too high at p95
+- [ ] Two requests at once can pass the snapshot and template limits (low severity)
+- [ ] The listed features do not exist yet (finding 12)
+
+**Stage 6, screens and launch**
+
+- [ ] Opening a 500-node diagram freezes the page for about 4 s
+- [ ] The homepage is still boilerplate (finding 2)
+- [ ] No loading or error pages, `.env.example` or LICENSE
+- [ ] No security headers in `next.config.ts`
+- [ ] No component, server action or browser tests. Creating snapshots, saving
+  templates and turning on sharing were never tested in a browser
+- [ ] CI has not run on GitHub, because the branch is not pushed
+
+**Very last**
+
+- [ ] Password reset and email verification (finding 4)
 
 ## Decisions
 

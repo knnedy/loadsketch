@@ -94,11 +94,26 @@ describe("the average-flow engine agrees with the reference", () => {
     expect(Math.abs(difference)).toBeLessThan(0.02);
   });
 
-  it("on latency, for a component with one worker", () => {
-    const input = single(80, { latencyMs: 10 });
+  it.each([
+    ["one worker, 80% load", single(80, { latencyMs: 10 }), 0.1],
+    ["ten workers, 50% load", single(50, { latencyMs: 100 }), 0.1],
+    ["ten workers, 80% load", single(80, { latencyMs: 100 }), 0.1],
+    ["ten workers, 95% load", single(95, { latencyMs: 100 }), 0.2],
+    ["overload", single(150, { latencyMs: 100, buffer: 100 }), 0.2],
+    [
+      "timeouts",
+      single(130, { latencyMs: 100, buffer: 1000, timeoutMs: 500 }),
+      0.2,
+    ],
+    [
+      "failures with retries",
+      single(50, { latencyMs: 100, failRate: 0.3 }, { retries: 3 }),
+      0.1,
+    ],
+  ])("on latency: %s", (_, input, share) => {
     const estimate = flow(input).latency;
     const measured = requests(input);
-    within(estimate.p50, measured.p50, 0.1);
-    within(estimate.p95, measured.p95, 0.1);
+    within(estimate.p50, measured.p50, share);
+    within(estimate.p95, measured.p95, share);
   });
 });

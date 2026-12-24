@@ -53,13 +53,13 @@ describe("latency moments", () => {
       20,
     );
     const dbMean = 5 / 0.6;
-    const apiMean = 20 / 0.2;
+    const apiMean = 20;
 
     near(frame.nodes.db.latencyMs, 8.333333333);
     near(frame.nodes.db.latencyVariance, dbMean ** 2);
-    near(frame.nodes.api.latencyMs, 108.333333333);
+    near(frame.nodes.api.latencyMs, 28.333333333);
     near(frame.nodes.api.latencyVariance, apiMean ** 2 + dbMean ** 2);
-    near(frame.nodes.client.latencyMs, 108.333333333);
+    near(frame.nodes.client.latencyMs, 28.333333333);
     near(frame.nodes.client.latencyVariance, apiMean ** 2 + dbMean ** 2);
   });
 
@@ -83,9 +83,9 @@ describe("latency moments", () => {
       },
       20,
     );
-    // The cache sees 1,000 req/s on 5,000, the API 200 req/s on 1,000.
-    const cache = 10 / 0.8;
-    const api = 20 / 0.8;
+    // Neither has a buffer, so load adds no wait to either.
+    const cache = 10;
+    const api = 20;
     const miss = 0.2;
 
     near(frame.nodes.api.latencyMs, api);
@@ -110,17 +110,16 @@ describe("latency moments", () => {
           {
             id: "b",
             preset: "compute",
-            overrides: { capacity: 500, latencyMs: 20 },
+            overrides: { capacity: 500, latencyMs: 30 },
           },
         ],
         edges: [edge("client", "lb"), edge("lb", "a"), edge("lb", "b")],
       },
       20,
     );
-    // Each side gets 150 req/s: 15% of one and 30% of the other.
-    const a = 20 / 0.85;
-    const b = 20 / 0.7;
-    const lb = 1 / 0.985;
+    const a = 20;
+    const b = 30;
+    const lb = 1;
     const mean = (a + b) / 2;
     const variance = a * a + b * b - mean * mean;
 
@@ -152,14 +151,14 @@ describe("latency moments", () => {
       20,
     );
 
-    near(frame.nodes.api.latencyMs, 40);
-    near(frame.nodes.api.latencyVariance, 1600);
-    near(frame.nodes.client.latencyMs, 40);
+    near(frame.nodes.api.latencyMs, 20);
+    near(frame.nodes.api.latencyVariance, 400);
+    near(frame.nodes.client.latencyMs, 20);
   });
 
   it("adds a fixed wait to the mean and none to the variance", () => {
-    // 80 req/s into 40 req/s with a line: after one tick the database
-    // holds 4 requests, which is 100 ms of waiting, and is 200% busy.
+    // 80 req/s into 40 req/s with a line: after ten ticks the database
+    // holds 40 requests, which is 1 s of waiting.
     const frame = run(
       {
         nodes: [
@@ -172,13 +171,13 @@ describe("latency moments", () => {
         ],
         edges: [edge("client", "db")],
       },
-      1,
+      10,
     );
-    const service = 5 / 0.05;
+    const service = 5;
 
-    near(frame.nodes.db.latencyMs, service + 100);
+    near(frame.nodes.db.latencyMs, service + 1000);
     near(frame.nodes.db.latencyVariance, service * service);
-    near(frame.nodes.client.latencyMs, service + 100);
+    near(frame.nodes.client.latencyMs, service + 1000);
   });
 
   it("has no latency and no variance for a killed node", () => {

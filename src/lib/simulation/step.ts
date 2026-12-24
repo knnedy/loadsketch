@@ -5,6 +5,7 @@ import {
   mixture,
   sum,
   thin,
+  waitForWorker,
   withRetries,
   type Moments,
 } from "./latency-estimate";
@@ -24,7 +25,6 @@ import type {
 
 export const DT = 0.1;
 
-const MIN_HEADROOM = 0.05;
 const MIN_RETRY_VOLUME = 1e-9;
 const MIN_COHORT_VOLUME = 1e-12;
 const MIN_ATTEMPTS = 1e-9;
@@ -608,16 +608,22 @@ export function step(
         (node.hitRatio + (1 - node.hitRatio) * calls),
     );
 
-    // A node's own delay is an exponential with the M/M/1 mean, plus the
-    // wait in its buffer, which Little's law makes close to fixed. A killed
-    // node refuses at once, so it adds no latency and makes no calls.
-    const service =
-      node.latencyMs / Math.max(1 - pass.utilization, MIN_HEADROOM);
-    const waitMs = Math.min(pass.queue / pass.capacity, pass.maxWait) * 1000;
+    // A node's own delay is its service time plus a wait: for a free worker,
+    // or behind the line in its buffer. A killed node refuses at once.
+    const lineMs = Math.min(pass.queue / pass.capacity, pass.maxWait) * 1000;
+    const forWorker = waitForWorker({
+      capacity: pass.capacity,
+      latencyMs: node.latencyMs,
+      utilization: pass.utilization,
+      maxWaitMs: Math.min(node.buffer / pass.capacity, pass.maxWait) * 1000,
+    });
     const own: Moments =
       node.role === "queue" || pass.down
         ? ZERO
-        : sum(exponential(service), constant(waitMs));
+        : sum(
+            exponential(node.latencyMs),
+            lineMs > forWorker.mean ? constant(lineMs) : forWorker,
+          );
     owns.set(id, own.mean);
     moments.set(id, sum(own, pass.down ? ZERO : thin(call, 1 - node.hitRatio)));
   }

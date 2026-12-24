@@ -14,6 +14,9 @@ export interface LatencyEstimate {
 
 export const ZERO: Moments = { mean: 0, variance: 0 };
 
+// Keeps the wait finite as load nears capacity.
+const MIN_HEADROOM = 0.05;
+
 const LARGE_SHAPE = 500;
 const MIN_SHAPE = 0.01;
 const DETERMINISTIC = 1e-9;
@@ -37,6 +40,24 @@ export function constant(value: number): Moments {
 export function exponential(mean: number): Moments {
   const m = Math.max(0, mean);
   return { mean: m, variance: m * m };
+}
+
+// How long a request waits for a free worker, short of overload. Workers are
+// capacity x latency (Little's law), and Sakasegawa's formula gives the wait.
+export function waitForWorker(load: {
+  capacity: number;
+  latencyMs: number;
+  utilization: number;
+  maxWaitMs: number;
+}): Moments {
+  const { capacity, latencyMs, maxWaitMs } = load;
+  if (!Number.isFinite(capacity) || !(capacity > 0)) return ZERO;
+
+  const workers = Math.max(1, Math.round((capacity * latencyMs) / 1000));
+  const busy = Math.min(1, Math.max(0, load.utilization));
+  const wait = 1000 / (capacity * Math.max(1 - busy, MIN_HEADROOM));
+  const chance = busy ** (Math.sqrt(2 * (workers + 1)) - 1);
+  return thin(exponential(Math.min(wait, maxWaitMs)), chance);
 }
 
 // Two independent steps one after the other.

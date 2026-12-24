@@ -42,6 +42,8 @@ stage comes up.
 
 ## Findings
 
+The stage that fixes each open one is in `HANDOFF.md`.
+
 1. **Rejected:** the lockfile is in sync.
 2. **Partly fixed:** the README is real now. The homepage is still boilerplate and
    waits for Stage 6.
@@ -72,8 +74,12 @@ stage comes up.
 - **Fixed: large saves retried forever.** Server actions stop at 1 MB, and autosave
   treated that as a network error. It now stops and says why.
 - **Fixed: repeated built-in templates overlapped.** Each lands in free space.
-- **Open: latency is 2-10 times too high under load (high confidence)** for
-  components that handle several requests at once. See ADR 2.
+- **Fixed: latency was 2-10 times too high under load** for components that handle
+  several requests at once. See ADR 2.
+- **Open: no buffer by default (high confidence).** Most components lose nothing to
+  bursts and show flat latency until 100% load. At 80% load the engine reports 100%
+  success where a request-by-request simulation gives 87%.
+- **Open: latency in retry storms is about 2.5 times too high at p95.**
 - **Open: huge diagrams freeze while opening (high confidence).** 500 nodes and
   1000 connections block the page for about 4 s, mostly drawing connections.
 - **Tests cover logic only:** no component, server action or browser tests.

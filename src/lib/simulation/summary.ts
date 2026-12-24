@@ -63,8 +63,8 @@ export interface LatencyHop {
   utilization: number;
 }
 
-// All of this is an estimate. It assumes exponential service times and
-// independent nodes, and covers every request as the model sees it,
+// All of this is an estimate. It assumes capacity x latency workers per
+// node, exponential service times and independent nodes, and covers every request as the model sees it,
 // including those that fail fast. The run-wide figures mix the seconds of the
 // run in proportion to the traffic each carried.
 export interface LatencySummary {

@@ -72,8 +72,8 @@ describe("S1 healthy path", () => {
     const { nodes } = last(frames);
     near(nodes.api.utilization, 0.8);
     near(nodes.db.latencyMs, 25 / 3);
-    near(nodes.api.latencyMs, 100 + 25 / 3);
-    near(nodes.client.latencyMs, 100 + 25 / 3);
+    near(nodes.api.latencyMs, 20 + 25 / 3);
+    near(nodes.client.latencyMs, 20 + 25 / 3);
   });
 });
 
