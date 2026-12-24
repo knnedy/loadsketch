@@ -29,6 +29,7 @@ export default async function ProjectPage({
       projectName={project.name}
       user={{ name: user.name, email: user.email }}
       initialTopology={{ nodes: project.nodes, edges: project.edges }}
+      initialRun={project.run}
       initialVersion={project.version}
       userTemplates={userTemplates}
       snapshots={snapshots}

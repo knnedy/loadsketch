@@ -7,12 +7,15 @@ import { downloadText, downloadUrl } from "@/lib/download";
 import {
   useTopologyStore,
   useTopologyStoreApi,
-} from "../store/topology-provider";
+} from "@/features/diagram/store/topology-provider";
+import { useSimulationStoreApi } from "@/features/run/store/simulation-provider";
+import { runSettingsOf } from "@/features/run/store/simulation-store";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
 
 export function useDiagramFiles() {
   const { getNodes, getNodesBounds, fitView } = useReactFlow();
   const storeApi = useTopologyStoreApi();
+  const simulation = useSimulationStoreApi();
   const replaceTopology = useTopologyStore((s) => s.replaceTopology);
 
   async function exportPng() {
@@ -30,7 +33,7 @@ export function useDiagramFiles() {
     const { nodes, edges } = storeApi.getState();
     if (nodes.length === 0) return;
     downloadText(
-      serializeTopology(nodes, edges),
+      serializeTopology(nodes, edges, runSettingsOf(simulation.getState())),
       "faultscape-diagram.json",
       "application/json",
     );
@@ -38,7 +41,8 @@ export function useDiagramFiles() {
 
   async function importFile(file: File) {
     try {
-      const { nodes, edges } = parseTopology(await file.text());
+      const { nodes, edges, run } = parseTopology(await file.text());
+      simulation.getState().loadSettings(run);
       replaceTopology(nodes, edges);
       requestAnimationFrame(() =>
         fitView(FIT_VIEW_ANIMATED),

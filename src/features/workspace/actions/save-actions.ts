@@ -6,6 +6,10 @@ import { projects, topologies } from "@/server/db/schema";
 import { getProjectWithTopology, getTopologyVersion } from "@/server/projects";
 import { getSession } from "@/server/session";
 import { isUuid } from "@/lib/utils";
+import {
+  sanitizeRunSettings,
+  type RunSettings,
+} from "@/lib/simulation/run-settings";
 import { validateTopology } from "@/lib/topology/io";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 
@@ -19,6 +23,7 @@ export type SaveResult =
 export interface SavedTopology {
   nodes: AppNode[];
   edges: AppEdge[];
+  run: RunSettings;
   version: number;
 }
 
@@ -29,6 +34,7 @@ type Failure = { ok: false; error: "unauthorized" | "not_found" };
 export async function saveTopology(
   projectId: string,
   topology: unknown,
+  run: unknown,
   baseVersion: number,
 ): Promise<SaveResult> {
   const session = await getSession();
@@ -44,6 +50,10 @@ export async function saveTopology(
     return { ok: false, error: "invalid" };
   }
 
+  const runSettings = sanitizeRunSettings(
+    run,
+    new Set(validated.nodes.map((node) => node.id)),
+  );
   const savedAt = new Date();
 
   return db.transaction(async (tx): Promise<SaveResult> => {
@@ -61,6 +71,7 @@ export async function saveTopology(
       .set({
         nodes: validated.nodes,
         edges: validated.edges,
+        runSettings,
         version: sql`${topologies.version} + 1`,
         updatedAt: savedAt,
       })
@@ -91,8 +102,8 @@ export async function loadTopology(
   const project = await getProjectWithTopology(session.user.id, projectId);
   if (!project) return { ok: false, error: "not_found" };
 
-  const { nodes, edges, version } = project;
-  return { ok: true, nodes, edges, version };
+  const { nodes, edges, run, version } = project;
+  return { ok: true, nodes, edges, run, version };
 }
 
 export async function checkVersion(

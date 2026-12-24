@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, topologies } from "@/server/db/schema";
+import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
 import { isUuid } from "@/lib/utils";
 import { buildProjectPreview } from "@/lib/topology/preview";
 
@@ -40,13 +41,14 @@ export async function getProjectWithTopology(
       edges: topologies.edges,
       savedAt: topologies.updatedAt,
       version: topologies.version,
+      run: topologies.runSettings,
     })
     .from(projects)
     .innerJoin(topologies, eq(topologies.projectId, projects.id))
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
     .limit(1);
 
-  return row ?? null;
+  return row ? { ...row, run: sanitizeRunSettings(row.run) } : null;
 }
 
 export async function getTopologyVersion(userId: string, projectId: string) {

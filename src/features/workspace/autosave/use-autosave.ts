@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
+import { useSimulationStoreApi } from "@/features/run/store/simulation-provider";
+import { runSettingsOf } from "@/features/run/store/simulation-store";
+import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
 import { prepareSave } from "@/lib/topology/io";
 import {
   checkVersion,
@@ -23,13 +26,16 @@ interface Controls {
 
 // The same diagram always gives the same text, whatever order its keys were
 // stored in.
-function fingerprint({ nodes, edges }: Pick<SavedTopology, "nodes" | "edges">) {
+function fingerprint({ nodes, edges, run }: Omit<SavedTopology, "version">) {
   const prepared = prepareSave(nodes, edges);
-  return prepared.ok ? JSON.stringify(prepared.topology) : null;
+  if (!prepared.ok) return null;
+  const { profile, down } = sanitizeRunSettings(run);
+  return JSON.stringify([prepared.topology, profile, [...down].sort()]);
 }
 
 export function useAutosave(projectId: string, initialVersion: number) {
   const storeApi = useTopologyStoreApi();
+  const simulation = useSimulationStoreApi();
   const [state, setState] = useState<{
     status: SaveStatus;
     message: string | null;
@@ -49,10 +55,11 @@ export function useAutosave(projectId: string, initialVersion: number) {
       const prepared = prepareSave(nodes, edges);
       if (!prepared.ok) return { kind: "blocked", message: prepared.message };
 
+      const run = runSettingsOf(simulation.getState());
       const earlier = unconfirmed;
-      unconfirmed = [...earlier, JSON.stringify(prepared.topology)];
+      unconfirmed = [...earlier, fingerprint({ nodes, edges, run }) ?? ""];
       const send = () =>
-        saveTopology(projectId, prepared.topology, version.current);
+        saveTopology(projectId, prepared.topology, run, version.current);
       let result = await send();
 
       // The newer version may be our own save whose answer was lost.
@@ -92,7 +99,14 @@ export function useAutosave(projectId: string, initialVersion: number) {
       }
     });
 
+    const unsubscribeRun = simulation.subscribe((next, previous) => {
+      if (next.profile !== previous.profile || next.down !== previous.down) {
+        autosaver.edited();
+      }
+    });
+
     function adopt(latest: SavedTopology) {
+      simulation.getState().loadSettings(latest.run);
       storeApi.getState().replaceTopology(latest.nodes, latest.edges);
       version.current = latest.version;
       autosaver.markSaved();
@@ -147,13 +161,14 @@ export function useAutosave(projectId: string, initialVersion: number) {
 
     return () => {
       unsubscribe();
+      unsubscribeRun();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", handleFocus);
       window.removeEventListener("beforeunload", handleBeforeUnload);
       disposed = true;
       autosaver.dispose();
     };
-  }, [projectId, storeApi]);
+  }, [projectId, storeApi, simulation]);
 
   const retry = useCallback(() => controls.current?.retry(), []);
   const loadNewer = useCallback(async () => controls.current?.loadNewer(), []);

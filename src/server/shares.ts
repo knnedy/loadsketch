@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, projectShares, topologies } from "@/server/db/schema";
+import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
 import { isUuid } from "@/lib/utils";
 
 // 32 random bytes encoded as base64url are always 43 characters.
@@ -38,6 +39,7 @@ export async function getSharedProject(token: string) {
       name: projects.name,
       nodes: topologies.nodes,
       edges: topologies.edges,
+      run: topologies.runSettings,
     })
     .from(projectShares)
     .innerJoin(projects, eq(projects.id, projectShares.projectId))
@@ -45,5 +47,5 @@ export async function getSharedProject(token: string) {
     .where(eq(projectShares.token, token))
     .limit(1);
 
-  return row ?? null;
+  return row ? { ...row, run: sanitizeRunSettings(row.run) } : null;
 }

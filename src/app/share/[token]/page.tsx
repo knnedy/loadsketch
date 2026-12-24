@@ -25,6 +25,7 @@ export default async function SharePage({
     <ShareViewer
       key={token}
       projectName={project.name}
+      initialRun={project.run}
       initialTopology={{ nodes: project.nodes, edges: project.edges }}
     />
   );

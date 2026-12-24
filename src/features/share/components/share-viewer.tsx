@@ -13,6 +13,7 @@ import { useSimulationLoop } from "@/features/run/hooks/use-simulation-loop";
 import { useSimulationSync } from "@/features/run/hooks/use-simulation-sync";
 import { SimulationProvider } from "@/features/run/store/simulation-provider";
 import { TopologyProvider } from "@/features/diagram/store/topology-provider";
+import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
 
 function ViewerLayout({
@@ -67,14 +68,16 @@ function ViewerLayout({
 export function ShareViewer({
   projectName,
   initialTopology,
+  initialRun,
 }: {
   projectName: string;
+  initialRun: RunSettings;
   initialTopology: InitialTopology;
 }) {
   return (
     <TooltipProvider delay={200}>
       <TopologyProvider initialTopology={initialTopology} readOnly>
-        <SimulationProvider>
+        <SimulationProvider initialRun={initialRun}>
           <ReactFlowProvider>
             <ViewerLayout
               projectName={projectName}

@@ -24,7 +24,7 @@ stage comes up.
   the diagram in 0.1 s ticks. It covers queues, retries, breakers, rate limits,
   timeouts and killed nodes. Latency percentiles are estimates, not measurements.
 - **Stores:** the topology store holds the diagram with 50 undo steps. The
-  simulation store holds the run and is never saved.
+  simulation store holds the run. Only its load profile and killed nodes are saved.
 - **Autosave:** waits 1 s after an edit, sends the whole diagram, and retries
   network failures every 5 s.
 - **Sharing:** a random 43-character token shows the live diagram read-only.
@@ -53,8 +53,8 @@ stage comes up.
    PostgreSQL, DynamoDB and Cassandra simulate identically.
 6. **Fixed:** a loop runs if an async call or a queue closes it, and its work
    arrives one tick later. Fully synchronous loops are refused by name.
-7. **Open:** load profile and killed nodes are not saved or shared
-   (`src/features/run/store/simulation-store.ts`).
+7. **Fixed:** the load profile and killed nodes are saved with the project, shown
+   on share links and included in JSON files (`src/lib/simulation/run-settings.ts`).
 8. **Fixed:** each save names the version it started from. A stale tab stops and
    asks whether to load the newer copy or keep its own
    (`src/features/workspace/autosave`).

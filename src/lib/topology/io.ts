@@ -9,6 +9,10 @@ import {
   sanitizeShare,
 } from "@/lib/simulation/presets";
 import {
+  sanitizeRunSettings,
+  type RunSettings,
+} from "@/lib/simulation/run-settings";
+import {
   MAX_COORDINATE,
   MAX_EDGES,
   MAX_ID_LENGTH,
@@ -171,12 +175,17 @@ function cleanEdge(edge: Raw): AppEdge {
   } as AppEdge;
 }
 
-export function serializeTopology(nodes: AppNode[], edges: AppEdge[]): string {
+export function serializeTopology(
+  nodes: AppNode[],
+  edges: AppEdge[],
+  run?: RunSettings,
+): string {
   return JSON.stringify(
     {
       version: TOPOLOGY_FILE_VERSION,
       nodes: nodes.map(stripTransient),
       edges: edges.map(stripTransient),
+      ...(run ? { run } : {}),
     },
     null,
     2,
@@ -297,5 +306,10 @@ export function parseTopology(text: string) {
   } catch {
     throw new Error("This file isn't valid JSON.");
   }
-  return validateTopology(raw);
+  const topology = validateTopology(raw);
+  const ids = new Set(topology.nodes.map((node) => node.id));
+  return {
+    ...topology,
+    run: sanitizeRunSettings(isRecord(raw) ? raw.run : undefined, ids),
+  };
 }

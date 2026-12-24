@@ -6,6 +6,7 @@ import {
   normalizeProfile,
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
+import type { RunSettings } from "@/lib/simulation/run-settings";
 import { DT, createState, step } from "@/lib/simulation/step";
 import type { Frame, SimGraph, SimState } from "@/lib/simulation/types";
 
@@ -22,8 +23,7 @@ const RUN_LENGTH_TICKS = RUN_LENGTH_SECONDS * TICKS_PER_SECOND;
 export interface SimulationState {
   status: RunStatus;
   speed: Speed;
-  // Run settings, like speed: session state that survives Reset and edits to
-  // the diagram, and is never saved with it.
+  // Saved with the project, and kept through Reset and edits to the diagram.
   profile: LoadProfile;
   // Ids of killed nodes. Replaced, never mutated, so selectors can compare
   // by reference.
@@ -47,6 +47,7 @@ export interface SimulationState {
   revive: (id: string) => void;
   toggleDown: (id: string) => void;
   reviveAll: () => void;
+  loadSettings: (settings: RunSettings) => void;
   advance: (ticks: number) => void;
 }
 
@@ -64,12 +65,20 @@ function signatureOf(graph: SimGraph): string {
   return `${nodes.join(",")}|${edges.join(",")}`;
 }
 
-export function createSimulationStore() {
+export function runSettingsOf(
+  state: Pick<SimulationState, "profile" | "down">,
+): RunSettings {
+  return { profile: state.profile, down: [...state.down].sort() };
+}
+
+export function createSimulationStore(
+  settings: RunSettings = { profile: STEADY, down: [] },
+) {
   return createStore<SimulationState>()((set, get) => ({
     status: "idle",
     speed: 1,
-    profile: STEADY,
-    down: new Set<string>(),
+    profile: settings.profile,
+    down: new Set(settings.down),
     graph: null,
     order: null,
     looped: false,
@@ -151,6 +160,9 @@ export function createSimulationStore() {
       if (get().down.size === 0) return;
       set({ down: new Set<string>() });
     },
+    // Faults on nodes that are missing are dropped when the diagram that comes
+    // with these settings is configured.
+    loadSettings: ({ profile, down }) => set({ profile, down: new Set(down) }),
     advance: (ticks) => {
       const { graph, order, status, profile, down } = get();
       if (!graph || !order || status === "finished") return;

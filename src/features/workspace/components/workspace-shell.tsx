@@ -22,6 +22,7 @@ import { useSimulationSync } from "@/features/run/hooks/use-simulation-sync";
 import { ReactFlowProvider } from "@xyflow/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AppUser } from "@/features/auth/components/user-menu";
+import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
 import type { SnapshotSummary } from "../actions/snapshot-actions";
 import type { TemplateSummary } from "../actions/template-actions";
@@ -32,6 +33,7 @@ interface WorkspaceShellProps {
   user: AppUser;
   initialTopology: InitialTopology;
   initialVersion: number;
+  initialRun: RunSettings;
   userTemplates: TemplateSummary[];
   snapshots: SnapshotSummary[];
   shareToken?: string | null;
@@ -45,7 +47,7 @@ function WorkspaceLayout({
   snapshots,
   shareToken = null,
   initialVersion,
-}: Omit<WorkspaceShellProps, "initialTopology">) {
+}: Omit<WorkspaceShellProps, "initialTopology" | "initialRun">) {
   useGlobalShortcuts();
   useSimulationSync();
   useSimulationLoop();
@@ -78,12 +80,13 @@ function WorkspaceLayout({
 
 export function WorkspaceShell({
   initialTopology,
+  initialRun,
   ...layoutProps
 }: WorkspaceShellProps) {
   return (
     <TooltipProvider delay={200}>
       <TopologyProvider initialTopology={initialTopology}>
-        <SimulationProvider>
+        <SimulationProvider initialRun={initialRun}>
           <ReactFlowProvider>
             <WorkspaceLayout {...layoutProps} />
           </ReactFlowProvider>

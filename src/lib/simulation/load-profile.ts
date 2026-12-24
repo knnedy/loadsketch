@@ -68,7 +68,7 @@ export function normalizeProfile(profile: LoadProfile): LoadProfile {
 
   switch (profile.kind) {
     case "constant":
-      return profile;
+      return STEADY;
     case "spike":
       return {
         kind: "spike",

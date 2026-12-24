@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
+import type { RunSettings } from "@/lib/simulation/run-settings";
 import {
   createSimulationStore,
   type SimulationState,
@@ -10,8 +11,14 @@ import {
 
 const SimulationStoreContext = createContext<SimulationStore | null>(null);
 
-export function SimulationProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(createSimulationStore);
+export function SimulationProvider({
+  initialRun,
+  children,
+}: {
+  initialRun?: RunSettings;
+  children: ReactNode;
+}) {
+  const [store] = useState(() => createSimulationStore(initialRun));
 
   return (
     <SimulationStoreContext.Provider value={store}>

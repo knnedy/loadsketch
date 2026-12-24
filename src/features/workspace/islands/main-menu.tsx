@@ -23,7 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useDiagramFiles } from "@/features/diagram/hooks/use-diagram-files";
+import { useDiagramFiles } from "../hooks/use-diagram-files";
 import { formatKey } from "@/lib/shortcuts";
 import {
   useTopologyStore,

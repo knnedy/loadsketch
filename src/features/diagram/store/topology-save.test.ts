@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
+import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { AppNode } from "@/lib/topology/types";
 import { createTopologyStore } from "./topology-store";
 
@@ -52,8 +53,18 @@ it("keeps a diagram edited through the store", () => {
   });
 
   const { nodes, edges } = state();
-  expect(parseTopology(serializeTopology(nodes, edges))).toEqual({
+  const run: RunSettings = {
+    profile: { kind: "step", startS: 5, factor: 3 },
+    down: ["b"],
+  };
+  expect(parseTopology(serializeTopology(nodes, edges, run))).toEqual({
     nodes,
     edges,
+    run,
+  });
+  // Files from before run settings were exported.
+  expect(parseTopology(serializeTopology(nodes, edges)).run).toEqual({
+    profile: { kind: "constant" },
+    down: [],
   });
 });

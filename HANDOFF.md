@@ -44,7 +44,7 @@ The inspector, run summary and canvas were compared in a browser with commit
   `0000_init`, which needs an empty database.
   **The user is recreating their database and runs `pnpm exec drizzle-kit migrate`.**
 - [x] Two tabs no longer overwrite each other (finding 8)
-- [ ] Run settings are saved and shared (finding 7)
+- [x] Run settings are saved and shared (finding 7)
 - [ ] Runs stay responsive on large diagrams (finding 11)
 - [ ] Repeated templates land in free space
 - [ ] ADR comparing simulation approaches, for the user to decide
