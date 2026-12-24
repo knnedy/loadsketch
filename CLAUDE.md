@@ -1,0 +1,33 @@
+# Faultscape
+
+Design a system on a canvas, run traffic through it, and see where it breaks.
+Formerly Loadscape. For people learning system design and engineers planning real systems.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind v4, shadcn (Base UI),
+React Flow, Zustand + zundo, Drizzle + Postgres, Better Auth, pnpm.
+
+## Commands
+
+- `pnpm dev`, `pnpm build`, `pnpm lint`
+- `pnpm exec tsc --noEmit`, `pnpm exec vitest run`
+
+## Rules
+
+- Bottom-up order: engine -> stores -> server -> hooks -> UI. Ask before big structural changes.
+- src/lib/simulation stays pure: no React, no I/O, deterministic, fully tested.
+- Never show a number the engine did not compute. State modelling assumptions in the UI.
+- Anyone can design and run without an account. An account is only for saving to the cloud.
+- Every server query checks ownership. Treat all diagram input as untrusted and size-limited.
+- Better Auth only for auth.
+- Comments max 2 lines. Conventional commits, one per feature.
+
+## UI
+
+- Full redesign: new tokens in globals.css, documented in docs/design-system.md.
+- UI direction, critique, audit, polish. emil-design-eng: motion and interaction.
+- PRODUCT.md and DESIGN.md win if the skills disagree.
+- Tailwind v4 canonical classes. Light and dark. Respect prefers-reduced-motion.
+
+## Git
+
+- Remote is SSH: git@github.com:knnedy/faultscape.git
+- No Co-Authored-By, "Generated with Claude Code", Claude-Session or any AI attribution in commits.
