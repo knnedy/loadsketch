@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { designIds } from "./designs";
 
 type Color = [number, number, number];
 
@@ -43,13 +42,10 @@ function contrast(one: Color, two: Color) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-const themes = ["plus", ...designIds].flatMap((id) => {
-  const selector = `.design[data-design="${id}"]`;
-  return [
-    [`${id} light`, colorsOf(selector)],
-    [`${id} dark`, colorsOf(`.dark ${selector}`)],
-  ] as [string, Map<string, Color>][];
-});
+const themes = [
+  ["light", colorsOf(".design")],
+  ["dark", colorsOf(".dark .design")],
+] as [string, Map<string, Color>][];
 
 describe.each(themes)("%s", (_, colors) => {
   it.each([
@@ -82,16 +78,6 @@ describe("colour", () => {
       expect(
         contrast(colors.get("tint-text")!, colors.get("tint")!),
       ).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
-  it("names are readable on a card that is waiting or losing requests", () => {
-    for (const [name, colors] of themes) {
-      if (!name.startsWith("colour")) continue;
-      expect(contrast([1, 0, 0], colors.get("hot-fill")!)).toBeGreaterThan(4.5);
-      expect(
-        contrast([0.26, 0.03, 60], colors.get("warm-fill")!),
-      ).toBeGreaterThan(4.5);
     }
   });
 });

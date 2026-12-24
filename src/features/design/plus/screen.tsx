@@ -3,7 +3,6 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Waypoints } from "lucide-react";
-import { ProjectName } from "../components/parts";
 import { ShareButton } from "../components/share-button";
 import { PlusCanvas } from "./canvas";
 import { Inspector } from "./inspector";
@@ -61,7 +60,12 @@ function Workspace({ tall }: { tall: boolean }) {
           <div className="pointer-events-none absolute inset-x-4 top-4 flex justify-between *:pointer-events-auto max-sm:inset-x-3 max-sm:top-3">
             <div className="panel flex h-12 items-center gap-2.5 pr-4 pl-3">
               <Waypoints className="size-4.5 text-primary" />
-              <ProjectName />
+              <span className="flex min-w-0 items-center gap-1.5 text-sm">
+                <span className="text-muted-foreground max-sm:hidden">
+                  Projects /
+                </span>
+                <span className="truncate font-semibold">Online shop</span>
+              </span>
             </div>
             <div className="panel flex h-12 items-center p-1.5">
               <ShareButton />
@@ -99,8 +103,7 @@ export function PlusScreen() {
   );
   return (
     <main
-      data-design="plus"
-      className="design h-[calc(100dvh-2.75rem)] overflow-hidden">
+      className="design h-[calc(100dvh-2rem)] overflow-hidden">
       {tall !== null && <Workspace key={`${tall}`} tall={tall} />}
     </main>
   );

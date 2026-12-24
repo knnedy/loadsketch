@@ -67,10 +67,10 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
   resize. Share does nothing there. Development only
 - [x] The user liked Clean but found it too simple, and no improvement on their app
 - [x] Clean plus at `/design`: explains what broke and why, a chart on every card, a
-  timeline, the full catalog, undo, groups. The first five moved to `/design/all`
-- [ ] **The user approves Clean plus, or says what to change**
-- [ ] Notes, group editing, protocols, breakers, faults and share are not in the preview.
-  They need a place in the design before the app moves to it
+  timeline, the full catalog, undo, groups.
+- [x] **The user chose this direction.** Every other design is removed, see `0b46711`.
+  They want the whole canvas page sorted out next: groups, notes, summaries and all
+- [ ] Rebuild the `/design` page around the real diagram store with every feature
 - [ ] Test the chosen design with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 

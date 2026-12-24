@@ -60,7 +60,7 @@ function PartView({ id, data, selected }: NodeProps<PlusPartNode>) {
     <div
       data-health={reading.health}
       style={sizeOf(data.preset)}
-      className={`node plus-card flex flex-col rounded-[14px] border bg-card p-3 ${selected ? "is-selected" : ""}`}>
+      className={`node card flex flex-col rounded-[14px] border bg-card p-3 ${selected ? "is-selected" : ""}`}>
       {!source && (
         <Handle type="target" position={tall ? Position.Top : Position.Left} />
       )}

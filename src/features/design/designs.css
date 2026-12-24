@@ -1,5 +1,5 @@
 /* Preview tokens. Nothing here reaches the rest of the app. */
-.design[data-design="plus"] {
+.design {
   --radius: 12px;
   --type: var(--font-geist-sans);
   --canvas: oklch(0.968 0.005 250);
@@ -22,7 +22,7 @@
   --hot-tint: oklch(0.89 0.06 22);
 }
 
-.dark .design[data-design="plus"] {
+.dark .design {
   --canvas: oklch(0.172 0.014 258);
   --background: oklch(0.172 0.014 258);
   --card: oklch(0.222 0.017 258);
@@ -40,226 +40,6 @@
   --warm-tint: oklch(0.4 0.075 70);
   --hot: oklch(0.73 0.16 24);
   --hot-fill: oklch(0.65 0.2 26);
-  --hot-tint: oklch(0.38 0.11 25);
-}
-
-.design[data-design="clean"] {
-  --radius: 12px;
-  --type: var(--font-geist-sans);
-  --canvas: oklch(0.975 0.003 248);
-  --background: oklch(0.975 0.003 248);
-  --card: oklch(1 0 0);
-  --foreground: oklch(0.25 0.018 252);
-  --muted-foreground: oklch(0.5 0.014 248);
-  --border: oklch(0.905 0.008 245);
-  --primary: oklch(0.54 0.125 240);
-  --primary-foreground: oklch(1 0 0);
-  --line: oklch(0.76 0.015 248);
-  --track: oklch(0.93 0.006 245);
-  --ok: oklch(0.66 0.13 155);
-  --ok-tint: oklch(0.88 0.07 155);
-  --warm: oklch(0.51 0.115 62);
-  --warm-fill: oklch(0.76 0.15 72);
-  --warm-tint: oklch(0.9 0.08 80);
-  --hot: oklch(0.53 0.2 27);
-  --hot-fill: oklch(0.6 0.21 27);
-  --hot-tint: oklch(0.89 0.06 22);
-}
-
-.dark .design[data-design="clean"] {
-  --canvas: oklch(0.175 0.009 250);
-  --background: oklch(0.175 0.009 250);
-  --card: oklch(0.225 0.012 250);
-  --foreground: oklch(0.93 0.008 245);
-  --muted-foreground: oklch(0.7 0.014 248);
-  --border: oklch(0.31 0.014 250);
-  --primary: oklch(0.75 0.113 235);
-  --primary-foreground: oklch(0.18 0.02 250);
-  --line: oklch(0.47 0.016 250);
-  --track: oklch(0.32 0.014 250);
-  --ok: oklch(0.74 0.14 155);
-  --ok-tint: oklch(0.36 0.06 158);
-  --warm: oklch(0.82 0.13 78);
-  --warm-fill: oklch(0.79 0.14 75);
-  --warm-tint: oklch(0.4 0.075 70);
-  --hot: oklch(0.73 0.16 24);
-  --hot-fill: oklch(0.65 0.2 26);
-  --hot-tint: oklch(0.38 0.11 25);
-}
-
-.design[data-design="meter"] {
-  --radius: 10px;
-  --type: var(--font-hanken);
-  --canvas: oklch(1 0 0);
-  --background: oklch(1 0 0);
-  --card: oklch(0.965 0.004 180);
-  --foreground: oklch(0.24 0.012 190);
-  --muted-foreground: oklch(0.5 0.012 190);
-  --border: oklch(0.9 0.006 185);
-  --primary: oklch(0.45 0.085 178);
-  --primary-foreground: oklch(1 0 0);
-  --line: oklch(0.78 0.012 185);
-  --track: oklch(0.925 0.006 185);
-  --ok: oklch(0.62 0.11 175);
-  --ok-tint: oklch(0.885 0.05 175);
-  --warm: oklch(0.5 0.115 60);
-  --warm-fill: oklch(0.76 0.15 70);
-  --warm-tint: oklch(0.89 0.09 82);
-  --hot: oklch(0.52 0.2 27);
-  --hot-fill: oklch(0.6 0.21 27);
-  --hot-tint: oklch(0.88 0.07 22);
-}
-
-.dark .design[data-design="meter"] {
-  --canvas: oklch(0.165 0.006 190);
-  --background: oklch(0.165 0.006 190);
-  --card: oklch(0.235 0.008 190);
-  --foreground: oklch(0.94 0.006 185);
-  --muted-foreground: oklch(0.71 0.012 190);
-  --border: oklch(0.305 0.01 190);
-  --primary: oklch(0.78 0.1 176);
-  --primary-foreground: oklch(0.18 0.02 185);
-  --line: oklch(0.44 0.014 190);
-  --track: oklch(0.31 0.01 190);
-  --ok: oklch(0.72 0.11 175);
-  --ok-tint: oklch(0.39 0.06 180);
-  --warm: oklch(0.83 0.13 80);
-  --warm-fill: oklch(0.79 0.14 75);
-  --warm-tint: oklch(0.42 0.08 68);
-  --hot: oklch(0.75 0.15 24);
-  --hot-fill: oklch(0.65 0.2 26);
-  --hot-tint: oklch(0.4 0.125 25);
-}
-
-.design[data-design="icons"] {
-  --radius: 18px;
-  --type: var(--font-figtree);
-  --canvas: oklch(0.955 0.004 265);
-  --background: oklch(0.955 0.004 265);
-  --card: oklch(1 0 0);
-  --foreground: oklch(0.21 0.008 265);
-  --muted-foreground: oklch(0.48 0.01 265);
-  --border: oklch(0.89 0.006 265);
-  --primary: oklch(0.23 0.008 265);
-  --primary-foreground: oklch(1 0 0);
-  --line: oklch(0.74 0.01 265);
-  --track: oklch(0.88 0.006 265);
-  --ok: oklch(0.67 0.17 150);
-  --ok-tint: oklch(0.88 0.08 150);
-  --warm: oklch(0.5 0.115 60);
-  --warm-fill: oklch(0.77 0.16 70);
-  --warm-tint: oklch(0.9 0.08 80);
-  --hot: oklch(0.52 0.2 27);
-  --hot-fill: oklch(0.62 0.22 27);
-  --hot-tint: oklch(0.89 0.06 22);
-}
-
-.dark .design[data-design="icons"] {
-  --canvas: oklch(0.16 0.004 265);
-  --background: oklch(0.16 0.004 265);
-  --card: oklch(0.25 0.006 265);
-  --foreground: oklch(0.95 0.003 265);
-  --muted-foreground: oklch(0.72 0.008 265);
-  --border: oklch(0.33 0.007 265);
-  --primary: oklch(0.95 0.003 265);
-  --primary-foreground: oklch(0.2 0.006 265);
-  --line: oklch(0.46 0.008 265);
-  --track: oklch(0.33 0.007 265);
-  --ok: oklch(0.77 0.18 150);
-  --ok-tint: oklch(0.38 0.07 152);
-  --warm: oklch(0.83 0.14 78);
-  --warm-fill: oklch(0.8 0.15 75);
-  --warm-tint: oklch(0.4 0.075 70);
-  --hot: oklch(0.75 0.16 24);
-  --hot-fill: oklch(0.67 0.21 26);
-  --hot-tint: oklch(0.38 0.11 25);
-}
-
-.design[data-design="sidebar"] {
-  --radius: 8px;
-  --type: var(--font-instrument);
-  --canvas: oklch(0.965 0.004 278);
-  --background: oklch(1 0 0);
-  --card: oklch(1 0 0);
-  --foreground: oklch(0.23 0.018 278);
-  --muted-foreground: oklch(0.49 0.016 278);
-  --border: oklch(0.905 0.008 278);
-  --primary: oklch(0.5 0.19 272);
-  --primary-foreground: oklch(1 0 0);
-  --line: oklch(0.75 0.015 278);
-  --track: oklch(0.925 0.007 278);
-  --ok: oklch(0.62 0.13 158);
-  --ok-tint: oklch(0.88 0.07 158);
-  --warm: oklch(0.5 0.115 60);
-  --warm-fill: oklch(0.76 0.15 70);
-  --warm-tint: oklch(0.9 0.08 80);
-  --hot: oklch(0.52 0.2 27);
-  --hot-fill: oklch(0.6 0.21 27);
-  --hot-tint: oklch(0.89 0.06 22);
-}
-
-.dark .design[data-design="sidebar"] {
-  --canvas: oklch(0.155 0.009 278);
-  --background: oklch(0.195 0.011 278);
-  --card: oklch(0.23 0.012 278);
-  --foreground: oklch(0.94 0.006 278);
-  --muted-foreground: oklch(0.71 0.014 278);
-  --border: oklch(0.3 0.014 278);
-  --primary: oklch(0.76 0.12 275);
-  --primary-foreground: oklch(0.18 0.03 275);
-  --line: oklch(0.45 0.016 278);
-  --track: oklch(0.32 0.014 278);
-  --ok: oklch(0.75 0.14 158);
-  --ok-tint: oklch(0.37 0.06 160);
-  --warm: oklch(0.83 0.13 80);
-  --warm-fill: oklch(0.79 0.14 75);
-  --warm-tint: oklch(0.4 0.075 70);
-  --hot: oklch(0.74 0.16 24);
-  --hot-fill: oklch(0.65 0.2 26);
-  --hot-tint: oklch(0.38 0.11 25);
-}
-
-.design[data-design="colour"] {
-  --radius: 16px;
-  --type: var(--font-onest);
-  --canvas: oklch(0.99 0.002 265);
-  --background: oklch(0.99 0.002 265);
-  --card: oklch(1 0 0);
-  --foreground: oklch(0.26 0.03 268);
-  --muted-foreground: oklch(0.5 0.022 268);
-  --border: oklch(0.905 0.01 268);
-  --primary: oklch(0.38 0.11 268);
-  --primary-foreground: oklch(1 0 0);
-  --line: oklch(0.76 0.02 268);
-  --track: oklch(0.925 0.009 268);
-  --ok: oklch(0.66 0.13 155);
-  --ok-tint: oklch(0.88 0.07 155);
-  --warm: oklch(0.5 0.115 60);
-  --warm-fill: oklch(0.82 0.15 80);
-  --warm-tint: oklch(0.9 0.08 80);
-  --hot: oklch(0.52 0.2 27);
-  --hot-fill: oklch(0.54 0.205 27);
-  --hot-tint: oklch(0.89 0.06 22);
-}
-
-.dark .design[data-design="colour"] {
-  --canvas: oklch(0.18 0.014 268);
-  --background: oklch(0.18 0.014 268);
-  --card: oklch(0.24 0.018 268);
-  --foreground: oklch(0.94 0.008 268);
-  --muted-foreground: oklch(0.72 0.018 268);
-  --border: oklch(0.32 0.018 268);
-  --primary: oklch(0.8 0.085 268);
-  --primary-foreground: oklch(0.2 0.04 268);
-  --line: oklch(0.47 0.022 268);
-  --track: oklch(0.33 0.018 268);
-  --ok: oklch(0.75 0.14 155);
-  --ok-tint: oklch(0.37 0.06 158);
-  --warm: oklch(0.83 0.13 80);
-  --warm-fill: oklch(0.82 0.15 80);
-  --warm-tint: oklch(0.4 0.075 70);
-  --hot: oklch(0.75 0.15 24);
-  --hot-fill: oklch(0.54 0.2 27);
   --hot-tint: oklch(0.38 0.11 25);
 }
 
@@ -318,20 +98,7 @@
   }
 }
 
-/* Playback moves in steps, so values travel between them. */
-.design .fill {
-  transform: scaleX(var(--load, 0));
-  transform-origin: left;
-  transition:
-    transform 180ms linear,
-    background-color 200ms ease;
-}
-.design .ring-load {
-  stroke-dashoffset: calc(100 - var(--load, 0) * 100);
-  transition:
-    stroke-dashoffset 180ms linear,
-    stroke 200ms ease;
-}
+/* Playback moves in steps, so colours travel between them. */
 .design .node {
   transition:
     background-color 200ms ease,
@@ -357,7 +124,7 @@
   --health-text: var(--hot);
 }
 
-/* Colour: one soft tint per kind. None is red or amber, which mean trouble. */
+/* One soft tint per kind. None is red or amber, which mean trouble. */
 .design [data-kind] {
   --hue: 262;
   --tint: oklch(0.93 0.04 var(--hue));
@@ -393,18 +160,18 @@
   --hue: 345;
 }
 
-/* Clean plus: the card's edge carries its state. */
-.design .plus-card {
+/* The card's edge carries its state. */
+.design .card {
   border-color: var(--border);
   box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 5%), 0 4px 12px oklch(0.2 0.02 260 / 4%);
 }
-.dark .design .plus-card {
+.dark .design .card {
   box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
 }
-.design .plus-card[data-health="hot"] {
+.design .card[data-health="hot"] {
   border-color: var(--hot-fill);
 }
-.design .plus-card.is-selected {
+.design .card.is-selected {
   border-color: var(--primary);
   box-shadow: 0 0 0 1px var(--primary);
 }
@@ -518,7 +285,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .design :is(.press, .enter, .fill, .ring-load, .node, .link) {
+  .design :is(.press, .enter, .node, .link) {
     transition: none;
   }
   .design .flow {
