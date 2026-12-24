@@ -16,7 +16,7 @@ Update this file with each commit.
 - [x] Move `shadcn` to dev dependencies
 - [x] Keep saved browser settings when the `loadscape:` keys change
 - [x] Rename Loadscape to Faultscape everywhere except the database
-- [ ] Replace the boilerplate README
+- [x] Replace the boilerplate README
 - [ ] CI workflow
 - [ ] Move to `@xyflow/react` 13
 
