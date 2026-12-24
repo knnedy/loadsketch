@@ -5,7 +5,8 @@ import nextTs from "eslint-config-next/typescript";
 // The features each feature may import. See docs/adr/0001-feature-structure.md.
 const FEATURE_IMPORTS = {
   auth: [],
-  design: [],
+  // The preview of the new workspace. It goes once the app has moved to it.
+  design: ["canvas", "diagram"],
   diagram: [],
   projects: ["auth"],
   run: ["diagram"],

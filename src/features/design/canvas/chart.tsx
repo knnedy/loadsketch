@@ -1,9 +1,8 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { memo, useId, useMemo } from "react";
 import type { Frame, SimNode } from "@/lib/simulation/types";
-import { SECONDS } from "../scene";
-import { limitOf } from "./findings";
+import { limitOf } from "../recording";
 
 const POINTS = 100;
 const HEADROOM = 1.12;
@@ -28,20 +27,17 @@ export function linePath(values: number[], top: number) {
 
 // One component over the whole run. The dashed line is its limit, and red is
 // the part above it. A queue shows how much is waiting instead.
-export function LoadChart({
-  id,
+export const LoadChart = memo(function LoadChart({
   frames,
   config,
-  second,
   className = "",
 }: {
-  id: string;
   frames: Frame[];
   config: SimNode;
-  second: number;
   className?: string;
 }) {
   const gradient = useId();
+  const { id } = config;
   const queue = config.role === "queue";
   const limit = queue ? config.buffer : limitOf(config);
   const { line, limitY } = useMemo(() => {
@@ -58,8 +54,8 @@ export function LoadChart({
       limitY: shown ? 100 - (limit / top) * 100 : null,
     };
   }, [frames, id, queue, limit]);
-  const base = queue ? "var(--warm-fill)" : "var(--primary)";
-  const left = `${((second - 1) / (SECONDS - 1)) * 100}%`;
+  const base = queue ? "var(--warm-fill)" : "var(--answered)";
+  const paint = `url(#${gradient})`;
 
   return (
     <div aria-hidden className={`relative ${className}`}>
@@ -77,15 +73,11 @@ export function LoadChart({
           <stop offset={`${limitY ?? 0}%`} stopColor="var(--hot-fill)" />
           <stop offset={`${limitY ?? 0}%`} stopColor={base} />
         </linearGradient>
-        <path
-          d={`${line}L100,100L0,100Z`}
-          fill={`url(#${gradient})`}
-          opacity=".18"
-        />
+        <path d={`${line}L100,100L0,100Z`} fill={paint} opacity=".18" />
         <path
           d={line}
           fill="none"
-          stroke={`url(#${gradient})`}
+          stroke={paint}
           strokeWidth="1.5"
           vectorEffect="non-scaling-stroke"
         />
@@ -103,14 +95,8 @@ export function LoadChart({
         )}
       </svg>
       {/* What has not happened yet is dimmed. */}
-      <span
-        className="absolute inset-y-0 right-0 bg-card opacity-60"
-        style={{ left }}
-      />
-      <span
-        className="absolute -inset-y-0.5 w-px bg-foreground"
-        style={{ left }}
-      />
+      <span className="absolute inset-y-0 right-0 left-(--now) bg-(--surface,var(--card)) opacity-60" />
+      <span className="absolute -inset-y-0.5 left-(--now) w-px bg-foreground" />
     </div>
   );
-}
+});

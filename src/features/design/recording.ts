@@ -1,0 +1,152 @@
+import { formatRateCompact } from "@/lib/simulation/capacity";
+import { orderGraph } from "@/lib/simulation/graph";
+import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
+import { DT, createState, step } from "@/lib/simulation/step";
+import { summarizeRun, type RunSummary } from "@/lib/simulation/summary";
+import type {
+  Frame,
+  NodeFrame,
+  SimGraph,
+  SimNode,
+} from "@/lib/simulation/types";
+
+export const SECONDS = 300;
+const TICKS_PER_SECOND = Math.round(1 / DT);
+
+// A component that is taken down on purpose, in seconds of the run.
+export interface Outage {
+  id: string;
+  from: number;
+  until: number;
+}
+
+export interface Run {
+  graph: SimGraph;
+  // One frame per simulated second.
+  frames: Frame[];
+  summary: RunSummary | null;
+  // The diagram has a loop, whose work arrives one step later.
+  looped: boolean;
+}
+
+// Plays the whole run at once, so any moment of it can be shown.
+export function recordRun(
+  graph: SimGraph,
+  profile: LoadProfile,
+  outages: Outage[] = [],
+): Run {
+  const ordered = orderGraph(graph);
+  if (!ordered.ok || !graph.nodes.some((node) => node.role === "source")) {
+    return { graph, frames: [], summary: null, looped: false };
+  }
+  let state = createState();
+  const frames: Frame[] = [];
+  while (frames.length < SECONDS) {
+    const second = state.tick / TICKS_PER_SECOND;
+    const down = new Set(
+      outages
+        .filter(({ from, until }) => second >= from && second < until)
+        .map(({ id }) => id),
+    );
+    const load = loadFactorAt(profile, state.tick);
+    const result = step(graph, ordered.order, state, load, down);
+    state = result.state;
+    if (state.tick % TICKS_PER_SECOND === 0) frames.push(result.frame);
+  }
+  return {
+    graph,
+    frames,
+    summary: summarizeRun(frames, graph),
+    looped: ordered.looped.length > 0,
+  };
+}
+
+// Rounds up to a value people would type: 612 becomes 650.
+export function roundUp(value: number) {
+  const unit = 10 ** Math.floor(Math.log10(value)) / 2;
+  return Math.max(10, Math.ceil(value / unit) * unit);
+}
+
+// Running at exactly the limit breaks on the next small rise, so a suggested
+// size leaves about a quarter free.
+const ROOM_TO_SPARE = 1.3;
+const LARGEST = 64;
+
+// The capacity or number of copies at which a component stops losing
+// requests, found by running the engine again. Null when no size does it.
+export function findSize(
+  key: "capacity" | "instances",
+  id: string,
+  graph: SimGraph,
+  profile: LoadProfile,
+  outages: Outage[] = [],
+): number | null {
+  const works = (value: number) => {
+    const nodes = graph.nodes.map((node) =>
+      node.id === id ? { ...node, [key]: value } : node,
+    );
+    const { summary } = recordRun({ ...graph, nodes }, profile, outages);
+    return summary?.nodes.find((n) => n.id === id)?.firstRefusedAt === null;
+  };
+  const start = graph.nodes.find((node) => node.id === id)![key];
+  const smallest = key === "instances" ? 1 : start * 0.02;
+  const middleOf = (low: number, high: number) =>
+    key === "instances" ? Math.floor((low + high) / 2) : (low + high) / 2;
+  let low = start;
+  let high = start;
+  do high *= 2;
+  while (!works(high) && high < start * LARGEST);
+  if (high >= start * LARGEST) return null;
+  while (high - low > smallest) {
+    const middle = middleOf(low, high);
+    if (works(middle)) high = middle;
+    else low = middle;
+  }
+  const roomy = high * ROOM_TO_SPARE;
+  return key === "instances" ? Math.ceil(roomy) : roundUp(roomy);
+}
+
+export type Health = "idle" | "fine" | "warm" | "hot";
+
+export function healthOf(now: NodeFrame | undefined): Health {
+  if (now?.down) return "hot";
+  if (!now || now.offered < 0.5) return "idle";
+  if (now.dropped >= 0.5 || now.timedOut >= 0.5) return "hot";
+  return now.queue >= 1 || now.utilization >= 0.85 ? "warm" : "fine";
+}
+
+export const limitOf = ({ capacity, instances }: SimNode) =>
+  capacity * instances;
+
+export const perSecond = (value: number) => `${formatRateCompact(value)}/s`;
+
+export interface Reading {
+  health: Health;
+  // The one thing worth saying about this component right now.
+  value: string;
+  // A second, quieter figure, when the first isn't already the traffic.
+  detail: string;
+}
+
+export function readingOf(node: SimNode, now: NodeFrame | undefined): Reading {
+  const health = healthOf(now);
+  const rate = perSecond(now?.offered ?? 0);
+  if (!now) return { health, value: "–", detail: "" };
+  if (node.role === "source") return { health, value: rate, detail: "" };
+  if (now.down) return { health, value: "Down", detail: rate };
+  const lost = now.dropped + now.timedOut;
+  if (lost >= 0.5) {
+    return { health, value: `Losing ${perSecond(lost)}`, detail: rate };
+  }
+  if (now.queue >= 1) {
+    const value = `${formatRateCompact(now.queue)} waiting`;
+    return { health, value, detail: rate };
+  }
+  // Outside services have no limit, so they show calls and not a load.
+  if (!Number.isFinite(limitOf(node))) return { health, value: rate, detail: "" };
+  const load = Math.round(Math.min(1, now.utilization) * 100);
+  return { health, value: `${load}%`, detail: rate };
+}
+
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

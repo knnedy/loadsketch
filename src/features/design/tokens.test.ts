@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 type Color = [number, number, number];
 
-const css = readFileSync(new URL("./designs.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("./design.css", import.meta.url), "utf8");
 
 function blockOf(selector: string) {
   const start = css.indexOf(`\n${selector} {`);
@@ -52,13 +52,19 @@ describe.each(themes)("%s", (_, colors) => {
     ["foreground", "canvas"],
     ["foreground", "card"],
     ["foreground", "ok-tint"],
-    ["foreground", "warm-tint"],
+    
     ["foreground", "hot-tint"],
     ["muted-foreground", "background"],
     ["muted-foreground", "canvas"],
     ["muted-foreground", "card"],
     ["primary-foreground", "primary"],
     ["primary", "card"],
+    ["primary", "background"],
+    ["warm", "background"],
+    ["hot", "background"],
+    ["foreground", "raised"],
+    ["muted-foreground", "raised"],
+    ["muted-foreground", "well"],
     ["warm", "canvas"],
     ["warm", "card"],
     ["hot", "canvas"],

@@ -1,0 +1,30 @@
+"use client";
+
+import { useReactFlow, useViewport } from "@xyflow/react";
+import { Maximize, Minus, Plus } from "lucide-react";
+import { useWorkspace } from "../use-workspace";
+
+const button =
+  "press grid h-8 min-w-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4";
+
+export function ZoomBar() {
+  const { zoomIn, zoomOut, zoomTo } = useReactFlow();
+  const { zoom } = useViewport();
+  const { showAll } = useWorkspace();
+  return (
+    <div className="panel absolute right-4 bottom-4 z-10 flex p-1 text-xs max-sm:hidden">
+      <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoomOut()} className={button}>
+        <Minus />
+      </button>
+      <button type="button" title="Zoom to 100%" onClick={() => zoomTo(1, { duration: 200 })} className={`${button} w-12`}>
+        {Math.round(zoom * 100)}%
+      </button>
+      <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoomIn()} className={button}>
+        <Plus />
+      </button>
+      <button type="button" aria-label="Show everything" title="Show everything" onClick={showAll} className={button}>
+        <Maximize />
+      </button>
+    </div>
+  );
+}

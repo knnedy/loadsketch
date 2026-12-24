@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PreviewBar } from "@/features/design/components/preview-bar";
-import "@/features/design/designs.css";
+import { PreviewBar } from "@/features/design/preview-bar";
+import "@/features/design/design.css";
 
 export const metadata: Metadata = { title: "Design preview | Faultscape" };
 

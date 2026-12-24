@@ -1,0 +1,214 @@
+import { formatRateCompact } from "@/lib/simulation/capacity";
+import { formatLatency } from "@/lib/simulation/latency-display";
+import type { NodeSummary } from "@/lib/simulation/summary";
+import type { NodeFrame, SimNode } from "@/lib/simulation/types";
+import { clock, limitOf, perSecond, type Run } from "./recording";
+
+const NEAR_LIMIT = 0.8;
+const WORTH_NOTING = 1;
+const VISIBLE_RATE = 0.5;
+
+export type Cause = "down" | "limit" | "timeout" | "full" | "errors";
+export type Target = { kind: "node" | "edge"; id: string };
+
+export interface Problem {
+  id: string;
+  // The second it starts, to jump to.
+  second: number;
+  cause: Cause;
+  title: string;
+  why: string;
+}
+
+export interface Note {
+  target: Target;
+  second: number;
+  name: string;
+  text: string;
+  tone: "hot" | "warm";
+}
+
+export interface Findings {
+  problem: Problem | null;
+  // Everything else that failed, waited or came close, worst first.
+  notes: Note[];
+  answered: number;
+  lost: number;
+}
+
+const count = formatRateCompact;
+const seconds = (value: number) =>
+  value === 1 ? "1 second" : `${value} seconds`;
+
+// Why a component is refusing requests at one moment.
+export function causeOf(now: NodeFrame): Cause {
+  if (now.unavailable >= VISIBLE_RATE) return "down";
+  if (now.limited >= VISIBLE_RATE) return "limit";
+  if (now.timedOut >= VISIBLE_RATE) return "timeout";
+  return now.dropped >= VISIBLE_RATE ? "full" : "errors";
+}
+
+function whyFull(config: SimNode, offered: number[], failedAt: number) {
+  const limit = limitOf(config);
+  const peak = Math.max(...offered);
+  if (peak <= limit) return "";
+  const start = offered.findIndex((value) => value > limit);
+  const filling = Math.max(1, failedAt - start);
+  const line = config.buffer
+    ? ` The ${count(config.buffer)} requests it can keep waiting filled up in ${seconds(filling)}.`
+    : " It has no waiting line, so the rest is refused at once.";
+  return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}.${line}`;
+}
+
+function explain(
+  node: NodeSummary,
+  config: SimNode,
+  run: Run,
+  name: string,
+): Problem {
+  const second = Math.max(1, Math.ceil(node.firstRefusedAt!));
+  const cause = causeOf(run.frames[second - 1].nodes[node.id]);
+  const offered = run.frames.map((frame) => frame.nodes[node.id].offered);
+  const say = {
+    down: [
+      `${name} is down from ${clock(node.firstDownAt ?? second)}`,
+      `You took it down for ${clock(node.downSeconds)}. ${count(node.unavailable)} requests reached it and failed.`,
+    ],
+    limit: [
+      `${name} turns requests away at ${clock(second)}`,
+      `Its rate limit lets ${perSecond(config.rateLimit)} through, and it gets up to ${perSecond(Math.max(...offered))}.`,
+    ],
+    timeout: [
+      `Requests give up waiting for ${name} at ${clock(second)}`,
+      `They wait ${formatLatency(config.timeoutMs)} at most, and the line gets longer than that.`,
+    ],
+    full: [
+      `${name} runs out of room at ${clock(second)}`,
+      whyFull(config, offered, second),
+    ],
+    errors: [
+      `${name} fails some requests`,
+      `It is set to fail ${Math.round(config.failRate * 1000) / 10}% of requests, however busy it is.`,
+    ],
+  }[cause];
+  return { id: node.id, second, cause, title: say[0], why: say[1] };
+}
+
+const shortly: Record<Cause, (node: NodeSummary) => string> = {
+  down: (node) => `Down for ${clock(node.downSeconds)}`,
+  limit: (node) => `Turned away ${count(node.limited)}`,
+  timeout: (node) => `${count(node.timedOut)} gave up waiting`,
+  full: (node) => `Lost ${count(node.refused)}`,
+  errors: (node) => `Failed ${count(node.refused)}`,
+};
+
+// Turns a finished run into what a person needs to know, worst first.
+export function findingsOf(run: Run, names: Map<string, string>): Findings {
+  const { summary, frames, graph } = run;
+  if (!summary) return { problem: null, notes: [], answered: 1, lost: 0 };
+
+  const configOf = new Map(graph.nodes.map((node) => [node.id, node]));
+  const name = (id: string) => names.get(id) ?? id;
+  const secondOf = (test: (index: number) => boolean) =>
+    Math.max(0, frames.findIndex((_, i) => test(i))) + 1;
+  const peakSecond = (id: string, pick: "utilization" | "queue") => {
+    let best = 0;
+    frames.forEach((frame, i) => {
+      if (frame.nodes[id][pick] > frames[best].nodes[id][pick]) best = i;
+    });
+    return best + 1;
+  };
+
+  // A set error rate fails requests from the first second. It is not news, so
+  // anything that broke during the run comes before it.
+  const failing = summary.nodes
+    .filter((node) => node.firstRefusedAt !== null)
+    .map((node) => ({
+      node,
+      problem: explain(node, configOf.get(node.id)!, run, name(node.id)),
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.problem.cause === "errors") -
+          Number(b.problem.cause === "errors") ||
+        a.problem.second - b.problem.second,
+    );
+  const [first, ...others] = failing;
+  const failed = new Set(failing.map(({ node }) => node.id));
+
+  const notes: Note[] = others.map(({ node, problem }) => ({
+    target: { kind: "node", id: node.id },
+    second: problem.second,
+    name: name(node.id),
+    text: `${shortly[problem.cause](node)} from ${clock(problem.second)}`,
+    tone: "hot",
+  }));
+  const warm = (id: string, second: number, text: string) =>
+    notes.push({
+      target: { kind: "node", id },
+      second,
+      name: name(id),
+      text,
+      tone: "warm",
+    });
+
+  for (const breaker of summary.breakers) {
+    const times = breaker.trips === 1 ? "once" : `${breaker.trips} times`;
+    notes.push({
+      target: { kind: "edge", id: breaker.id },
+      second: Math.max(1, breaker.firstOpenedAt ?? 1),
+      name: `Calls to ${name(breaker.target)}`,
+      text: `Breaker opened ${times}`,
+      tone: "warm",
+    });
+  }
+  for (const { id, target, retried } of summary.retryEdges) {
+    notes.push({
+      target: { kind: "edge", id },
+      second: secondOf((i) => frames[i].edges[id].retry >= VISIBLE_RATE),
+      name: `Calls to ${name(target)}`,
+      text: `${count(retried)} extra from retries`,
+      tone: "warm",
+    });
+  }
+  for (const node of summary.nodes) {
+    if (failed.has(node.id)) continue;
+    if (node.downSeconds > 0) {
+      warm(node.id, node.firstDownAt ?? 1, shortly.down(node));
+    } else if (node.timedOut >= WORTH_NOTING) {
+      warm(
+        node.id,
+        secondOf((i) => frames[i].nodes[node.id].timedOut >= VISIBLE_RATE),
+        `${count(node.timedOut)} expired waiting`,
+      );
+    } else if (node.isQueue && node.peakQueue >= WORTH_NOTING) {
+      warm(
+        node.id,
+        peakSecond(node.id, "queue"),
+        `Up to ${count(node.peakQueue)} waiting`,
+      );
+    }
+  }
+  const busy = summary.nodes
+    .filter(
+      (node) =>
+        !failed.has(node.id) &&
+        !node.isQueue &&
+        node.peakUtilization >= NEAR_LIMIT,
+    )
+    .sort((a, b) => b.peakUtilization - a.peakUtilization);
+  for (const node of busy) {
+    warm(
+      node.id,
+      peakSecond(node.id, "utilization"),
+      `${Math.round(node.peakUtilization * 100)}% busy at most`,
+    );
+  }
+
+  return {
+    problem: first?.problem ?? null,
+    notes,
+    answered: summary.successRate,
+    lost: summary.dropped + summary.lost,
+  };
+}

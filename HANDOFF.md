@@ -72,8 +72,12 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
   They want the whole canvas page sorted out next: groups, notes, summaries and all
 - [x] The store places new components, groups and notes where asked. Tidy up now uses
   real card sizes and links that cross groups, so cards no longer overlap
-- [ ] Rebuild the `/design` page around the real diagram store with every feature
-- [ ] Test the chosen design with hundreds of components before moving the app
+- [x] Components can be dragged out of a group again, and Tidy up keeps notes clear
+- [x] The `/design` page is rebuilt around the real diagram store: a frame with tools,
+  canvas, results and timeline. It has groups, notes, links with retries and breakers,
+  outages with a start and end, templates, find, files, image export and shortcuts
+- [ ] **The user reviews the rebuilt page**
+- [ ] Test it with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
 ## Open issues by stage
@@ -81,7 +85,18 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
 Every issue found goes in the stage that will fix it. Details are in
 `docs/STATUS.md`.
 
-**Stage 4, design system**
+**Stage 4, moving the app to the new design**
+
+- [ ] Playing drops some frames: in a production build with 8 components the slowest 5%
+  take 33 ms. Every card and link redraws each second, and `--now` restyles the page
+- [ ] New cards are 216 wide and old ones 160, so saved diagrams and templates will be
+  cramped. The preview spreads templates by 1.4. Saved ones need Tidy up or a conversion
+- [ ] Outages have a start and end, but `RunSettings` only stores which are down. The
+  preview saves a file with them down for the whole run
+- [ ] Version history, saving templates, share links and cloud saving need the server,
+  so the preview doesn't have them
+- [ ] The note toolbar and "/" menu open outside the design and use the old colours
+- [ ] Dragging from the library doesn't work on touch screens. Tapping does
 
 - [ ] `docs/design-system.md` is named in `CLAUDE.md` but does not exist
 - [ ] Category colours clash with health colours: auth is nearly the critical red,
