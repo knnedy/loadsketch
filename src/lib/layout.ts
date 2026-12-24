@@ -28,7 +28,6 @@ export async function tidyLayout(
   nodes: AnyNode[],
   edges: Edge[],
 ): Promise<AnyNode[]> {
-  const noteNodes = nodes.filter((n) => n.type === "note");
   const layoutable = nodes.filter((n) => n.type !== "note");
 
   const childrenByParent = new Map<string, AnyNode[]>();

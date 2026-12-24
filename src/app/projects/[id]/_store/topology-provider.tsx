@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import {
   createTopologyStore,
@@ -20,13 +20,12 @@ export function TopologyProvider({
   readOnly?: boolean;
   children: ReactNode;
 }) {
-  const storeRef = useRef<TopologyStore | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = createTopologyStore(initialTopology, readOnly);
-  }
+  const [store] = useState(() =>
+    createTopologyStore(initialTopology, readOnly),
+  );
 
   return (
-    <TopologyStoreContext.Provider value={storeRef.current}>
+    <TopologyStoreContext.Provider value={store}>
       {children}
     </TopologyStoreContext.Provider>
   );

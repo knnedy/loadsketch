@@ -227,7 +227,7 @@ export function ShareDialog({
         <DialogHeader>
           <DialogTitle>Share diagram</DialogTitle>
           <DialogDescription>
-            Anyone with the link can view this diagram. They can't edit it.
+            Anyone with the link can view this diagram. They can&apos;t edit it.
           </DialogDescription>
         </DialogHeader>
         <SharePanel

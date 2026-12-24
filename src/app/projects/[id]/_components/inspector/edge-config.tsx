@@ -369,7 +369,7 @@ export function EdgeConfig({ id }: { id: string }) {
                 </Field>
                 <Callout>
                   Open: calls fail fast without loading {targetLabel}, but the
-                  caller's own work is still wasted. Half-open: after the
+                  caller&apos;s own work is still wasted. Half-open: after the
                   cool-down, 10% of calls probe the target for 1 s. If the probe
                   failure share stays under the threshold the breaker closes;
                   otherwise it re-opens.

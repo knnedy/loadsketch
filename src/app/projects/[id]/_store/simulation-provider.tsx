@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import {
   createSimulationStore,
@@ -11,13 +11,10 @@ import {
 const SimulationStoreContext = createContext<SimulationStore | null>(null);
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
-  const storeRef = useRef<SimulationStore | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = createSimulationStore();
-  }
+  const [store] = useState(createSimulationStore);
 
   return (
-    <SimulationStoreContext.Provider value={storeRef.current}>
+    <SimulationStoreContext.Provider value={store}>
       {children}
     </SimulationStoreContext.Provider>
   );

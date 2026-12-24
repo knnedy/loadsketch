@@ -112,6 +112,8 @@ export function NoteEditor({
   );
 
   const extensions = useMemo(
+    // The handlers read refs only when an editor event fires, never in render.
+    // eslint-disable-next-line react-hooks/refs
     () => createNoteExtensions(slashHandlers),
     [slashHandlers],
   );
