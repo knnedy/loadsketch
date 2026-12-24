@@ -1,0 +1,37 @@
+"use client";
+
+export function Fader({
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  label,
+  valueText,
+  className = "",
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  label: string;
+  valueText?: string;
+  className?: string;
+}) {
+  const fill = `${((value - min) / (max - min)) * 100}%`;
+  return (
+    <input
+      type="range"
+      aria-label={label}
+      aria-valuetext={valueText}
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      onChange={(event) => onChange(Number(event.target.value))}
+      className={`fader ${className}`}
+      style={{ "--fill": fill } as React.CSSProperties}
+    />
+  );
+}

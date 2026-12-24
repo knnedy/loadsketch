@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(new URL("./survey.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("./studio.css", import.meta.url), "utf8");
 
 function tokensOf(selector: string) {
   const start = css.indexOf(`${selector} {`);
@@ -29,25 +29,24 @@ function luminance([l, c, h]: [number, number, number]) {
   );
 }
 
-const light = tokensOf(".survey");
-const dark = new Map([...light, ...tokensOf(".dark .survey")]);
+const light = tokensOf(".studio");
+const dark = new Map([...light, ...tokensOf(".dark .studio")]);
 
 describe.each([
   ["light", light],
   ["dark", dark],
 ])("%s text contrast", (_, tokens) => {
   it.each([
-    ["foreground", "background"],
+    ["foreground", "canvas"],
     ["foreground", "card"],
     ["muted-foreground", "background"],
+    ["muted-foreground", "canvas"],
     ["muted-foreground", "card"],
-    ["muted-foreground", "muted"],
+    ["muted-foreground", "raised"],
     ["primary-foreground", "primary"],
-    ["water-foreground", "water"],
-    ["water", "card"],
-    ["strain", "card"],
-    ["fault", "card"],
-    ["fault", "background"],
+    ["warm", "card"],
+    ["hot", "card"],
+    ["hot", "raised"],
   ])("%s on %s is at least 4.5:1", (text, surface) => {
     const [a, b] = [tokens.get(text)!, tokens.get(surface)!].map(luminance);
     expect(

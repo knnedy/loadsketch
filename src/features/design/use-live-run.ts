@@ -9,7 +9,7 @@ const HISTORY = 40;
 const UPDATE_MS = 100;
 const TICKS_PER_UPDATE = 4;
 
-// Runs the engine continuously at 4x while a slider changes the load.
+// Runs the engine continuously at 4x while a fader changes the load.
 export function useLiveRun(load: number) {
   const scene = useMemo(() => buildScene(), []);
   const [frames, setFrames] = useState<Frame[]>([]);
@@ -35,5 +35,5 @@ export function useLiveRun(load: number) {
     return () => clearInterval(timer);
   }, [scene]);
 
-  return frames;
+  return { graph: scene.graph, frames };
 }

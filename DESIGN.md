@@ -4,43 +4,58 @@
 
 ## The idea
 
-A landscape with faults. The name describes the interface:
+**Every component is a small working machine you can look inside.** A diagram tool draws
+a database as a box with a logo. Here you see its slots, which are busy, and the line of
+requests waiting in front. People learn why a system slows down by watching it happen.
 
-- **Load is terrain.** Contour lines rise around busy components. A ring marks a real
-  level of load, so hot spots are readable from any zoom.
-- **Failure is a fault.** A component that sheds requests cracks and one side slips.
-  Nothing else in the product uses this shape.
+The interface around the machines stays quiet. It has no accent colour of its own.
 
-Everything else stays quiet so these two can speak.
+## Machines
+
+| Machine | Shows |
+|---|---|
+| Workers (servers, databases) | One square per request it can work on at once, and the waiting line |
+| Cache | Hits lighting up, and the share it answers itself |
+| Load balancer | Requests dealt out to each lane |
+| Queue | Messages stacking up |
+| Outside service | Calls going out. It has no limit in the model |
+| Traffic | Recent traffic as bars |
+
+Slots, load, waiting, hit share and loss come from the engine. Which square lights up
+and how fast is decoration. Above 45 slots the drawing shows a sample. Every fact a
+machine shows is also written as text.
 
 ## Colour
 
-Colour means health, never category. Components are told apart by icon and name.
+Colour means heat, never category. Components are told apart by icon and name.
 
-| Role | Meaning |
+| Colour | Meaning |
 |---|---|
-| Water (blue) | Traffic that is flowing, selection, the Run button |
-| Ochre | Under strain: 70% load or more, throttled or waiting |
-| Vermilion | Failing: requests are being lost |
-| Ink and stone | Everything else |
+| Pale light | Working normally |
+| Amber | 85% load or more, or requests are waiting |
+| Red | Requests are being lost |
+| Graphite or porcelain | Everything else |
 
-Light is a pale mineral grey, dark is deep petrol, not black. Health is never shown by
-colour alone: strain has a label and failure has the crack.
+Dark is the default. In light mode the machine screens stay dark, so heat reads the same.
+Amber and red always come with words, such as "Losing 180/s".
 
 ## Type
 
-Archivo, one variable family. Wide and heavy for headlines, normal for the interface,
-with tabular figures for numbers. Monospace is only for code.
+Host Grotesk, one family, with tabular figures. Medium weight for headings and values,
+regular for the rest. Monospace is only for code.
 
 ## Layout
 
-The workspace is docked, not floating: components left, findings right, and the run
-timeline across the bottom. The canvas keeps the rest.
+- The canvas is the page. Tools float on it: add and edit on the left, the run at the
+  bottom, settings on the right only when something is selected.
+- The answer comes first, as a sentence at the top left: what breaks and when. Next to it
+  are the two useful actions, "Show me" and "Find a fix".
+- The run is a timeline you can drag. Losses are visible on it before you press play.
 
 ## Motion
 
-- Traffic moves constantly and linearly, at the speed of the run.
-- A fault slips once, in 260 ms, when a component starts failing.
-- Presses respond in 120 ms. Menus open in 160 ms from their trigger.
-- Keyboard actions never animate.
-- With reduced motion, traffic stands still and faults appear without sliding.
+- Requests move along the links while a run plays. Refused ones turn red and fall away.
+- Presses respond in 140 ms. Panels open from their trigger. Keyboard actions never
+  animate.
+- Machines draw at 30 frames a second, and stop when paused or off screen.
+- With reduced motion, everything stands still and only values change.

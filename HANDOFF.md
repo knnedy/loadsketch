@@ -57,8 +57,11 @@ throwaway Postgres.
 Stage 4, the full UI overhaul. The user asked for a new look and UX, not only tokens.
 
 - [x] `PRODUCT.md`, `DESIGN.md` and new tokens, scoped to `/design`
-- [x] `/design` preview: foundations, workspace, landing and projects, running on the
-  real engine. Development only
+- [x] First direction (cracks and contour lines) rejected by the user and removed
+- [x] Second direction: every component is a small working machine you can look inside.
+  `/design` has machines, workspace and landing, on the real engine. Development only.
+  Menu, Share, Group, Note, Templates, Undo and Redo do nothing there, and Add only
+  previews
 - [ ] **The user reviews the direction**
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
@@ -84,7 +87,8 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] 75 components share 8 presets (finding 5)
 - [ ] Latency in retry storms is about 2.5 times too high at p95
 - [ ] Cassandra, Fastly, PlanetScale and Hugging Face have no icon: those names do not
-  exist in the icon set
+  exist in the icon set. These do: `logos:cassandra`, `logos:fastly`,
+  `logos:planetscale`, `logos:hugging-face-icon`
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] The listed features do not exist yet (finding 12)
 

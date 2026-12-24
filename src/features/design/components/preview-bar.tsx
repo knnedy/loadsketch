@@ -3,38 +3,37 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Contrast } from "lucide-react";
 
 const pages = [
-  ["/design", "Foundations"],
+  ["/design", "Machines"],
   ["/design/workspace", "Workspace"],
   ["/design/landing", "Landing"],
-  ["/design/projects", "Projects"],
 ];
 
 // Preview chrome only. It is not part of the design.
-export function DesignSwitcher() {
+export function PreviewBar() {
   const path = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
+  const item =
+    "press rounded-full px-2.5 py-1 text-muted-foreground hover:text-foreground aria-[current=page]:bg-[var(--hover)] aria-[current=page]:text-foreground";
   return (
     <nav
       aria-label="Design preview"
-      className="flex h-9 shrink-0 items-center gap-1 bg-primary px-3 text-xs text-primary-foreground">
-      <span className="mr-2 hidden opacity-70 sm:inline">Design preview</span>
+      className="floating fixed top-2 left-1/2 z-50 flex -translate-x-1/2 items-center rounded-full p-1 text-xs max-sm:static max-sm:h-11 max-sm:translate-x-0 max-sm:justify-center max-sm:rounded-none">
       {pages.map(([href, label]) => (
         <Link
           key={href}
           href={href}
           aria-current={path === href ? "page" : undefined}
-          className="press rounded px-2 py-1 opacity-75 hover:opacity-100 aria-[current=page]:bg-primary-foreground/15 aria-[current=page]:font-semibold aria-[current=page]:opacity-100">
+          className={item}>
           {label}
         </Link>
       ))}
       <button
         type="button"
         onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        className="press ml-auto flex items-center gap-1.5 rounded px-2 py-1 hover:bg-primary-foreground/15">
-        <Contrast className="size-3.5" /> Theme
+        className={item}>
+        Theme
       </button>
     </nav>
   );
