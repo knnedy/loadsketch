@@ -12,7 +12,7 @@ Update this file with each commit.
 ## Stage 1 progress
 
 - [x] `typecheck` and `test` scripts, pinned pnpm version
-- [ ] Import `cn` from `src/lib/utils` and drop the `cn` package
+- [x] Import `cn` from `src/lib/utils` and drop the `cn` package
 - [ ] Move `shadcn` to dev dependencies
 - [ ] Keep saved browser settings when the `loadscape:` keys change
 - [ ] Rename Loadscape to Faultscape everywhere except the database
