@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { and, count, eq, inArray } from "drizzle-orm";
-import { db } from "@/server/db";
+import { db } from "@/server/db/index";
 import { projects, snapshots } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { getSnapshotTopology } from "@/server/snapshots";

@@ -5,7 +5,7 @@ import { categories } from "@/lib/catalog/components";
 import type { ProjectPreview } from "@/lib/topology/preview";
 import { ProjectActions } from "./project-actions";
 import { ProjectPreviewSvg } from "./project-preview-svg";
-import { RelativeTime } from "./relative-time";
+import { RelativeTime } from "@/components/relative-time";
 
 interface ContinueCardProps {
   id: string;

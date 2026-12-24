@@ -17,7 +17,7 @@ import { NewProjectButton } from "./new-project-button";
 import { ProjectCard } from "./project-card";
 import { ProjectRow, ProjectRowHeader } from "./project-row";
 import { useProjectsSearch } from "./projects-search";
-import { RelativeTime } from "./relative-time";
+import { RelativeTime } from "@/components/relative-time";
 import { TemplateSection } from "./template-section";
 import { ViewToggle } from "./view-toggle";
 

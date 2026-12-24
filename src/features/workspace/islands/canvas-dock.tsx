@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { TemplateSummary } from "../../_actions/template-actions";
+import type { TemplateSummary } from "../actions/template-actions";
 import {
   useTopologyStore,
   useTopologyTemporalStore,

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { MAX_SNAPSHOT_NAME_LENGTH } from "@/lib/utils";
-import { RelativeTime } from "../../../_components/relative-time";
+import { RelativeTime } from "@/components/relative-time";
 import {
   useTopologyStore,
   useTopologyStoreApi,
@@ -25,7 +25,7 @@ import {
   restoreSnapshot,
   type SnapshotActionError,
   type SnapshotSummary,
-} from "../../_actions/snapshot-actions";
+} from "../actions/snapshot-actions";
 
 function describeError(error: SnapshotActionError) {
   switch (error) {

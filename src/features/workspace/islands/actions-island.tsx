@@ -1,7 +1,7 @@
 "use client";
 
 import { Share2 } from "lucide-react";
-import { UserMenu, type AppUser } from "../../../_components/user-menu";
+import { UserMenu, type AppUser } from "@/features/auth/components/user-menu";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { ReadinessIndicator } from "./readiness-indicator";
 import { RunButton } from "@/features/run/components/run-button";

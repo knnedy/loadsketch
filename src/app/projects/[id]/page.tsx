@@ -4,7 +4,7 @@ import { getProjectWithTopology } from "@/server/projects";
 import { getShareToken } from "@/server/shares";
 import { listSnapshots } from "@/server/snapshots";
 import { listTemplates } from "@/server/templates";
-import { WorkspaceShell } from "./_components/workspace-shell";
+import { WorkspaceShell } from "@/features/workspace/components/workspace-shell";
 
 export default async function ProjectPage({
   params,

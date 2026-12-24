@@ -2,7 +2,7 @@
 
 import { AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAutosave } from "../../_hooks/use-autosave";
+import { useAutosave } from "../hooks/use-autosave";
 
 const base = "flex items-center gap-1.5 text-[11px] font-medium";
 const problem = cn(

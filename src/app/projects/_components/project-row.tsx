@@ -8,7 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ProjectActions } from "./project-actions";
 import { ProjectPreviewSvg } from "./project-preview-svg";
-import { RelativeTime } from "./relative-time";
+import { RelativeTime } from "@/components/relative-time";
 
 const COLUMNS =
   "grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[7rem_minmax(0,1fr)_9rem_14rem]";

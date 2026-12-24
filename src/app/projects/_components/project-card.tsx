@@ -7,7 +7,7 @@ import {
 } from "@/lib/topology/preview";
 import { ProjectActions } from "./project-actions";
 import { ProjectPreviewSvg } from "./project-preview-svg";
-import { RelativeTime } from "./relative-time";
+import { RelativeTime } from "@/components/relative-time";
 
 interface ProjectCardProps {
   id: string;

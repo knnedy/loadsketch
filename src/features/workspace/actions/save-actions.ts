@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { db } from "@/server/db";
+import { db } from "@/server/db/index";
 import { projects, topologies } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { isUuid } from "@/lib/utils";

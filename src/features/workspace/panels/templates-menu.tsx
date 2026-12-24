@@ -20,7 +20,7 @@ import {
   deleteTemplate,
   getTemplate,
   type TemplateSummary,
-} from "../../_actions/template-actions";
+} from "../actions/template-actions";
 import {
   SaveTemplateDialog,
   describeTemplateError,

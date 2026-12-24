@@ -5,7 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Moon, Search, Sun, Waypoints } from "lucide-react";
 import { useProjectsSearch } from "./projects-search";
-import { UserMenu, type AppUser } from "./user-menu";
+import { UserMenu, type AppUser } from "@/features/auth/components/user-menu";
 
 const subscribe = () => () => {};
 const detectMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
