@@ -41,4 +41,24 @@ describe("tidyLayout", () => {
     expect(at("inside").x).toBeGreaterThanOrEqual(at("before").x + 216);
     expect(at("inside").x + 216).toBeLessThanOrEqual(at("g").x + at("g").width);
   });
+
+  it("moves notes that end up under a card, and leaves the others", async () => {
+    const note = (id: string, x: number, y: number): AppNode => ({
+      id,
+      type: "note",
+      position: { x, y },
+      style: { width: 200, height: 100 },
+      data: { text: id, color: "#000000" },
+    });
+    const nodes = [
+      card("a"),
+      note("hit", 20, 20),
+      note("hit too", 30, 30),
+      note("clear", 0, -400),
+    ];
+    const [a, hit, too, clear] = await tidyLayout(nodes, []);
+    expect(hit.position.y).toBeGreaterThanOrEqual(a.position.y + 132);
+    expect(too.position.x).toBeGreaterThanOrEqual(hit.position.x + 200);
+    expect(clear.position).toEqual({ x: 0, y: -400 });
+  });
 });

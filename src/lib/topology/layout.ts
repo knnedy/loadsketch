@@ -1,13 +1,16 @@
 import ELK from "elkjs/lib/elk.bundled.js";
 import type { Node, Edge } from "@xyflow/react";
-import { sizeOf } from "./placement";
+import { boundsOf, boxOf, sizeOf, type Box } from "./placement";
 import type {
+  AppNode,
   TopologyNodeData,
   TopologyGroupData,
   TopologyNoteData,
 } from "./types";
 
 const elk = new ELK();
+
+const NOTE_GAP = 32;
 
 type AnyNode = Node<TopologyNodeData | TopologyGroupData | TopologyNoteData>;
 
@@ -20,6 +23,32 @@ interface ElkNode {
   children?: ElkNode[];
   edges?: { id: string; sources: string[]; targets: string[] }[];
   layoutOptions?: Record<string, string>;
+}
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+
+// A note that the new layout ran into goes in a row under everything else.
+function clearNotes(nodes: AnyNode[]): AnyNode[] {
+  const all = nodes as AppNode[];
+  const isFree = (node: AnyNode) => node.type === "note" && !node.parentId;
+  const solid = all.filter((n) => !n.parentId && !isFree(n));
+  if (!solid.length) return nodes;
+  const boxes = solid.map((n) => boxOf(n, all));
+  const under = boundsOf(all.filter((n) => !n.parentId).map((n) => boxOf(n, all)));
+  const y = under.y + under.height + NOTE_GAP;
+  let { x } = boundsOf(boxes);
+  return nodes.map((node) => {
+    if (!isFree(node)) return node;
+    const box = boxOf(node as AppNode, all);
+    if (!boxes.some((other) => overlap(box, other))) return node;
+    const position = { x, y };
+    x += box.width + NOTE_GAP;
+    return { ...node, position };
+  });
 }
 
 export async function tidyLayout(
@@ -115,5 +144,5 @@ export async function tidyLayout(
     };
   });
 
-  return updated;
+  return clearNotes(updated);
 }
