@@ -74,4 +74,15 @@ describe("grouping", () => {
     }
     expect(get().nodes[0].id).toBe(group);
   });
+
+  it("can be dragged out of the group it was dropped in", () => {
+    const { get, first } = start();
+    const group = get().addGroup({ at: { x: 1000, y: 1000 } });
+    const find = () => get().nodes.find((node) => node.id === first);
+    get().reparentNode(first, group, { x: 1040, y: 1050 });
+    expect(find()).toMatchObject({ parentId: group });
+    expect(find()).not.toHaveProperty("extent");
+    get().reparentNode(first, null, { x: 0, y: 0 });
+    expect(find()?.parentId).toBeUndefined();
+  });
 });

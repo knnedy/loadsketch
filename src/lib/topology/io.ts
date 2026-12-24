@@ -133,7 +133,6 @@ function cleanNode(node: Raw): AppNode {
     ...defined({ width: size(node.width), height: size(node.height) }),
     ...(Object.keys(style).length > 0 ? { style } : {}),
     ...(node.parentId ? { parentId: node.parentId } : {}),
-    ...(node.parentId && node.extent === "parent" ? { extent: "parent" } : {}),
     ...(type === "group-container" ? { zIndex: -1 } : {}),
     data: cleanNodeData(type, node.data as Raw),
   } as AppNode;

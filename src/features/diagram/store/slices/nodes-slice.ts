@@ -202,22 +202,20 @@ export const createNodesSlice =
         : null;
       const updated = nodes.map((n) => {
         if (n.id !== nodeId) return n;
-        if (targetGroup) {
-          return {
-            ...n,
-            parentId: targetGroup.id,
-            extent: "parent" as const,
-            position: {
-              x: positionAbsolute.x - targetGroup.position.x,
-              y: positionAbsolute.y - targetGroup.position.y,
-            },
-          };
-        }
+        // An extent would stop it from being dragged out of the group again.
         const { parentId, extent, ...rest } = n as typeof n & {
           parentId?: string;
           extent?: string;
         };
-        return { ...rest, position: positionAbsolute };
+        if (!targetGroup) return { ...rest, position: positionAbsolute };
+        return {
+          ...rest,
+          parentId: targetGroup.id,
+          position: {
+            x: positionAbsolute.x - targetGroup.position.x,
+            y: positionAbsolute.y - targetGroup.position.y,
+          },
+        };
       });
       const sorted = [...updated].sort(
         (a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0),
