@@ -1,25 +1,27 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
-import {
-  summarizeRun,
-  type BreakerSummary,
-  type LatencyHop,
-  type NodeSummary,
-} from "@/lib/simulation/summary";
-import type { Frame } from "@/lib/simulation/types";
+import { summarizeRun, type LatencyHop } from "@/lib/simulation/summary";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useFocusNode } from "@/features/diagram/hooks/use-focus-node";
 import { useSimulationStore } from "../store/simulation-provider";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { Group, NodeRow, Sparkline, Stat } from "./run-summary-parts";
+import {
+  breakerDetail,
+  formatClock,
+  formatPercent,
+  hopDetail,
+  limiterDetail,
+  outageDetail,
+  queueDetail,
+  rejectedDetail,
+} from "./run-summary-text";
 
-const CHART_WIDTH = 288;
-const CHART_HEIGHT = 56;
-const CHART_PADDING = 2;
 const MAX_LISTED = 3;
 
 // A thin, translucent scrollbar in the theme's muted colour. Chromium and
@@ -34,202 +36,6 @@ const SCROLLBAR = [
   "[&::-webkit-scrollbar-thumb]:bg-muted-foreground/30",
   "[&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/50",
 ];
-
-function formatClock(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-function formatPercent(share: number) {
-  const rounded = Math.round(share * 1000) / 10;
-  return `${share < 1 ? Math.min(rounded, 99.9) : rounded}%`;
-}
-
-function formatLag(seconds: number) {
-  return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
-}
-
-function rejectedDetail(node: NodeSummary) {
-  const from =
-    node.firstRefusedAt === null
-      ? ""
-      : ` from ${formatClock(node.firstRefusedAt)}`;
-  const saturated =
-    node.saturatedSeconds > 0
-      ? ` · saturated ${formatClock(node.saturatedSeconds)}`
-      : "";
-  const retries =
-    node.refusedRetries >= 1
-      ? ` ${formatRateCompact(node.refusedRetries)} were retries.`
-      : "";
-  const timeouts =
-    !node.isQueue && node.timedOut >= 1
-      ? ` ${formatRateCompact(node.timedOut)} were queue timeouts.`
-      : "";
-  const limited =
-    node.limited >= 1
-      ? ` ${formatRateCompact(node.limited)} were rate limited.`
-      : "";
-  const down =
-    node.unavailable >= 1
-      ? ` ${formatRateCompact(node.unavailable)} were refused while down.`
-      : "";
-  return `Rejected ${formatRateCompact(node.refused)} requests${from}${saturated}.${retries}${timeouts}${limited}${down}`;
-}
-
-function limiterDetail(node: NodeSummary) {
-  const parts = [
-    `limit ${formatRateCompact(node.rateLimit)}/s`,
-    `${formatRateCompact(node.limited)} rejected`,
-  ];
-  if (node.firstLimitedAt !== null) {
-    parts.push(`from ${formatClock(node.firstLimitedAt)}`);
-  }
-  return parts.join(" · ");
-}
-
-function outageDetail(node: NodeSummary) {
-  const parts = [`down ${formatClock(node.downSeconds)}`];
-  if (node.firstDownAt !== null) {
-    parts.push(`from ${formatClock(node.firstDownAt)}`);
-  }
-  parts.push(`${formatRateCompact(node.unavailable)} refused`);
-  return parts.join(" · ");
-}
-
-function queueDetail(node: NodeSummary) {
-  const parts = [`peak depth ${formatRateCompact(node.peakQueue)}`];
-  if (node.isQueue) parts.push(`peak lag ${formatLag(node.peakLagSeconds)}`);
-  if (node.fullAt !== null) parts.push(`full at ${formatClock(node.fullAt)}`);
-  if (node.timedOut >= 1) {
-    parts.push(
-      `${formatRateCompact(node.timedOut)} ${node.isQueue ? "expired (TTL)" : "timed out"}`,
-    );
-  }
-  return parts.join(" · ");
-}
-
-function breakerDetail(breaker: BreakerSummary) {
-  const parts = [`${breaker.trips} ${breaker.trips === 1 ? "trip" : "trips"}`];
-  if (breaker.firstOpenedAt !== null) {
-    parts.push(`first open ${formatClock(breaker.firstOpenedAt)}`);
-  }
-  parts.push(`open ${formatClock(breaker.openSeconds)}`);
-  if (breaker.halfOpenSeconds > 0) {
-    parts.push(`half-open ${formatClock(breaker.halfOpenSeconds)}`);
-  }
-  parts.push(`${formatRateCompact(breaker.shortCircuited)} short-circuited`);
-  return parts.join(" · ");
-}
-
-function hopDetail(hop: LatencyHop, slowest: boolean) {
-  const parts = [
-    `${formatLatency(hop.ownMs)} here`,
-    `${Math.round(hop.utilization * 100)}% utilized`,
-  ];
-  if (slowest) parts.push("slowest hop");
-  return parts.join(" · ");
-}
-
-function linePath(
-  history: Frame[],
-  pick: (frame: Frame) => number,
-  max: number,
-) {
-  const last = Math.max(1, history.length - 1);
-  const usable = CHART_HEIGHT - CHART_PADDING * 2;
-  return history
-    .map((frame, index) => {
-      const x = (index / last) * CHART_WIDTH;
-      const y = CHART_HEIGHT - CHART_PADDING - (pick(frame) / max) * usable;
-      return `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join("");
-}
-
-function Sparkline({ history }: { history: Frame[] }) {
-  const max = Math.max(1, ...history.map((frame) => frame.totals.generated));
-
-  return (
-    <svg
-      viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-      preserveAspectRatio="none"
-      role="img"
-      aria-label="Generated load and goodput over time"
-      className="h-14 w-full">
-      <path
-        d={linePath(history, (frame) => frame.totals.generated, max)}
-        fill="none"
-        stroke="var(--muted-foreground)"
-        strokeWidth={1.25}
-        strokeDasharray="3 3"
-        vectorEffect="non-scaling-stroke"
-      />
-      <path
-        d={linePath(history, (frame) => frame.totals.goodput, max)}
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth={1.75}
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  className,
-}: {
-  label: string;
-  value: string;
-  className?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-lg bg-muted/50 px-2.5 py-2">
-      <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </span>
-      <span className={cn("font-mono text-sm text-foreground", className)}>
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="mt-4">
-      <p className="px-2 pb-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {title}
-      </p>
-      {children}
-    </div>
-  );
-}
-
-function NodeRow({
-  label,
-  detail,
-  onSelect,
-}: {
-  label: string;
-  detail: string;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className="flex w-full flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent">
-      <span className="text-sm font-medium text-foreground">{label}</span>
-      <span className="text-xs leading-snug text-muted-foreground">
-        {detail}
-      </span>
-    </button>
-  );
-}
 
 function SummaryCard() {
   const [open, setOpen] = useState(true);

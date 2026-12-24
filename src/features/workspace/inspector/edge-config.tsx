@@ -3,7 +3,6 @@
 import { Link2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { protocolPresets } from "@/lib/catalog/protocols";
-import { formatRate } from "@/lib/simulation/capacity";
 import { presetFor } from "@/lib/simulation/catalog-presets";
 import { PRESETS } from "@/lib/simulation/presets";
 import type { Fanout } from "@/lib/simulation/types";
@@ -20,14 +19,12 @@ import {
   Section,
   Segmented,
   SpecStrip,
-  Stepper,
   UnitInput,
   toPercent,
   type SegmentOption,
 } from "@/components/field-parts";
-
-const DEFAULT_BACKOFF_MS = 100;
-const DEFAULT_COOLDOWN_MS = 5000;
+import { EdgeBreakerSection } from "./edge-breaker-section";
+import { EdgeRetrySection } from "./edge-retry-section";
 
 const STYLE_OPTIONS: SegmentOption<EdgeStyle>[] = [
   {
@@ -78,17 +75,6 @@ function EndpointDot({ category }: { category?: NodeCategory }) {
   );
 }
 
-function backoffText(backoff: number, retries: number) {
-  const delays = Array.from(
-    { length: retries },
-    (_, i) => `${formatRate(backoff * 2 ** i)} ms`,
-  ).join(", ");
-  const text = `Delays: ${delays}. Exponential, ×2 per attempt.`;
-  return backoff < DEFAULT_BACKOFF_MS
-    ? `${text} Resolution is 100 ms, one simulation tick.`
-    : text;
-}
-
 export function EdgeConfig({ id }: { id: string }) {
   const edge = useTopologyStore((s) => s.edges.find((e) => e.id === id));
   const nodes = useTopologyStore((s) => s.nodes);
@@ -97,8 +83,6 @@ export function EdgeConfig({ id }: { id: string }) {
   const updateEdgeStyle = useTopologyStore((s) => s.updateEdgeStyle);
   const updateEdgeDirection = useTopologyStore((s) => s.updateEdgeDirection);
   const updateEdgeShare = useTopologyStore((s) => s.updateEdgeShare);
-  const updateEdgeRetry = useTopologyStore((s) => s.updateEdgeRetry);
-  const updateEdgeBreaker = useTopologyStore((s) => s.updateEdgeBreaker);
 
   if (!edge?.data) return null;
   const data = edge.data;
@@ -142,7 +126,6 @@ export function EdgeConfig({ id }: { id: string }) {
     totalWeight > 0 ? Math.round(((data.share ?? 1) / totalWeight) * 100) : 0;
 
   const retries = data.retries ?? 0;
-  const backoff = data.backoffMs ?? DEFAULT_BACKOFF_MS;
   const retrying = retries > 0 && !isAsync;
 
   const threshold = data.breakerThreshold ?? 0;
@@ -246,146 +229,23 @@ export function EdgeConfig({ id }: { id: string }) {
         </Section>
       )}
 
-      <Section title="Retry policy">
-        {isAsync ? (
-          <Callout>
-            Retries apply to synchronous edges only. An async caller never
-            observes the failure, so there is nothing to retry.
-          </Callout>
-        ) : (
-          <>
-            <Field
-              id="edge-retries"
-              label="Max retries"
-              hint={
-                retries === 0
-                  ? "Disabled: a failed call fails the request."
-                  : `Up to ${retries} additional ${retries === 1 ? "attempt" : "attempts"} per failed call.`
-              }
-              changed={data.retries !== undefined}
-              onReset={() => updateEdgeRetry(id, { retries: undefined })}>
-              <Stepper
-                id="edge-retries"
-                value={retries}
-                min={0}
-                max={5}
-                decrementLabel="Fewer retries"
-                incrementLabel="More retries"
-                onChange={(next) =>
-                  updateEdgeRetry(id, { retries: next ? next : undefined })
-                }
-              />
-            </Field>
-            {retries > 0 && (
-              <>
-                <Field
-                  id="edge-backoff"
-                  label="Initial backoff"
-                  hint={backoffText(backoff, retries)}
-                  changed={data.backoffMs !== undefined}
-                  onReset={() => updateEdgeRetry(id, { backoffMs: undefined })}>
-                  <UnitInput
-                    id="edge-backoff"
-                    value={data.backoffMs}
-                    base={DEFAULT_BACKOFF_MS}
-                    unit="ms"
-                    min={0}
-                    max={5000}
-                    onChange={(backoffMs) => updateEdgeRetry(id, { backoffMs })}
-                  />
-                </Field>
-                <Callout tone="warning">
-                  Retry amplification: every retry is extra load on{" "}
-                  {targetLabel}. Near saturation this can sustain an overload
-                  (retry storm).
-                </Callout>
-              </>
-            )}
-          </>
-        )}
-      </Section>
+      <EdgeRetrySection
+        id={id}
+        data={data}
+        retries={retries}
+        isAsync={isAsync}
+        targetLabel={targetLabel}
+      />
 
-      <Section title="Circuit breaker">
-        {isAsync ? (
-          <Callout>
-            Circuit breakers apply to synchronous edges only. An async caller
-            never observes failures, so there is nothing to trip on.
-          </Callout>
-        ) : (
-          <>
-            <Field
-              id="edge-breaker-threshold"
-              label="Failure threshold"
-              hint={
-                threshold === 0
-                  ? "Disabled. Set a failure share to enable the breaker; 0% turns it off."
-                  : `Opens when the smoothed failure share on this edge reaches ${toPercent(threshold)}%.`
-              }
-              changed={data.breakerThreshold !== undefined}
-              onReset={() =>
-                updateEdgeBreaker(id, { breakerThreshold: undefined })
-              }>
-              <UnitInput
-                id="edge-breaker-threshold"
-                value={
-                  data.breakerThreshold === undefined
-                    ? undefined
-                    : toPercent(data.breakerThreshold)
-                }
-                base={0}
-                unit="%"
-                min={0}
-                max={95}
-                step={1}
-                onChange={(percent) =>
-                  updateEdgeBreaker(id, {
-                    breakerThreshold:
-                      percent === undefined ? undefined : percent / 100,
-                  })
-                }
-              />
-            </Field>
-            {breaking && (
-              <>
-                <Field
-                  id="edge-breaker-cooldown"
-                  label="Cool-down"
-                  hint="Time the breaker stays open before probing the target."
-                  changed={data.breakerCooldownMs !== undefined}
-                  onReset={() =>
-                    updateEdgeBreaker(id, { breakerCooldownMs: undefined })
-                  }>
-                  <UnitInput
-                    id="edge-breaker-cooldown"
-                    value={data.breakerCooldownMs}
-                    base={DEFAULT_COOLDOWN_MS}
-                    unit="ms"
-                    min={100}
-                    max={60_000}
-                    onChange={(breakerCooldownMs) =>
-                      updateEdgeBreaker(id, { breakerCooldownMs })
-                    }
-                  />
-                </Field>
-                <Callout>
-                  Open: calls fail fast without loading {targetLabel}, but the
-                  caller&apos;s own work is still wasted. Half-open: after the
-                  cool-down, 10% of calls probe the target for 1 s. If the probe
-                  failure share stays under the threshold the breaker closes;
-                  otherwise it re-opens.
-                </Callout>
-                {retrying && (
-                  <Callout>
-                    Retry attempts also pass through the breaker, so they fail
-                    fast while it is open and cannot amplify load on{" "}
-                    {targetLabel}.
-                  </Callout>
-                )}
-              </>
-            )}
-          </>
-        )}
-      </Section>
+      <EdgeBreakerSection
+        id={id}
+        data={data}
+        threshold={threshold}
+        breaking={breaking}
+        retrying={retrying}
+        isAsync={isAsync}
+        targetLabel={targetLabel}
+      />
 
       <Section title="Appearance">
         <Field

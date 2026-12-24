@@ -4,7 +4,8 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 and 1 are done.** The research is in `docs/STATUS.md`.
+- **Stages 0 and 1 are done, Stage 2 is in progress.** The research is in
+  `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests (386) and build all pass.
@@ -20,13 +21,23 @@ Update this file with each commit.
 - [x] CI workflow (not run on GitHub until the branch is pushed)
 - [x] Move to `@xyflow/react` 13
 
+## Stage 2 progress
+
+The structure and its import rules are in `docs/adr/0001-feature-structure.md`.
+
+- [x] ADR for the feature structure
+- [x] Diagram types and helpers in `src/lib/topology`
+- [x] `diagram`, `run`, `canvas` and `workspace` features
+- [x] `share`, `projects` and `auth` features, with thin routes
+- [x] Split the run summary and the node and edge inspectors
+- [ ] Lint rules for import direction, `CLAUDE.md` and `docs/STATUS.md`
+
+The inspector, run summary and canvas were compared in a browser with commit
+761ba6a and behave the same. Nothing that needs a database was tested.
+
 ## Next
 
-Stage 2, architecture and file tree. It needs its own approved plan first.
-
-- `src/server`, `src/components`, `src/lib` and the share page import from
-  `src/app/projects/[id]`. Shared code has to move out of the route folder.
-- `src/server/db/schema.ts` depends on those types, so move the types first.
+Finish the last Stage 2 step.
 
 ## Decisions
 
