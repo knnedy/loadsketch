@@ -7,7 +7,7 @@ import { EDGE_DEFAULTS } from "@/lib/simulation/presets";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import type { AppEdge } from "@/lib/topology/types";
 import { useShare } from "../canvas/link";
-import { perSecond } from "../recording";
+import { perSecond } from "@/lib/simulation/recording";
 import { usePlayback, useWorkspace } from "../use-workspace";
 import { Choice, Disclosure, Field, Figures, Section } from "./controls";
 

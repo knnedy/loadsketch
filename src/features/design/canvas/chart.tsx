@@ -2,7 +2,7 @@
 
 import { memo, useId, useMemo } from "react";
 import type { Frame, SimNode } from "@/lib/simulation/types";
-import { limitOf } from "../recording";
+import { limitOf } from "@/lib/simulation/recording";
 
 const POINTS = 100;
 const HEADROOM = 1.12;

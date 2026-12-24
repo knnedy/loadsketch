@@ -10,7 +10,7 @@ import {
 } from "@xyflow/react";
 import { useEdgeRoute } from "@/features/canvas/edges/edge-routes";
 import type { TopologyEdgeData } from "@/lib/topology/types";
-import { perSecond } from "../recording";
+import { perSecond } from "@/lib/simulation/recording";
 import { usePlayback, useWorkspace } from "../use-workspace";
 
 type LinkEdge = Edge<TopologyEdgeData, "component">;

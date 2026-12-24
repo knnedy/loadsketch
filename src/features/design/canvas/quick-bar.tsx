@@ -5,7 +5,7 @@ import { NodeToolbar, Position } from "@xyflow/react";
 import { Copy, Group, Power, PowerOff, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { isArea, isNote, isPart, lookOf } from "../kinds";
+import { isArea, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { useWorkspace } from "../use-workspace";
 import { Colours } from "./colours";
 

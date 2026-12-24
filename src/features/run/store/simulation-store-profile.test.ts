@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { resolveGraph, type GraphInput } from "@/lib/simulation/presets";
+import { SECONDS } from "@/lib/simulation/run-settings";
 import { createSimulationStore, runSettingsOf } from "./simulation-store";
 
 const near = (actual: number, expected: number) =>
@@ -123,9 +124,10 @@ describe("run store load profile", () => {
 });
 
 describe("saved run settings", () => {
+  const whole = (id: string) => ({ id, from: 0, until: SECONDS });
   const settings = {
     profile: { kind: "step", startS: 5, factor: 3 } as const,
-    down: ["b", "gone"],
+    outages: [whole("b"), whole("gone")],
   };
   const graph = () =>
     resolveGraph({
@@ -145,7 +147,7 @@ describe("saved run settings", () => {
     store.getState().configure(graph());
     expect(runSettingsOf(store.getState())).toEqual({
       ...settings,
-      down: ["b"],
+      outages: [whole("b")],
     });
   });
 
@@ -153,10 +155,10 @@ describe("saved run settings", () => {
     const store = createSimulationStore();
     store.getState().configure(graph());
     store.getState().kill("a");
-    store.getState().loadSettings({ ...settings, down: ["b"] });
+    store.getState().loadSettings({ ...settings, outages: [whole("b")] });
     expect(runSettingsOf(store.getState())).toEqual({
       ...settings,
-      down: ["b"],
+      outages: [whole("b")],
     });
   });
 });

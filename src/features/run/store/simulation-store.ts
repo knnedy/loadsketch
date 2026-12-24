@@ -6,7 +6,7 @@ import {
   normalizeProfile,
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
-import type { RunSettings } from "@/lib/simulation/run-settings";
+import { SECONDS, type RunSettings } from "@/lib/simulation/run-settings";
 import { DT, createState, step } from "@/lib/simulation/step";
 import type { Frame, SimGraph, SimState } from "@/lib/simulation/types";
 
@@ -73,18 +73,23 @@ function signatureOf(graph: SimGraph): string {
 export function runSettingsOf(
   state: Pick<SimulationState, "profile" | "down">,
 ): RunSettings {
-  return { profile: state.profile, down: [...state.down].sort() };
+  return {
+    profile: state.profile,
+    outages: [...state.down]
+      .sort()
+      .map((id) => ({ id, from: 0, until: SECONDS })),
+  };
 }
 
 export function createSimulationStore(
-  settings: RunSettings = { profile: STEADY, down: [] },
+  settings: RunSettings = { profile: STEADY, outages: [] },
 ) {
   return createStore<SimulationState>()((set, get) => ({
     status: "idle",
     speed: 1,
     reachedSpeed: null,
     profile: settings.profile,
-    down: new Set(settings.down),
+    down: new Set(settings.outages.map(({ id }) => id)),
     graph: null,
     order: null,
     looped: false,
@@ -171,7 +176,8 @@ export function createSimulationStore(
     },
     // Faults on nodes that are missing are dropped when the diagram that comes
     // with these settings is configured.
-    loadSettings: ({ profile, down }) => set({ profile, down: new Set(down) }),
+    loadSettings: ({ profile, outages }) =>
+      set({ profile, down: new Set(outages.map(({ id }) => id)) }),
     advance: (ticks, budgetMs = Infinity) => {
       const { graph, order, status, profile, down } = get();
       if (!graph || !order || status === "finished") return 0;

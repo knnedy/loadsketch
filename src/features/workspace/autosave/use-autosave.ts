@@ -29,8 +29,9 @@ interface Controls {
 function fingerprint({ nodes, edges, run }: Omit<SavedTopology, "version">) {
   const prepared = prepareSave(nodes, edges);
   if (!prepared.ok) return null;
-  const { profile, down } = sanitizeRunSettings(run);
-  return JSON.stringify([prepared.topology, profile, [...down].sort()]);
+  const { profile, outages } = sanitizeRunSettings(run);
+  const sorted = [...outages].sort((a, b) => (a.id < b.id ? -1 : 1));
+  return JSON.stringify([prepared.topology, profile, sorted]);
 }
 
 export function useAutosave(projectId: string, initialVersion: number) {

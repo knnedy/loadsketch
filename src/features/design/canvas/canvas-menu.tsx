@@ -15,7 +15,7 @@ import {
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { Point } from "@/lib/topology/placement";
 import { Divider, Item, popup } from "../frame/menu";
-import { isArea, isPart, lookOf } from "../kinds";
+import { isArea, isPart, lookOf } from "@/lib/topology/kinds";
 import { useWorkspace } from "../use-workspace";
 
 export type MenuTarget =

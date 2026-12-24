@@ -81,7 +81,8 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
 - [x] Critique with the `impeccable` skill, `228c5d4`. The user found it worse, so the page
   went back to `45cb7cb`
 - [x] The page is reordered: left adds, right edits the selection, the bottom tells the run
-- [ ] Test it with hundreds of components before moving the app
+- [x] Recording a run, what it found and the card sizes moved to `src/lib`
+- [ ] Test it with hundreds of components
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
 ## Open issues by stage
@@ -95,8 +96,8 @@ Every issue found goes in the stage that will fix it. Details are in
   take 33 ms. Every card and link redraws each second, and `--now` restyles the page
 - [ ] New cards are 216 wide and old ones 160, so saved diagrams and templates will be
   cramped. The preview spreads templates by 1.4. Saved ones need Tidy up or a conversion
-- [ ] Outages have a start and end, but `RunSettings` only stores which are down. The
-  preview saves a file with them down for the whole run
+- [x] Outages are saved with their start and end. Older projects still open, with the
+  component down for the whole run
 - [ ] Version history, saving templates, share links and cloud saving need the server,
   so the preview doesn't have them
 - [ ] Dragging from the library doesn't work on touch screens. Tapping does

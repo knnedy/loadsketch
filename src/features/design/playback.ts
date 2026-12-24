@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import { SECONDS } from "./recording";
+import { SECONDS } from "@/lib/simulation/run-settings";
 
 export const SPEEDS = [1, 5, 20] as const;
 export type Speed = (typeof SPEEDS)[number];

@@ -55,7 +55,7 @@ it("keeps a diagram edited through the store", () => {
   const { nodes, edges } = state();
   const run: RunSettings = {
     profile: { kind: "step", startS: 5, factor: 3 },
-    down: ["b"],
+    outages: [{ id: "b", from: 30, until: 90 }],
   };
   expect(parseTopology(serializeTopology(nodes, edges, run))).toEqual({
     nodes,
@@ -65,6 +65,6 @@ it("keeps a diagram edited through the store", () => {
   // Files from before run settings were exported.
   expect(parseTopology(serializeTopology(nodes, edges)).run).toEqual({
     profile: { kind: "constant" },
-    down: [],
+    outages: [],
   });
 });

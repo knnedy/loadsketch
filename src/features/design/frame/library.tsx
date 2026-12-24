@@ -8,7 +8,7 @@ import { categories, componentCatalog } from "@/lib/catalog/components";
 import { templates, type Template } from "@/lib/catalog/templates";
 import { DRAG_TYPE } from "../canvas/canvas";
 import { Tile } from "../canvas/part-node";
-import { isPart, lookOf } from "../kinds";
+import { isPart, lookOf } from "@/lib/topology/kinds";
 import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
 

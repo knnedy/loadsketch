@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { MAX_LOAD_FACTOR, STEADY } from "./load-profile";
-import { sanitizeRunSettings } from "./run-settings";
+import { SECONDS, sanitizeRunSettings } from "./run-settings";
 
 const SPIKE = { kind: "spike", startS: 5, durationS: 10, factor: 4 };
-const DEFAULTS = { profile: STEADY, down: [] };
+const DEFAULTS = { profile: STEADY, outages: [] };
+const whole = (id: string) => ({ id, from: 0, until: SECONDS });
 
 describe("sanitizeRunSettings", () => {
   it("keeps valid settings", () => {
-    const settings = { profile: SPIKE, down: ["a", "b"] };
+    const settings = {
+      profile: SPIKE,
+      outages: [{ id: "a", from: 30, until: 90 }, whole("b")],
+    };
     expect(sanitizeRunSettings(settings)).toEqual(settings);
   });
 
@@ -20,6 +24,8 @@ describe("sanitizeRunSettings", () => {
     { profile: { kind: "evil" }, down: "a" },
     { profile: { kind: "toString" } },
     { profile: [], down: [1, null, {}] },
+    { outages: "a" },
+    { outages: [1, null, {}, { id: "" }, { id: 4, from: 1, until: 2 }] },
   ])("falls back to the defaults for %j", (raw) => {
     expect(sanitizeRunSettings(raw)).toEqual(DEFAULTS);
   });
@@ -36,9 +42,34 @@ describe("sanitizeRunSettings", () => {
     ).toEqual(STEADY);
   });
 
-  it("drops repeated faults and faults on missing nodes", () => {
-    expect(
-      sanitizeRunSettings({ down: ["a", "a", "gone"] }, new Set(["a"])).down,
-    ).toEqual(["a"]);
+  it("reads projects saved before outages had a start and end", () => {
+    expect(sanitizeRunSettings({ down: ["a", "b"] }).outages).toEqual([
+      whole("a"),
+      whole("b"),
+    ]);
+  });
+
+  it("keeps outages inside the run, and at least a second long", () => {
+    const times = (from: unknown, until: unknown) => {
+      const [outage] = sanitizeRunSettings({
+        outages: [{ id: "a", from, until, html: "<b>" }],
+      }).outages;
+      return outage;
+    };
+    expect(times(-5, 1e9)).toEqual(whole("a"));
+    expect(times("9", null)).toEqual(whole("a"));
+    expect(times(90, 20)).toEqual({ id: "a", from: 90, until: 91 });
+    expect(times(1e9, 1e9)).toEqual({
+      id: "a",
+      from: SECONDS - 1,
+      until: SECONDS,
+    });
+  });
+
+  it("drops repeated outages and those of missing nodes", () => {
+    const outages = [whole("a"), { id: "a", from: 5, until: 9 }, whole("gone")];
+    expect(sanitizeRunSettings({ outages }, new Set(["a"])).outages).toEqual([
+      whole("a"),
+    ]);
   });
 });

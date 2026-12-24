@@ -7,7 +7,7 @@ import {
 import type { EdgeFrame, Frame, SimGraph } from "./types";
 
 const FAILING_SHARE = 0.02;
-const REFUSAL_FLOOR = 0.5;
+export const REFUSAL_FLOOR = 0.5;
 const SATURATED = 0.95;
 const NEAR_LIMIT = 0.85;
 const MIN_REFUSED_VOLUME = 1;

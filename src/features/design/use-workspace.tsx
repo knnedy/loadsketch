@@ -30,11 +30,12 @@ import type { NodeFrame, SimNode } from "@/lib/simulation/types";
 import { boxOf, freeSpot, type Point } from "@/lib/topology/placement";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppEdge, AppNode, TopologyNodeData } from "@/lib/topology/types";
-import { findingsOf, type Target } from "./findings";
-import { cardOf, FIT, isPart, lookOf } from "./kinds";
+import { findingsOf, type Target } from "@/lib/simulation/findings";
+import { cardOf, FIT, isPart, lookOf } from "@/lib/topology/kinds";
 import { createPlayback, type Playback } from "./playback";
-import { findSize, recordRun, SECONDS, type Outage } from "./recording";
-import { SPIKE } from "./sample";
+import { findSize, recordRun } from "@/lib/simulation/recording";
+import { SECONDS, type Outage } from "@/lib/simulation/run-settings";
+import { SPIKE } from "@/lib/topology/sample";
 
 const SAME_EDIT_MS = 800;
 const OUTAGE_SECONDS = 60;

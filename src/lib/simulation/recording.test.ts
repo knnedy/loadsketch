@@ -5,9 +5,10 @@ import type { SimNode } from "@/lib/simulation/types";
 import { validateTopology } from "@/lib/topology/io";
 import { boxOf } from "@/lib/topology/placement";
 import { findingsOf } from "./findings";
-import { isArea, isPart } from "./kinds";
-import { findSize, readingOf, recordRun, type Outage } from "./recording";
-import { sample, SPIKE } from "./sample";
+import { isArea, isPart } from "@/lib/topology/kinds";
+import { findSize, readingOf, recordRun } from "./recording";
+import type { Outage } from "./run-settings";
+import { sample, SPIKE } from "@/lib/topology/sample";
 
 const DB = "postgresql-5";
 const API = "api-server-3";

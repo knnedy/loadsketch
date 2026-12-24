@@ -8,7 +8,7 @@ import {
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
 import { Choice, Field } from "../panel/controls";
-import { clock } from "../recording";
+import { clock } from "@/lib/simulation/recording";
 import { useWorkspace } from "../use-workspace";
 
 type Shape = LoadProfile["kind"];

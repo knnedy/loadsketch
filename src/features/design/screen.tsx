@@ -15,8 +15,8 @@ import { Rail } from "./frame/rail";
 import { TopBar } from "./frame/top-bar";
 import { Panel } from "./panel/panel";
 import { Run } from "./run/run";
-import { isNote } from "./kinds";
-import { sample } from "./sample";
+import { isNote } from "@/lib/topology/kinds";
+import { sample } from "@/lib/topology/sample";
 import { useWorkspace, WorkspaceProvider } from "./use-workspace";
 
 const isTyping = (target: EventTarget | null) =>

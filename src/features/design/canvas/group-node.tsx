@@ -9,7 +9,7 @@ import {
 } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { TopologyGroupData } from "@/lib/topology/types";
-import { healthOf, perSecond } from "../recording";
+import { healthOf, perSecond } from "@/lib/simulation/recording";
 import { usePlayback, useWorkspace } from "../use-workspace";
 import { EditableName } from "./editable-name";
 

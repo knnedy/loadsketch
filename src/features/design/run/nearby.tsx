@@ -3,9 +3,9 @@
 import { ArrowRight } from "lucide-react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { Tile } from "../canvas/part-node";
-import type { Note } from "../findings";
-import { isPart, lookOf } from "../kinds";
-import { clock } from "../recording";
+import type { Note } from "@/lib/simulation/findings";
+import { isPart, lookOf } from "@/lib/topology/kinds";
+import { clock } from "@/lib/simulation/recording";
 import { useWorkspace } from "../use-workspace";
 
 function Row({ note }: { note: Note }) {

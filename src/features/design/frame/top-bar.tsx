@@ -29,7 +29,6 @@ import { downloadText, downloadUrl } from "@/lib/download";
 import { renderCanvasToPng } from "@/lib/export-image";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
-import { SECONDS } from "../recording";
 import { useWorkspace } from "../use-workspace";
 import { CheckItem, Divider, Item, popup } from "./menu";
 
@@ -51,7 +50,7 @@ function useFiles(onError: (message: string) => void) {
     },
     saveFile: () => {
       const { nodes, edges } = store.getState();
-      const run = { profile: load, down: outages.map((outage) => outage.id) };
+      const run = { profile: load, outages };
       downloadText(serializeTopology(nodes, edges, run), "faultscape-diagram.json", "application/json");
     },
     openFile: () => {
@@ -65,7 +64,7 @@ function useFiles(onError: (message: string) => void) {
           const { nodes, edges, run } = parseTopology(await file.text());
           store.getState().replaceTopology(nodes, edges);
           setLoad(run.profile);
-          setOutages(run.down.map((id) => ({ id, from: 0, until: SECONDS })));
+          setOutages(run.outages);
           showAll();
         } catch (error) {
           onError(error instanceof Error ? error.message : "That file couldn't be opened.");

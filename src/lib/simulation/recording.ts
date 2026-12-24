@@ -1,8 +1,13 @@
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { orderGraph } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
+import { SECONDS, type Outage } from "@/lib/simulation/run-settings";
 import { DT, createState, step } from "@/lib/simulation/step";
-import { summarizeRun, type RunSummary } from "@/lib/simulation/summary";
+import {
+  REFUSAL_FLOOR,
+  summarizeRun,
+  type RunSummary,
+} from "@/lib/simulation/summary";
 import type {
   Frame,
   NodeFrame,
@@ -10,15 +15,7 @@ import type {
   SimNode,
 } from "@/lib/simulation/types";
 
-export const SECONDS = 300;
 const TICKS_PER_SECOND = Math.round(1 / DT);
-
-// A component that is taken down on purpose, in seconds of the run.
-export interface Outage {
-  id: string;
-  from: number;
-  until: number;
-}
 
 export interface Run {
   graph: SimGraph;
@@ -29,29 +26,61 @@ export interface Run {
   looped: boolean;
 }
 
-// Plays the whole run at once, so any moment of it can be shown.
-export function recordRun(
+// Work that hands over one simulated second at a time, so a long run can be
+// spread out or dropped halfway.
+export type Work<T> = Generator<Frame, T, void>;
+
+export function finish<T>(work: Work<T>): T {
+  let next = work.next();
+  while (!next.done) next = work.next();
+  return next.value;
+}
+
+function* framesOf(
+  graph: SimGraph,
+  order: string[],
+  profile: LoadProfile,
+  outages: Outage[],
+): Generator<Frame, void, void> {
+  let state = createState();
+  for (let second = 0; second < SECONDS; second++) {
+    let frame: Frame | null = null;
+    for (let i = 0; i < TICKS_PER_SECOND; i++) {
+      const at = state.tick / TICKS_PER_SECOND;
+      const down = new Set(
+        outages
+          .filter(({ from, until }) => at >= from && at < until)
+          .map(({ id }) => id),
+      );
+      const load = loadFactorAt(profile, state.tick);
+      const result = step(graph, order, state, load, down);
+      state = result.state;
+      frame = result.frame;
+    }
+    yield frame!;
+  }
+}
+
+export const emptyRun = (graph: SimGraph): Run => ({
+  graph,
+  frames: [],
+  summary: null,
+  looped: false,
+});
+
+export function* record(
   graph: SimGraph,
   profile: LoadProfile,
   outages: Outage[] = [],
-): Run {
+): Work<Run> {
   const ordered = orderGraph(graph);
   if (!ordered.ok || !graph.nodes.some((node) => node.role === "source")) {
-    return { graph, frames: [], summary: null, looped: false };
+    return emptyRun(graph);
   }
-  let state = createState();
   const frames: Frame[] = [];
-  while (frames.length < SECONDS) {
-    const second = state.tick / TICKS_PER_SECOND;
-    const down = new Set(
-      outages
-        .filter(({ from, until }) => second >= from && second < until)
-        .map(({ id }) => id),
-    );
-    const load = loadFactorAt(profile, state.tick);
-    const result = step(graph, ordered.order, state, load, down);
-    state = result.state;
-    if (state.tick % TICKS_PER_SECOND === 0) frames.push(result.frame);
+  for (const frame of framesOf(graph, ordered.order, profile, outages)) {
+    frames.push(frame);
+    yield frame;
   }
   return {
     graph,
@@ -60,6 +89,13 @@ export function recordRun(
     looped: ordered.looped.length > 0,
   };
 }
+
+// Plays the whole run at once, so any moment of it can be shown.
+export const recordRun = (
+  graph: SimGraph,
+  profile: LoadProfile,
+  outages: Outage[] = [],
+) => finish(record(graph, profile, outages));
 
 // Rounds up to a value people would type: 612 becomes 650.
 export function roundUp(value: number) {
@@ -72,39 +108,56 @@ export function roundUp(value: number) {
 const ROOM_TO_SPARE = 1.3;
 const LARGEST = 64;
 
+export type SizeKey = "capacity" | "instances";
+
 // The capacity or number of copies at which a component stops losing
 // requests, found by running the engine again. Null when no size does it.
-export function findSize(
-  key: "capacity" | "instances",
+export function* searchSize(
+  key: SizeKey,
   id: string,
   graph: SimGraph,
   profile: LoadProfile,
   outages: Outage[] = [],
-): number | null {
-  const works = (value: number) => {
+): Work<number | null> {
+  const ordered = orderGraph(graph);
+  if (!ordered.ok) return null;
+  const { order } = ordered;
+  const inbound = graph.edges.filter((edge) => edge.target === id);
+  function* works(value: number): Work<boolean> {
     const nodes = graph.nodes.map((node) =>
       node.id === id ? { ...node, [key]: value } : node,
     );
-    const { summary } = recordRun({ ...graph, nodes }, profile, outages);
-    return summary?.nodes.find((n) => n.id === id)?.firstRefusedAt === null;
-  };
+    // The first refusal settles it, so the rest of that run is skipped.
+    for (const frame of framesOf({ ...graph, nodes }, order, profile, outages)) {
+      yield frame;
+      if (inbound.some((edge) => frame.edges[edge.id].rejected >= REFUSAL_FLOOR)) {
+        return false;
+      }
+    }
+    return true;
+  }
   const start = graph.nodes.find((node) => node.id === id)![key];
   const smallest = key === "instances" ? 1 : start * 0.02;
   const middleOf = (low: number, high: number) =>
     key === "instances" ? Math.floor((low + high) / 2) : (low + high) / 2;
   let low = start;
-  let high = start;
-  do high *= 2;
-  while (!works(high) && high < start * LARGEST);
-  if (high >= start * LARGEST) return null;
+  let high = start * 2;
+  while (!(yield* works(high))) {
+    low = high;
+    high *= 2;
+    if (high >= start * LARGEST) return null;
+  }
   while (high - low > smallest) {
     const middle = middleOf(low, high);
-    if (works(middle)) high = middle;
+    if (yield* works(middle)) high = middle;
     else low = middle;
   }
   const roomy = high * ROOM_TO_SPARE;
   return key === "instances" ? Math.ceil(roomy) : roundUp(roomy);
 }
+
+export const findSize = (...args: Parameters<typeof searchSize>) =>
+  finish(searchSize(...args));
 
 export type Health = "idle" | "fine" | "warm" | "hot";
 

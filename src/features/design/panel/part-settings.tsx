@@ -12,8 +12,9 @@ import {
 import { PRESETS, type PresetKey } from "@/lib/simulation/presets";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { LoadChart } from "../canvas/chart";
-import { lookOf } from "../kinds";
-import { clock, limitOf, perSecond, readingOf, SECONDS } from "../recording";
+import { lookOf } from "@/lib/topology/kinds";
+import { clock, limitOf, perSecond, readingOf } from "@/lib/simulation/recording";
+import { SECONDS } from "@/lib/simulation/run-settings";
 import { useNow, useWorkspace } from "../use-workspace";
 import {
   Choice,

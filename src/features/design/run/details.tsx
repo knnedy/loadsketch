@@ -5,7 +5,7 @@ import { ChevronUp } from "lucide-react";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
 import { Section } from "../panel/controls";
-import { clock } from "../recording";
+import { clock } from "@/lib/simulation/recording";
 import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
 import { Nearby } from "./nearby";

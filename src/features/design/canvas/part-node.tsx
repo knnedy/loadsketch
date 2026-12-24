@@ -15,8 +15,8 @@ import {
   formatLatency,
 } from "@/lib/simulation/latency-display";
 import type { TopologyNodeData } from "@/lib/topology/types";
-import { cardOf, lookOf } from "../kinds";
-import { readingOf } from "../recording";
+import { cardOf, lookOf } from "@/lib/topology/kinds";
+import { readingOf } from "@/lib/simulation/recording";
 import { useNow, useWorkspace } from "../use-workspace";
 import { LoadChart } from "./chart";
 

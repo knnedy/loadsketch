@@ -5,7 +5,7 @@ import { Command } from "cmdk";
 import { Group, Search, StickyNote } from "lucide-react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { Tile } from "../canvas/part-node";
-import { isArea, isPart, lookOf, nameOf } from "../kinds";
+import { isArea, isPart, lookOf, nameOf } from "@/lib/topology/kinds";
 import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
 import { Keys } from "./menu";

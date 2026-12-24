@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { secondary } from "../panel/controls";
-import { clock } from "../recording";
+import { clock } from "@/lib/simulation/recording";
 import { Scroll } from "../scroll";
 import { usePlayback, useWorkspace } from "../use-workspace";
 import { Answer, Sign, useAnswer } from "./answer";

@@ -9,7 +9,7 @@ import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import type { AppNode } from "@/lib/topology/types";
 import { Colours } from "../canvas/colours";
 import { Tile } from "../canvas/part-node";
-import { isNote, isPart, lookOf, nameOf } from "../kinds";
+import { isNote, isPart, lookOf, nameOf } from "@/lib/topology/kinds";
 import { useWorkspace } from "../use-workspace";
 import { Scroll } from "../scroll";
 import { ClosePanel, Field, secondary, Section } from "./controls";
