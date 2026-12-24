@@ -1,28 +1,13 @@
-import type { Node, NodeChangeset } from "@xyflow/react";
+import type { Node } from "@xyflow/react";
 import type { StateCreator } from "zustand";
-import type { TopologyNodeData } from "@/lib/topology/types";
-import type { ComponentDef } from "@/lib/catalog/components";
+import type { TopologyNodeData, AppNode } from "@/lib/topology/types";
 import type { IdCounters } from "../id-counters";
-import type { TopologyTemporal } from "../temporal";
-import type { AppNode } from "@/lib/topology/types";
-import type { TopologyState } from "../topology-store";
-
-export type NodeConfigPatch = Partial<
-  Pick<
-    TopologyNodeData,
-    | "capacity"
-    | "instances"
-    | "buffer"
-    | "hitRatio"
-    | "fanout"
-    | "latencyMs"
-    | "failRate"
-    | "rps"
-    | "timeoutMs"
-    | "rateLimit"
-    | "rateBurst"
-  >
->;
+import type {
+  NodeConfigPatch,
+  NodesSlice,
+  TopologyState,
+  TopologyTemporal,
+} from "../types";
 
 // An undefined value removes the key, so stored data keeps only the values
 // a user changed and everything else comes from the component's preset.
@@ -36,25 +21,6 @@ function applyConfig(
     else next[key] = value;
   }
   return next as TopologyNodeData;
-}
-
-export interface NodesSlice {
-  nodes: AppNode[];
-  onNodesChange: (changes: NodeChangeset<AppNode>) => void;
-  addComponent: (component: ComponentDef) => void;
-  updateNodeConfig: (id: string, patch: NodeConfigPatch) => void;
-  updateSelectedConfig: (
-    patch: NodeConfigPatch,
-    appliesTo?: (data: TopologyNodeData) => boolean,
-  ) => void;
-  renameNode: (id: string, label: string) => void;
-  duplicateNode: (id: string) => void;
-  deleteNode: (id: string) => void;
-  reparentNode: (
-    nodeId: string,
-    targetGroupId: string | null,
-    positionAbsolute: { x: number; y: number },
-  ) => void;
 }
 
 export const createNodesSlice =

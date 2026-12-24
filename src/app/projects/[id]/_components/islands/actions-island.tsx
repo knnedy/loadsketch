@@ -2,7 +2,7 @@
 
 import { Share2 } from "lucide-react";
 import { UserMenu, type AppUser } from "../../../_components/user-menu";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { ReadinessIndicator } from "./readiness-indicator";
 import { RunButton } from "./run-button";
 

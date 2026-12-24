@@ -1,28 +1,14 @@
-import {
-  addEdge,
-  reconnectEdge,
-  type Connection,
-  type Edge,
-  type EdgeChangeset,
-} from "@xyflow/react";
+import { addEdge, reconnectEdge } from "@xyflow/react";
 import type { StateCreator } from "zustand";
 import { markersForDirection } from "@/lib/topology/markers";
+import type { TopologyEdgeData, AppEdge } from "@/lib/topology/types";
 import type {
-  EdgeDirection,
-  EdgeStyle,
-  TopologyEdgeData,
-} from "@/lib/topology/types";
-import type { TopologyTemporal } from "../temporal";
-import type { AppEdge } from "@/lib/topology/types";
-import type { TopologyState } from "../topology-store";
-
-export type EdgeRetryPatch = Partial<
-  Pick<TopologyEdgeData, "retries" | "backoffMs">
->;
-
-export type EdgeBreakerPatch = Partial<
-  Pick<TopologyEdgeData, "breakerThreshold" | "breakerCooldownMs">
->;
+  EdgeBreakerPatch,
+  EdgeRetryPatch,
+  EdgesSlice,
+  TopologyState,
+  TopologyTemporal,
+} from "../types";
 
 type EdgeConfigPatch = EdgeRetryPatch &
   EdgeBreakerPatch &
@@ -40,27 +26,6 @@ function withEdgeConfig(
     else next[key] = value;
   }
   return next as TopologyEdgeData;
-}
-
-export interface EdgesSlice {
-  edges: AppEdge[];
-  onEdgesChange: (changes: EdgeChangeset<AppEdge>) => void;
-  onConnect: (connection: Connection) => void;
-  reconnectEdge: (
-    oldEdge: Edge<TopologyEdgeData>,
-    newConnection: Connection,
-  ) => void;
-  deleteEdge: (id: string) => void;
-  updateEdgeLabel: (id: string, label: string) => void;
-  updateEdgeStyle: (id: string, style: EdgeStyle) => void;
-  updateEdgeDirection: (id: string, direction: EdgeDirection) => void;
-  updateEdgeShare: (id: string, share: number | undefined) => void;
-  updateEdgeRetry: (id: string, patch: EdgeRetryPatch) => void;
-  updateEdgeBreaker: (id: string, patch: EdgeBreakerPatch) => void;
-  updateSelectedEdges: (patch: {
-    style?: EdgeStyle;
-    direction?: EdgeDirection;
-  }) => void;
 }
 
 export const createEdgesSlice =

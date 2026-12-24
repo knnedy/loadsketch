@@ -2,37 +2,18 @@ import { createStore } from "zustand/vanilla";
 import { temporal } from "zundo";
 import type { InitialTopology } from "@/lib/topology/types";
 import { createIdCounters } from "./id-counters";
-import {
-  createAnnotationsSlice,
-  type AnnotationsSlice,
-} from "./slices/annotations-slice";
-import { createDiagramSlice, type DiagramSlice } from "./slices/diagram-slice";
-import { createEdgesSlice, type EdgesSlice } from "./slices/edges-slice";
-import { createNodesSlice, type NodesSlice } from "./slices/nodes-slice";
-import {
-  createSelectionSlice,
-  type SelectionSlice,
-} from "./slices/selection-slice";
-import { createUiSlice, type UiSlice } from "./slices/ui-slice";
-import { createViewSlice, type ViewSlice } from "./slices/view-slice";
+import type { TopologyState } from "./types";
+import { createAnnotationsSlice } from "./slices/annotations-slice";
+import { createDiagramSlice } from "./slices/diagram-slice";
+import { createEdgesSlice } from "./slices/edges-slice";
+import { createNodesSlice } from "./slices/nodes-slice";
+import { createSelectionSlice } from "./slices/selection-slice";
+import { createUiSlice } from "./slices/ui-slice";
+import { createViewSlice } from "./slices/view-slice";
 
 // Shared with the canvas's drag-checkpoint logic, so both sides agree on
 // how many history entries to retain.
 export const HISTORY_LIMIT = 50;
-
-export type InspectedTarget = { kind: "node" | "edge"; id: string };
-
-export type TopologyState = NodesSlice &
-  EdgesSlice &
-  SelectionSlice &
-  AnnotationsSlice &
-  DiagramSlice &
-  ViewSlice &
-  UiSlice & {
-    // Set once at creation for the shared viewer. The UI hides or disables
-    // every editing control; writes are refused server-side regardless.
-    readOnly: boolean;
-  };
 
 export type TopologyStore = ReturnType<typeof createTopologyStore>;
 

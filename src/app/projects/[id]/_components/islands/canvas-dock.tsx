@@ -15,7 +15,7 @@ import type { TemplateSummary } from "../../_actions/template-actions";
 import {
   useTopologyStore,
   useTopologyTemporalStore,
-} from "../../_store/topology-provider";
+} from "@/features/diagram/store/topology-provider";
 import { ComponentPalette } from "../panels/component-palette";
 import { TemplatesMenu } from "../panels/templates-menu";
 

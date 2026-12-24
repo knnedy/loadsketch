@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import {
   useTopologyStore,
   useTopologyTemporalStore,
-} from "../_store/topology-provider";
+} from "@/features/diagram/store/topology-provider";
 
 export function useGlobalShortcuts() {
   const togglePanel = useTopologyStore((s) => s.togglePanel);

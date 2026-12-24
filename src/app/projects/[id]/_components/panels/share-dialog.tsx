@@ -18,7 +18,7 @@ import {
   regenerateShareLink,
   type ShareActionError,
 } from "../../_actions/share-actions";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const COPIED_RESET_MS = 2000;
 

@@ -7,7 +7,7 @@ import { downloadText, downloadUrl } from "@/lib/download";
 import {
   useTopologyStore,
   useTopologyStoreApi,
-} from "../_store/topology-provider";
+} from "../store/topology-provider";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
 
 export function useDiagramFiles() {

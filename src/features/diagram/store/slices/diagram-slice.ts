@@ -1,18 +1,10 @@
 import type { StateCreator } from "zustand";
-import type { TopologyNodeData } from "@/lib/topology/types";
-import { buildTemplate, type Template } from "@/lib/catalog/templates";
+import type { TopologyNodeData, AppEdge, AppNode } from "@/lib/topology/types";
+import { buildTemplate } from "@/lib/catalog/templates";
 import { tidyLayout } from "@/lib/topology/layout";
 import type { IdCounters } from "../id-counters";
-import type { AppEdge, AppNode } from "@/lib/topology/types";
-import type { TopologyState } from "../topology-store";
 import { markersForDirection } from "@/lib/topology/markers";
-
-export interface DiagramSlice {
-  insertTemplate: (template: Template) => void;
-  insertTopology: (nodes: AppNode[], edges: AppEdge[]) => void;
-  tidyLayout: () => Promise<void>;
-  replaceTopology: (nodes: AppNode[], edges: AppEdge[]) => void;
-}
+import type { DiagramSlice, TopologyState } from "../types";
 
 export const createDiagramSlice =
   (

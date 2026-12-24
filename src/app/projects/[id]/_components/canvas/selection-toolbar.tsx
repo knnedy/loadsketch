@@ -19,7 +19,7 @@ import {
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useNodeFault } from "../../_hooks/use-node-fault";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const buttonClass =
   "flex h-7 min-w-7 items-center justify-center rounded-lg px-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground";

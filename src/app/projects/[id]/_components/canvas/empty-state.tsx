@@ -3,7 +3,7 @@
 import { useReactFlow } from "@xyflow/react";
 import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { templates } from "@/lib/catalog/templates";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 export function EmptyState() {
   const isEmpty = useTopologyStore((s) => s.nodes.length === 0);

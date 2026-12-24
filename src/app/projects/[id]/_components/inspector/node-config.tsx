@@ -11,8 +11,8 @@ import { presetFor } from "@/lib/simulation/catalog-presets";
 import { PRESETS, type PresetKey } from "@/lib/simulation/presets";
 import type { Fanout } from "@/lib/simulation/types";
 import type { NodeCategory, TopologyNodeData } from "@/lib/topology/types";
-import type { NodeConfigPatch } from "../../_store/slices/nodes-slice";
-import { useTopologyStore } from "../../_store/topology-provider";
+import type { NodeConfigPatch } from "@/features/diagram/store/types";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { CapacityField } from "./capacity-field";
 import {
   Callout,

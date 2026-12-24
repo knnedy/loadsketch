@@ -2,16 +2,7 @@ import type { StateCreator } from "zustand";
 import type { TopologyGroupData, TopologyNoteData } from "@/lib/topology/types";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
 import type { IdCounters } from "../id-counters";
-import type { TopologyState } from "../topology-store";
-
-export interface AnnotationsSlice {
-  addGroup: () => void;
-  renameGroup: (id: string, label: string) => void;
-  updateGroupColor: (id: string, color: string) => void;
-  addNote: () => void;
-  updateNoteText: (id: string, text: string) => void;
-  updateNoteColor: (id: string, color: string) => void;
-}
+import type { AnnotationsSlice, TopologyState } from "../types";
 
 export const createAnnotationsSlice =
   (

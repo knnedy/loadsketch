@@ -13,7 +13,7 @@ import type {
   NodeCategory,
   TopologyNodeData,
 } from "@/lib/topology/types";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import {
   Callout,
   Field,

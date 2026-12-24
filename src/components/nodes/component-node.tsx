@@ -26,7 +26,7 @@ import { PRESETS } from "@/lib/simulation/presets";
 import type { NodeFrame } from "@/lib/simulation/types";
 import { useNodeDown } from "@/app/projects/[id]/_hooks/use-node-fault";
 import { useThrottledSimulation } from "@/app/projects/[id]/_hooks/use-throttled-simulation";
-import { useTopologyStore } from "@/app/projects/[id]/_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { Icon as IconifyIcon } from "@iconify/react";
 
 type ComponentNodeType = Node<TopologyNodeData, "component">;

@@ -3,11 +3,8 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { InitialTopology } from "@/lib/topology/types";
-import {
-  createTopologyStore,
-  type TopologyState,
-  type TopologyStore,
-} from "./topology-store";
+import type { TopologyState } from "./types";
+import { createTopologyStore, type TopologyStore } from "./topology-store";
 
 const TopologyStoreContext = createContext<TopologyStore | null>(null);
 

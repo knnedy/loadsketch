@@ -19,7 +19,7 @@ import {
 } from "@/lib/simulation/flow-visuals";
 import { cn } from "@/lib/utils";
 import { useThrottledSimulation } from "@/app/projects/[id]/_hooks/use-throttled-simulation";
-import { useTopologyStore } from "@/app/projects/[id]/_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRegisterEdgeGeometry } from "./edge-geometry";
 import { useEdgeRoute } from "./edge-routes";
 

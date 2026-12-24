@@ -12,7 +12,7 @@ import {
 import { categories } from "@/lib/catalog/components";
 import type { NodeCategory, TopologyNodeData } from "@/lib/topology/types";
 import { computeTopologyStats } from "@/lib/topology/stats";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 
 const rowClass =

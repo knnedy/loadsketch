@@ -1,21 +1,5 @@
 import type { StateCreator } from "zustand";
-import type { TopologyState } from "../topology-store";
-
-export type ActivePanel =
-  | "palette"
-  | "templates"
-  | "search"
-  | "shortcuts"
-  | "history"
-  | "save-template"
-  | "share";
-
-export interface UiSlice {
-  activePanel: ActivePanel | null;
-  openPanel: (panel: ActivePanel) => void;
-  closePanel: () => void;
-  togglePanel: (panel: ActivePanel) => void;
-}
+import type { TopologyState, UiSlice } from "../types";
 
 export const createUiSlice: StateCreator<
   TopologyState & UiSlice,

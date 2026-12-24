@@ -23,12 +23,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useDiagramFiles } from "../../_hooks/use-diagram-files";
+import { useDiagramFiles } from "@/features/diagram/hooks/use-diagram-files";
 import { formatKey } from "../../_lib/shortcuts";
 import {
   useTopologyStore,
   useTopologyTemporalStore,
-} from "../../_store/topology-provider";
+} from "@/features/diagram/store/topology-provider";
 
 function Keys({ keys }: { keys: string[] }) {
   const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);

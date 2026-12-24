@@ -25,7 +25,7 @@ import type {
 import { cn } from "@/lib/utils";
 import { useNodeFault } from "../../_hooks/use-node-fault";
 import { formatKey } from "../../_lib/shortcuts";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 export interface ContextMenuTarget {
   kind: "node" | "edge";

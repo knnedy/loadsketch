@@ -7,7 +7,7 @@ import type {
   EdgeStyle,
   TopologyNodeData,
 } from "@/lib/topology/types";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { CapacityField } from "./capacity-field";
 import { Callout, Section, Segmented, type SegmentOption } from "./field-parts";
 

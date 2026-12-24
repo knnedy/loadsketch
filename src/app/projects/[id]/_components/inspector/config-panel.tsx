@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { BulkEditPanel } from "./bulk-edit-panel";
 import { EdgeConfig } from "./edge-config";
 import { NodeConfig } from "./node-config";

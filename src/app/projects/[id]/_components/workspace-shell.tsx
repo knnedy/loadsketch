@@ -15,7 +15,7 @@ import { ConfigPanel } from "./inspector/config-panel";
 import { EmptyState } from "./canvas/empty-state";
 import { StatsChip } from "./islands/stats-chip";
 import { SimulationProvider } from "../_store/simulation-provider";
-import { TopologyProvider } from "../_store/topology-provider";
+import { TopologyProvider } from "@/features/diagram/store/topology-provider";
 import { useGlobalShortcuts } from "../_hooks/use-global-shortcuts";
 import { useSimulationLoop } from "../_hooks/use-simulation-loop";
 import { useSimulationSync } from "../_hooks/use-simulation-sync";

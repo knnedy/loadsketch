@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { Position } from "@xyflow/react";
-import { useTopologyStore } from "@/app/projects/[id]/_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { AppNode } from "@/lib/topology/types";
 import { routeEdge, type Rect, type Side } from "@/lib/edge-routing/route-edge";
 import {

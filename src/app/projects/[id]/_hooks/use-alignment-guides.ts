@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { NodeChangeset, useReactFlow, type NodeChange } from "@xyflow/react";
-import { useTopologyStore } from "../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { AppNode } from "@/lib/topology/types";
 import { computeAlignment, type Box, type Guides } from "@/lib/topology/alignment";
 

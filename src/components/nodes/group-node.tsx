@@ -16,7 +16,7 @@ import {
 import { groupColorPalette } from "@/lib/catalog/group-colors";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { useThrottledSimulation } from "@/app/projects/[id]/_hooks/use-throttled-simulation";
-import { useTopologyStore } from "@/app/projects/[id]/_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { TopologyGroupData } from "@/lib/topology/types";
 
 type GroupNodeType = Node<TopologyGroupData, "group-container">;

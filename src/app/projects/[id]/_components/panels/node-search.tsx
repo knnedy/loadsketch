@@ -11,10 +11,9 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { getCategoryDef } from "@/lib/catalog/components";
-import type { TopologyNodeData } from "@/lib/topology/types";
-import { useFocusNode } from "../../_hooks/use-focus-node";
-import { useTopologyStore } from "../../_store/topology-provider";
-import type { AppNode } from "@/lib/topology/types";
+import type { TopologyNodeData, AppNode } from "@/lib/topology/types";
+import { useFocusNode } from "@/features/diagram/hooks/use-focus-node";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const MAX_NOTE_LABEL = 48;
 

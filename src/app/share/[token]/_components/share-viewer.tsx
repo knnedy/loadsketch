@@ -12,7 +12,7 @@ import { ZoomControls } from "@/app/projects/[id]/_components/islands/zoom-contr
 import { useSimulationLoop } from "@/app/projects/[id]/_hooks/use-simulation-loop";
 import { useSimulationSync } from "@/app/projects/[id]/_hooks/use-simulation-sync";
 import { SimulationProvider } from "@/app/projects/[id]/_store/simulation-provider";
-import { TopologyProvider } from "@/app/projects/[id]/_store/topology-provider";
+import { TopologyProvider } from "@/features/diagram/store/topology-provider";
 import type { InitialTopology } from "@/lib/topology/types";
 
 function ViewerLayout({

@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { formatKey, shortcutGroups } from "../../_lib/shortcuts";
 
 function Keys({ keys, isMac }: { keys: string[]; isMac: boolean }) {

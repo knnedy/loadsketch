@@ -9,8 +9,8 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { analyzeReadiness } from "@/lib/topology/readiness";
-import { useFocusNode } from "../../_hooks/use-focus-node";
-import { useTopologyStore } from "../../_store/topology-provider";
+import { useFocusNode } from "@/features/diagram/hooks/use-focus-node";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const base =
   "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium transition-colors";

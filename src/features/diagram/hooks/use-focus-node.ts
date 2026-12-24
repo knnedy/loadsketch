@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useReactFlow } from "@xyflow/react";
-import { useTopologyStore } from "../_store/topology-provider";
+import { useTopologyStore } from "../store/topology-provider";
 
 // Selects a node, opening its drawer, and pans the camera to it.
 export function useFocusNode() {

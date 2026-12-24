@@ -18,7 +18,7 @@ import { RelativeTime } from "../../../_components/relative-time";
 import {
   useTopologyStore,
   useTopologyStoreApi,
-} from "../../_store/topology-provider";
+} from "@/features/diagram/store/topology-provider";
 import {
   createSnapshot,
   deleteSnapshot,

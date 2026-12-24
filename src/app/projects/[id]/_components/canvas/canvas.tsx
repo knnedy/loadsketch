@@ -31,9 +31,9 @@ import { isConnectionValid } from "@/lib/topology/connection";
 import {
   useTopologyStore,
   useTopologyStoreApi,
-} from "../../_store/topology-provider";
+} from "@/features/diagram/store/topology-provider";
 import type { AppNode, AppEdge } from "@/lib/topology/types";
-import { HISTORY_LIMIT } from "../../_store/topology-store";
+import { HISTORY_LIMIT } from "@/features/diagram/store/topology-store";
 import { useAlignmentGuides } from "../../_hooks/use-alignment-guides";
 import { AlignmentGuides } from "./alignment-guides";
 import {
