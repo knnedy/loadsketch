@@ -40,7 +40,8 @@ The inspector, run summary and canvas were compared in a browser with commit
 - [x] Strict input checks: only known fields are stored, text is limited (finding 9)
 - [x] Saves that can't succeed stop and say why
 - [x] Diagrams with loops can run (finding 6)
-- [x] Migration `0001` adds `version` and `run_settings` to `topologies`.
+- [x] `version` and `run_settings` on `topologies`. All migrations are now one file,
+  `0000_init`, which needs an empty database.
   **The user runs it themselves: `pnpm exec drizzle-kit migrate`.** Not confirmed yet.
 - [ ] Two tabs no longer overwrite each other (finding 8)
 - [ ] Run settings are saved and shared (finding 7)

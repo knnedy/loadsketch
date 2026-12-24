@@ -64,6 +64,8 @@ CREATE TABLE "topologies" (
 	"project_id" uuid PRIMARY KEY NOT NULL,
 	"nodes" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"edges" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"run_settings" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"version" integer DEFAULT 1 NOT NULL,
 	"updated_at" timestamp (6) with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
