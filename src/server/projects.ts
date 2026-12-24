@@ -39,6 +39,7 @@ export async function getProjectWithTopology(
       nodes: topologies.nodes,
       edges: topologies.edges,
       savedAt: topologies.updatedAt,
+      version: topologies.version,
     })
     .from(projects)
     .innerJoin(topologies, eq(topologies.projectId, projects.id))
@@ -46,4 +47,17 @@ export async function getProjectWithTopology(
     .limit(1);
 
   return row ?? null;
+}
+
+export async function getTopologyVersion(userId: string, projectId: string) {
+  if (!isUuid(projectId)) return null;
+
+  const [row] = await db
+    .select({ version: topologies.version })
+    .from(topologies)
+    .innerJoin(projects, eq(projects.id, topologies.projectId))
+    .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
+    .limit(1);
+
+  return row?.version ?? null;
 }

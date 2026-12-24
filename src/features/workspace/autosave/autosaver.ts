@@ -4,13 +4,15 @@ export type SaveStatus =
   | "saving"
   | "error"
   | "signed-out"
-  | "blocked";
+  | "blocked"
+  | "conflict";
 
 export type SaveOutcome =
   | { kind: "ok" }
   | { kind: "unauthorized" }
   | { kind: "rejected" }
   | { kind: "network" }
+  | { kind: "conflict" }
   | { kind: "blocked"; message: string };
 
 const DEBOUNCE_MS = 1000;
@@ -21,6 +23,7 @@ const STATUS_AFTER = {
   rejected: "error",
   network: "error",
   blocked: "blocked",
+  conflict: "conflict",
 } as const;
 
 // Saves one at a time, a moment after the last edit. Only a network failure
@@ -58,7 +61,7 @@ export function createAutosaver({
   // Edits that land mid-save set `dirty` again, and the loop saves once more
   // with the latest state.
   async function flush() {
-    if (inFlight || !dirty) return;
+    if (inFlight || !dirty || status === "conflict") return;
     inFlight = true;
     clearTimer();
     try {
@@ -86,6 +89,8 @@ export function createAutosaver({
   return {
     edited() {
       dirty = true;
+      // A conflict waits for the user, so saving again would only repeat it.
+      if (status === "conflict") return;
       if (status !== "saving") update("dirty");
       saveIn(DEBOUNCE_MS);
     },
@@ -93,6 +98,18 @@ export function createAutosaver({
     // Coming back to the tab may mean the user signed in again.
     focused() {
       if (status === "error" || status === "signed-out") void flush();
+    },
+    // The user chose to keep this copy after a conflict.
+    resume() {
+      if (status !== "conflict") return;
+      update("dirty");
+      void flush();
+    },
+    // The store now holds exactly what the server has.
+    markSaved() {
+      dirty = false;
+      clearTimer();
+      update("saved");
     },
     hasUnsavedWork: () => dirty || inFlight,
     // Leaving the page: whatever is pending is saved once, with no retry.

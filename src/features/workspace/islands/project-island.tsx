@@ -9,9 +9,11 @@ import { SaveStatus } from "./save-status";
 export function ProjectIsland({
   projectId,
   projectName,
+  initialVersion,
 }: {
   projectId: string;
   projectName: string;
+  initialVersion: number;
 }) {
   const { visible, dismiss } = useMenuTip();
 
@@ -35,7 +37,7 @@ export function ProjectIsland({
         /
       </span>
       <ProjectName projectId={projectId} initialName={projectName} />
-      <SaveStatus projectId={projectId} />
+      <SaveStatus projectId={projectId} initialVersion={initialVersion} />
       <FileMenu />
     </div>
   );

@@ -96,6 +96,40 @@ describe("autosaver", () => {
     expect(save).toHaveBeenCalledTimes(2);
   });
 
+  it("waits for the user after a conflict, even through edits and focus", async () => {
+    const { autosaver, save, statuses } = setup({ kind: "conflict" });
+    autosaver.edited();
+    await vi.advanceTimersByTimeAsync(1000);
+    autosaver.edited();
+    autosaver.focused();
+    void autosaver.flush();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(statuses.at(-1)).toBe("conflict");
+    expect(autosaver.hasUnsavedWork()).toBe(true);
+  });
+
+  it("saves this copy when the user keeps it after a conflict", async () => {
+    const { autosaver, save, statuses } = setup({ kind: "conflict" });
+    autosaver.edited();
+    await vi.advanceTimersByTimeAsync(1000);
+    autosaver.resume();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(statuses.at(-1)).toBe("saved");
+  });
+
+  it("saves nothing after the newer copy was loaded", async () => {
+    const { autosaver, save } = setup({ kind: "conflict" });
+    autosaver.edited();
+    await vi.advanceTimersByTimeAsync(1000);
+    autosaver.edited();
+    autosaver.markSaved();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(autosaver.hasUnsavedWork()).toBe(false);
+  });
+
   it("saves pending work once when disposed, without retrying", async () => {
     const { autosaver, save } = setup(new Error("offline"));
     autosaver.edited();

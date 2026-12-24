@@ -31,6 +31,7 @@ interface WorkspaceShellProps {
   projectName: string;
   user: AppUser;
   initialTopology: InitialTopology;
+  initialVersion: number;
   userTemplates: TemplateSummary[];
   snapshots: SnapshotSummary[];
   shareToken?: string | null;
@@ -43,6 +44,7 @@ function WorkspaceLayout({
   userTemplates,
   snapshots,
   shareToken = null,
+  initialVersion,
 }: Omit<WorkspaceShellProps, "initialTopology">) {
   useGlobalShortcuts();
   useSimulationSync();
@@ -53,7 +55,11 @@ function WorkspaceLayout({
       <div className="relative flex-1 overflow-hidden">
         <Canvas />
         <EmptyState />
-        <ProjectIsland projectId={projectId} projectName={projectName} />
+        <ProjectIsland
+          projectId={projectId}
+          projectName={projectName}
+          initialVersion={initialVersion}
+        />
         <ActionsIsland user={user} />
         <RunControls />
         <RunSummary />

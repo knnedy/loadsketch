@@ -1,6 +1,8 @@
 "use client";
 
+import { useState, useTransition, type ReactNode } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAutosave } from "../autosave/use-autosave";
 
@@ -10,8 +12,88 @@ const problem = cn(
   "rounded-md px-1.5 py-1 text-destructive transition-colors hover:bg-destructive/10",
 );
 
-export function SaveStatus({ projectId }: { projectId: string }) {
-  const { status, message, retry } = useAutosave(projectId);
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative">
+      <span className={cn(base, "text-destructive")}>
+        <AlertCircle size={12} />
+        Not saved
+      </span>
+      <div
+        role="alert"
+        className="absolute top-full left-0 mt-4 w-72 rounded-xl border border-border bg-card p-3 text-xs text-foreground shadow-lg">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ConflictNotice({
+  loadNewer,
+  keepMine,
+}: {
+  loadNewer: () => Promise<void>;
+  keepMine: () => Promise<void>;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
+
+  function choose(action: () => Promise<void>) {
+    setFailed(false);
+    startTransition(async () => {
+      try {
+        await action();
+      } catch {
+        setFailed(true);
+      }
+    });
+  }
+
+  return (
+    <Notice>
+      <p>
+        This project was saved in another tab or window. Keeping yours replaces
+        that version.
+      </p>
+      <div className="mt-2.5 flex gap-2">
+        <Button
+          size="sm"
+          disabled={pending}
+          onClick={() => choose(loadNewer)}>
+          Load the newer version
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() => choose(keepMine)}>
+          Keep mine
+        </Button>
+      </div>
+      {failed && (
+        <p className="mt-2 text-destructive">
+          Couldn&apos;t reach the server. Try again.
+        </p>
+      )}
+    </Notice>
+  );
+}
+
+export function SaveStatus({
+  projectId,
+  initialVersion,
+}: {
+  projectId: string;
+  initialVersion: number;
+}) {
+  const { status, message, retry, loadNewer, keepMine } = useAutosave(
+    projectId,
+    initialVersion,
+  );
+
+  if (status === "conflict") {
+    return <ConflictNotice loadNewer={loadNewer} keepMine={keepMine} />;
+  }
 
   if (status === "error") {
     return (
@@ -23,21 +105,7 @@ export function SaveStatus({ projectId }: { projectId: string }) {
     );
   }
 
-  if (status === "blocked") {
-    return (
-      <div className="relative">
-        <span className={cn(base, "text-destructive")}>
-          <AlertCircle size={12} />
-          Not saved
-        </span>
-        <p
-          role="alert"
-          className="absolute top-full left-0 mt-4 w-64 rounded-xl border border-border bg-card p-3 text-xs text-foreground shadow-lg">
-          {message}
-        </p>
-      </div>
-    );
-  }
+  if (status === "blocked") return <Notice>{message}</Notice>;
 
   if (status === "signed-out") {
     // Opens in a new tab so the unsaved edits stay on screen. Returning to

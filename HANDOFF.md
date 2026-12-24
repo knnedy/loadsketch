@@ -42,8 +42,8 @@ The inspector, run summary and canvas were compared in a browser with commit
 - [x] Diagrams with loops can run (finding 6)
 - [x] `version` and `run_settings` on `topologies`. All migrations are now one file,
   `0000_init`, which needs an empty database.
-  **The user runs it themselves: `pnpm exec drizzle-kit migrate`.** Not confirmed yet.
-- [ ] Two tabs no longer overwrite each other (finding 8)
+  **The user is recreating their database and runs `pnpm exec drizzle-kit migrate`.**
+- [x] Two tabs no longer overwrite each other (finding 8)
 - [ ] Run settings are saved and shared (finding 7)
 - [ ] Runs stay responsive on large diagrams (finding 11)
 - [ ] Repeated templates land in free space

@@ -55,8 +55,9 @@ stage comes up.
    arrives one tick later. Fully synchronous loops are refused by name.
 7. **Open:** load profile and killed nodes are not saved or shared
    (`src/features/run/store/simulation-store.ts`).
-8. **Open:** two tabs overwrite each other; saves have no version check
-   (`src/features/workspace/actions/save-actions.ts`).
+8. **Fixed:** each save names the version it started from. A stale tab stops and
+   asks whether to load the newer copy or keep its own
+   (`src/features/workspace/autosave`).
 9. **Fixed:** `validateTopology` builds nodes and edges from known fields only and
    limits text (`src/lib/topology/io.ts`, `limits.ts`).
 10. **Fixed:** Better Auth is past the 1.7.16 security release, `shadcn` is a dev
