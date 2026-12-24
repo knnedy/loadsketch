@@ -1,0 +1,121 @@
+# Project status
+
+Stage 0 research, 2026-12-24. Faultscape is a working product with a well-tested
+engine. It is not ready to launch.
+
+Paths starting with `_` are under `src/app/projects/[id]/`.
+
+## Where the project is
+
+- **Finished:** canvas editing, undo, notes, groups, edge routing, JSON and PNG
+  export, projects page, sign-in, sharing, snapshots, templates, and the engine
+  with its run summary.
+- **Half-done:** component realism, sharing (run settings are left out), mobile
+  layout.
+- **Missing:** landing page, CI, `.env.example`, LICENSE, loading and error
+  pages, autoscaling, cost, replicas, run comparison, guest mode.
+
+Finished features are not frozen. Each one is reviewed and improved when its
+stage comes up.
+
+## How it works
+
+- **Engine** (`src/lib/simulation`): a pure function moves average flow through
+  the diagram in 0.1 s ticks. It covers queues, retries, breakers, rate limits,
+  timeouts and killed nodes. Latency percentiles are estimates, not measurements.
+- **Stores:** the topology store holds the diagram with 50 undo steps. The
+  simulation store holds the run and is never saved.
+- **Autosave:** waits 1 s after an edit, sends the whole diagram, and retries
+  network failures every 5 s.
+- **Sharing:** a random 43-character token shows the live diagram read-only.
+  Viewers can run it in their own tab.
+- **Snapshots and templates:** full copies, limited to 30 per project and 50 per
+  user. Three templates are built in.
+
+## Keep
+
+- The pure engine and its invariant tests
+- Ownership checks on every query
+- The autosave loop (one save at a time, with a flush on leave)
+- The read-only share design
+- The canvas particle layer, which bypasses React rendering
+
+## Findings
+
+1. **Rejected:** the lockfile is in sync.
+2. **Open:** the homepage and README are create-next-app boilerplate.
+3. **Fixed:** lint crashed because `eslint-plugin-react` 7 calls an API that
+   ESLint 10 removed. Setting the React version avoids that call.
+4. **Deferred to the very end:** password reset and email verification need an
+   email provider.
+5. **Open:** 75 components share 8 presets (`src/lib/simulation/presets.ts`), so
+   PostgreSQL, DynamoDB and Cassandra simulate identically.
+6. **Open:** any cycle stops a run (`src/lib/simulation/graph.ts`).
+7. **Open:** load profile and killed nodes are not saved or shared
+   (`_store/simulation-store.ts`).
+8. **Open:** two tabs overwrite each other; saves have no version check
+   (`_actions/actions.ts`).
+9. **Open:** `validateTopology` keeps unknown fields, has no text limits, and
+   does not clean group or note data (`_lib/topology-io.ts`).
+10. **Partly fixed:** Better Auth is past the 1.7.16 security release. `shadcn`
+    is still a production dependency, and 6 ui files import from the `cn` package.
+11. **Open:** see engine timing below.
+12. **Open:** none of the listed features exist. `instances` only multiplies
+    capacity.
+
+### Also found
+
+- **Large saves may fail forever (medium confidence, not reproduced):** server
+  actions stop at 1 MB and notes have no size limit. Autosave would treat that as
+  a network error and keep retrying.
+- **Repeated built-in templates overlap (high confidence):** they always land at
+  the same spot (`_store/slices/diagram-slice.ts`).
+- **Tests cover logic only:** no component, server action or browser tests.
+
+## Engine timing
+
+Median time for 17 ticks, about one 60 fps frame at 100x speed. Measured on a
+synthetic diagram in Node on a 4-core machine, not in a browser.
+
+- 50 nodes, 80 edges: 2.1 ms plain, 4.6 ms with every policy on
+- 200 nodes, 400 edges: 9.0 ms plain, 20.8 ms with every policy on
+- 500 nodes, 1000 edges: 24.2 ms plain, 57.1 ms with every policy on
+
+At 500 nodes, 100x needs 1.4-3.4 s of work per real second, so it cannot keep up.
+
+## Packages
+
+Matched to what `create-next-app` 16.5.3 ships: React 19.3.1, ESLint 10,
+`eslint-config-next` 16.5.3, TypeScript 5. Production advisories went from 70 to 0.
+
+Held back on purpose:
+
+- **`html-to-image` 1.11.11:** newer versions have bugs with React Flow.
+- **TypeScript 5:** `eslint-config-next` 16.5.3 supports versions below 6.1 only.
+- **`@xyflow/react` 12:** version 13 has breaking changes to check on screen.
+- **`postgres` 3:** version 4 changes how dates are sent, and Drizzle support is
+  unconfirmed.
+- **`fast-check` 4 and `@types/node` 20:** not needed to match Next.js. Vitest 5
+  asks for `@types/node` 22 or later, which is a peer warning only.
+
+## Competitors
+
+Read from public pages on 2026-12-24. Breakscale's wiki and Chinilla's pricing
+page could not be read.
+
+- **Breakscale** ([repo](https://github.com/xevrion/breakscale),
+  [post](https://community.vercel.com/t/breakscale-a-system-design-simulator-where-every-number-is-measured/49917)):
+  open source, no account. Simulates individual requests with measured
+  percentiles. Has autoscaling, replicas, shards, richer faults, run comparison
+  and a 49-step learning path. No cost feature is mentioned.
+- **Chinilla** ([site](https://chinilla.com/),
+  [engine](https://chinilla.com/runtime/engine-methodology/),
+  [costs](https://chinilla.com/canvas/cost-modeling/)): cost modelling, run
+  comparison, AI diagram generation and lessons, but only 7 generic building
+  blocks. Its pages disagree about what is free.
+
+**Where we can win:** named technologies with sourced defaults, a clear "why did
+it break" explanation, and capacity reports with cost. Flow simulation also costs
+the same at any request rate.
+
+**What only brings us level:** guest mode, autoscaling and run comparison.
