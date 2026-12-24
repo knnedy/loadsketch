@@ -10,7 +10,7 @@ React Flow, Zustand + zundo, Drizzle + Postgres, Better Auth, pnpm.
 ## Commands
 
 - `pnpm dev`, `pnpm build`, `pnpm lint`
-- `pnpm exec tsc --noEmit`, `pnpm exec vitest run`
+- `pnpm typecheck`, `pnpm test`
 
 ## Rules
 

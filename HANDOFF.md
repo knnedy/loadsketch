@@ -9,16 +9,16 @@ Update this file with each commit.
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests (381) and build all pass.
 
-## Next
+## Stage 1 progress
 
-Stage 1, rename and foundations. It needs its own approved plan first:
-
-- Rename Loadscape to Faultscape everywhere except the database. Keep saved
-  browser preferences when the `loadscape:` keys change.
-- Finish finding 10: move `shadcn` out of production dependencies, and import
-  `cn` from `src/lib/utils`.
-- Add `typecheck` and `test` scripts and a CI workflow.
-- Decide on `@xyflow/react` 13 and `postgres` 4.
+- [x] `typecheck` and `test` scripts, pinned pnpm version
+- [ ] Import `cn` from `src/lib/utils` and drop the `cn` package
+- [ ] Move `shadcn` to dev dependencies
+- [ ] Keep saved browser settings when the `loadscape:` keys change
+- [ ] Rename Loadscape to Faultscape everywhere except the database
+- [ ] Replace the boilerplate README
+- [ ] CI workflow
+- [ ] Move to `@xyflow/react` 13
 
 ## Decisions
 
