@@ -1,0 +1,187 @@
+/* The proposed tokens. They override the app's names, but only inside .survey. */
+.survey {
+  --background: oklch(0.958 0.006 205);
+  --foreground: oklch(0.27 0.032 222);
+  --card: oklch(0.99 0.003 205);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.27 0.032 222);
+  --primary-foreground: oklch(0.985 0.004 205);
+  --secondary: oklch(0.925 0.009 205);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.925 0.009 205);
+  --muted-foreground: oklch(0.485 0.024 220);
+  --accent: oklch(0.925 0.009 205);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.868 0.013 205);
+  --input: oklch(0.8 0.016 205);
+  --ring: oklch(0.52 0.19 258);
+  --destructive: oklch(0.54 0.2 30);
+
+  --water: oklch(0.52 0.19 258);
+  --water-foreground: oklch(0.99 0.004 258);
+  --strain: oklch(0.55 0.115 72);
+  --strain-line: oklch(0.74 0.155 74);
+  --fault: oklch(0.54 0.2 30);
+  --contour: oklch(0.835 0.022 195);
+
+  --radius: 0.5rem;
+  --lift: 0 1px 2px oklch(0.27 0.032 222 / 8%),
+    0 6px 16px -8px oklch(0.27 0.032 222 / 18%);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  font-family: var(--font-archivo), sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .survey {
+  --background: oklch(0.235 0.026 226);
+  --foreground: oklch(0.94 0.01 205);
+  --card: oklch(0.282 0.029 226);
+  --primary: oklch(0.94 0.01 205);
+  --primary-foreground: oklch(0.235 0.026 226);
+  --secondary: oklch(0.335 0.03 226);
+  --muted: oklch(0.335 0.03 226);
+  --muted-foreground: oklch(0.735 0.024 212);
+  --accent: oklch(0.335 0.03 226);
+  --border: oklch(0.375 0.031 224);
+  --input: oklch(0.45 0.032 224);
+  --ring: oklch(0.735 0.135 252);
+  --destructive: oklch(0.725 0.17 35);
+
+  --water: oklch(0.735 0.135 252);
+  --water-foreground: oklch(0.2 0.03 250);
+  --strain: oklch(0.8 0.13 78);
+  --strain-line: oklch(0.8 0.13 78);
+  --fault: oklch(0.725 0.17 35);
+  --contour: oklch(0.365 0.034 212);
+  --lift: 0 1px 2px oklch(0.12 0.02 226 / 40%),
+    0 10px 24px -12px oklch(0.12 0.02 226 / 70%);
+}
+
+/* Many logos are black, so in the dark they sit on a pale tile. */
+.dark .survey .brand {
+  padding: 2px;
+  border-radius: 4px;
+  background: oklch(0.96 0.006 205);
+  color: oklch(0.27 0.032 222);
+}
+
+/* Headlines: the wide, heavy end of the family. */
+.survey .display {
+  font-stretch: 118%;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.survey .title {
+  font-stretch: 108%;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.survey :is(button, a):where(.press) {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.survey :is(button, a):where(.press):active {
+  transform: scale(0.97);
+}
+.survey :is(button, a, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The fault. The right side is a copy that slips down the crack. */
+.survey .slip {
+  transform: translate(2px, 9px);
+  transition: transform 260ms var(--ease-out);
+}
+/* The landing headline breaks between two letters, and recovers. */
+.survey .break {
+  display: inline-block;
+  transition:
+    transform 260ms var(--ease-out),
+    color 260ms ease;
+}
+.survey .break[data-broken="true"] {
+  transform: translate(0.05em, 0.13em);
+  color: var(--fault);
+}
+@starting-style {
+  .survey .slip {
+    transform: none;
+  }
+}
+
+.survey .flowing {
+  stroke-dasharray: 3 13;
+  animation: survey-flow 900ms linear infinite;
+}
+.survey[data-still="true"] .flowing,
+.survey [data-still="true"] .flowing {
+  animation-play-state: paused;
+}
+@keyframes survey-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.survey .contour {
+  transition: stroke 200ms ease;
+}
+
+.survey input[type="range"].slider {
+  appearance: none;
+  border-radius: 6px;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.survey input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--input);
+}
+.survey input[type="range"].slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--input);
+}
+.survey input[type="range"].slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 5px;
+  border: 2px solid var(--card);
+  background: var(--water);
+  box-shadow: var(--lift);
+}
+.survey input[type="range"].slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  border: 2px solid var(--card);
+  background: var(--water);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .survey .flowing {
+    animation: none;
+  }
+  .survey .slip,
+  .survey .break,
+  .survey :is(button, a):where(.press) {
+    transition: none;
+  }
+}

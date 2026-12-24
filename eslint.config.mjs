@@ -5,6 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 // The features each feature may import. See docs/adr/0001-feature-structure.md.
 const FEATURE_IMPORTS = {
   auth: [],
+  design: [],
   diagram: [],
   projects: ["auth"],
   run: ["diagram"],

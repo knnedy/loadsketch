@@ -4,7 +4,7 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 3 are done.** Stage 4 is next. The research is in `docs/STATUS.md`.
+- **Stages 0 to 3 are done.** Stage 4 is in progress. The research is in `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -54,7 +54,13 @@ throwaway Postgres.
 
 ## Next
 
-Stage 4, the new design system. It needs its own approved plan.
+Stage 4, the full UI overhaul. The user asked for a new look and UX, not only tokens.
+
+- [x] `PRODUCT.md`, `DESIGN.md` and new tokens, scoped to `/design`
+- [x] `/design` preview: foundations, workspace, landing and projects, running on the
+  real engine. Development only
+- [ ] **The user reviews the direction**
+- [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
 ## Open issues by stage
 
@@ -63,8 +69,9 @@ Every issue found goes in the stage that will fix it. Details are in
 
 **Stage 4, design system**
 
-- [ ] `PRODUCT.md`, `DESIGN.md` and `docs/design-system.md` are named in `CLAUDE.md`
-  but do not exist
+- [ ] `docs/design-system.md` is named in `CLAUDE.md` but does not exist
+- [ ] Category colours clash with health colours: auth is nearly the critical red,
+  databases nearly the warning amber
 - [ ] Text sizes and warning colours are written by hand in components instead of
   coming from tokens
 - [ ] `theme-toggle.tsx`, `ui/card.tsx`, `ui/separator.tsx` and `ui/sheet.tsx` are
@@ -76,6 +83,8 @@ Every issue found goes in the stage that will fix it. Details are in
   until 100% load. Fix first, with realistic component defaults
 - [ ] 75 components share 8 presets (finding 5)
 - [ ] Latency in retry storms is about 2.5 times too high at p95
+- [ ] Cassandra, Fastly, PlanetScale and Hugging Face have no icon: those names do not
+  exist in the icon set
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] The listed features do not exist yet (finding 12)
 
@@ -84,6 +93,8 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Opening a 500-node diagram freezes the page for about 4 s
 - [ ] The homepage is still boilerplate (finding 2)
 - [ ] No loading or error pages, `.env.example` or LICENSE
+- [ ] Icons load from api.iconify.design at runtime, so they arrive late and depend on
+  a third party. Bundle them
 - [ ] No security headers in `next.config.ts`
 - [ ] No component, server action or browser tests. Creating snapshots, saving
   templates and turning on sharing were never tested in a browser
