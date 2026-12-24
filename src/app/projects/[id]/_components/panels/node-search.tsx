@@ -11,10 +11,10 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { getCategoryDef } from "@/lib/catalog/components";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import { useFocusNode } from "../../_hooks/use-focus-node";
 import { useTopologyStore } from "../../_store/topology-provider";
-import type { AppNode } from "../../_store/topology-store";
+import type { AppNode } from "@/lib/topology/types";
 
 const MAX_NOTE_LABEL = 48;
 

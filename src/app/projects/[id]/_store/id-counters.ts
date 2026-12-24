@@ -1,4 +1,4 @@
-import type { AppNode } from "./topology-store";
+import type { AppNode } from "@/lib/topology/types";
 
 type IdKind = "node" | "group" | "note";
 

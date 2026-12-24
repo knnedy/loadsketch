@@ -27,16 +27,13 @@ import { ComponentEdge } from "@/components/edges/component-edge";
 import { ConnectionLine } from "@/components/edges/connection-line";
 import { EdgeGeometryProvider } from "@/components/edges/edge-geometry";
 import { EdgeRoutesProvider } from "@/components/edges/edge-routes";
-import { isConnectionValid } from "@/lib/topology-validation";
+import { isConnectionValid } from "@/lib/topology/connection";
 import {
   useTopologyStore,
   useTopologyStoreApi,
 } from "../../_store/topology-provider";
-import {
-  HISTORY_LIMIT,
-  type AppNode,
-  type AppEdge,
-} from "../../_store/topology-store";
+import type { AppNode, AppEdge } from "@/lib/topology/types";
+import { HISTORY_LIMIT } from "../../_store/topology-store";
 import { useAlignmentGuides } from "../../_hooks/use-alignment-guides";
 import { AlignmentGuides } from "./alignment-guides";
 import {

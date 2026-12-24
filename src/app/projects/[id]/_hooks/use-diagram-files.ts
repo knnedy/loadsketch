@@ -8,7 +8,7 @@ import {
   useTopologyStore,
   useTopologyStoreApi,
 } from "../_store/topology-provider";
-import { parseTopology, serializeTopology } from "../_lib/topology-io";
+import { parseTopology, serializeTopology } from "@/lib/topology/io";
 
 export function useDiagramFiles() {
   const { getNodes, getNodesBounds, fitView } = useReactFlow();

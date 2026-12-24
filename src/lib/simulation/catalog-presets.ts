@@ -1,4 +1,4 @@
-import type { NodeCategory } from "@/lib/types/topology";
+import type { NodeCategory } from "@/lib/topology/types";
 import type { PresetKey } from "./presets";
 
 const CATEGORY_PRESETS: Record<NodeCategory, PresetKey> = {

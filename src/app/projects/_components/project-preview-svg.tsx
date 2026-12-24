@@ -1,4 +1,4 @@
-import type { PreviewEdge, ProjectPreview } from "@/lib/project-preview";
+import type { PreviewEdge, ProjectPreview } from "@/lib/topology/preview";
 
 const PADDING_RATIO = 0.1;
 const MIN_WIDTH = 520;

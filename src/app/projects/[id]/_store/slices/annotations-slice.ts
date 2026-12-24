@@ -1,5 +1,5 @@
 import type { StateCreator } from "zustand";
-import type { TopologyGroupData, TopologyNoteData } from "@/lib/types/topology";
+import type { TopologyGroupData, TopologyNoteData } from "@/lib/topology/types";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
 import type { IdCounters } from "../id-counters";
 import type { TopologyState } from "../topology-store";

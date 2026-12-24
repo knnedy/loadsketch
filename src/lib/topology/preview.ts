@@ -1,8 +1,5 @@
-import type {
-  AppEdge,
-  AppNode,
-} from "@/app/projects/[id]/_store/topology-store";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { AppEdge, AppNode } from "./types";
+import type { TopologyNodeData } from "./types";
 
 export interface PreviewNode {
   x: number;

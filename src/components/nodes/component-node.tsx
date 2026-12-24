@@ -9,7 +9,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { PowerOff } from "lucide-react";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import {
   componentCatalog,
   getCategoryDef,

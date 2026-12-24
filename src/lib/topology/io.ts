@@ -7,7 +7,7 @@ import {
   sanitizeRetries,
   sanitizeShare,
 } from "@/lib/simulation/presets";
-import type { AppNode, AppEdge } from "../_store/topology-store";
+import type { AppNode, AppEdge } from "./types";
 
 export const TOPOLOGY_FILE_VERSION = 1;
 export const MAX_NODES = 500;

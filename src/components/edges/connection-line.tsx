@@ -4,7 +4,7 @@ import {
   getSmoothStepPath,
   type ConnectionLineComponentProps,
 } from "@xyflow/react";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 
 const FALLBACK_COLOR = "var(--border-strong)";
 

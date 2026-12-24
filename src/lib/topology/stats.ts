@@ -1,5 +1,5 @@
-import type { TopologyNodeData } from "@/lib/types/topology";
-import type { AppNode, AppEdge } from "../_store/topology-store";
+import type { TopologyNodeData } from "./types";
+import type { AppNode, AppEdge } from "./types";
 
 export interface TopologyStats {
   componentCount: number;

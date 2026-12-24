@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { analyzeReadiness } from "../../_lib/topology-readiness";
+import { analyzeReadiness } from "@/lib/topology/readiness";
 import { useFocusNode } from "../../_hooks/use-focus-node";
 import { useTopologyStore } from "../../_store/topology-provider";
 

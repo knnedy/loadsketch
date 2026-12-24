@@ -1,11 +1,7 @@
 import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
 import type { StateCreator } from "zustand";
-import type {
-  AppEdge,
-  AppNode,
-  InspectedTarget,
-  TopologyState,
-} from "../topology-store";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
+import type { InspectedTarget, TopologyState } from "../topology-store";
 
 export interface SelectionSlice {
   selectedNodeId: string | null;

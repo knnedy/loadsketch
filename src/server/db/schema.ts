@@ -8,10 +8,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import type {
-  AppNode,
-  AppEdge,
-} from "@/app/projects/[id]/_store/topology-store";
+import type { AppNode, AppEdge } from "@/lib/topology/types";
 import { relations } from "drizzle-orm";
 
 export const users = pgTable("users", {

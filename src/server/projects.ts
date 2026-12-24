@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, topologies } from "@/server/db/schema";
 import { isUuid } from "@/lib/utils";
-import { buildProjectPreview } from "@/lib/project-preview";
+import { buildProjectPreview } from "@/lib/topology/preview";
 
 export async function listProjects(userId: string) {
   const rows = await db

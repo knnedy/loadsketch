@@ -13,7 +13,7 @@ import {
   Brain,
   Cable,
 } from "lucide-react";
-import type { NodeCategory } from "@/lib/types/topology";
+import type { NodeCategory } from "@/lib/topology/types";
 
 export type CategoryFamily =
   | "transport"

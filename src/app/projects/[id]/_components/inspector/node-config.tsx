@@ -10,7 +10,7 @@ import { formatRateCompact } from "@/lib/simulation/capacity";
 import { presetFor } from "@/lib/simulation/catalog-presets";
 import { PRESETS, type PresetKey } from "@/lib/simulation/presets";
 import type { Fanout } from "@/lib/simulation/types";
-import type { NodeCategory, TopologyNodeData } from "@/lib/types/topology";
+import type { NodeCategory, TopologyNodeData } from "@/lib/topology/types";
 import type { NodeConfigPatch } from "../../_store/slices/nodes-slice";
 import { useTopologyStore } from "../../_store/topology-provider";
 import { CapacityField } from "./capacity-field";

@@ -1,10 +1,11 @@
 import type { Node, NodeChangeset } from "@xyflow/react";
 import type { StateCreator } from "zustand";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import type { ComponentDef } from "@/lib/catalog/components";
 import type { IdCounters } from "../id-counters";
 import type { TopologyTemporal } from "../temporal";
-import type { AppNode, TopologyState } from "../topology-store";
+import type { AppNode } from "@/lib/topology/types";
+import type { TopologyState } from "../topology-store";
 
 export type NodeConfigPatch = Partial<
   Pick<

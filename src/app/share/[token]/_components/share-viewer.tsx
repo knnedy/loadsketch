@@ -13,7 +13,7 @@ import { useSimulationLoop } from "@/app/projects/[id]/_hooks/use-simulation-loo
 import { useSimulationSync } from "@/app/projects/[id]/_hooks/use-simulation-sync";
 import { SimulationProvider } from "@/app/projects/[id]/_store/simulation-provider";
 import { TopologyProvider } from "@/app/projects/[id]/_store/topology-provider";
-import type { InitialTopology } from "@/app/projects/[id]/_store/topology-store";
+import type { InitialTopology } from "@/lib/topology/types";
 
 function ViewerLayout({
   projectName,

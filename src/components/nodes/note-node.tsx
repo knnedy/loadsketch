@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/popover";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
 import { useTopologyStore } from "@/app/projects/[id]/_store/topology-provider";
-import type { TopologyNoteData } from "@/lib/types/topology";
+import type { TopologyNoteData } from "@/lib/topology/types";
 import { NoteEditor } from "./note-editor";
 
 type NoteNodeType = Node<TopologyNoteData, "note">;

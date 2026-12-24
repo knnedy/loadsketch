@@ -1,10 +1,11 @@
 import type { StateCreator } from "zustand";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import { buildTemplate, type Template } from "@/lib/catalog/templates";
-import { tidyLayout } from "@/lib/layout";
+import { tidyLayout } from "@/lib/topology/layout";
 import type { IdCounters } from "../id-counters";
-import type { AppEdge, AppNode, TopologyState } from "../topology-store";
-import { markersForDirection } from "./edges-slice";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
+import type { TopologyState } from "../topology-store";
+import { markersForDirection } from "@/lib/topology/markers";
 
 export interface DiagramSlice {
   insertTemplate: (template: Template) => void;

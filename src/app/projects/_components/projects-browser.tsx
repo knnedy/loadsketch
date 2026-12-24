@@ -9,7 +9,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { ProjectPreview } from "@/lib/project-preview";
+import type { ProjectPreview } from "@/lib/topology/preview";
 import { useViewMode } from "../_hooks/use-view-mode";
 import { ContinueCard } from "./continue-card";
 import { NewProjectBar } from "./new-project-bar";

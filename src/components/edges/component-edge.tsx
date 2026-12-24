@@ -10,7 +10,7 @@ import {
   type EdgeProps,
 } from "@xyflow/react";
 import { Activity, Ban } from "lucide-react";
-import type { TopologyEdgeData, TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyEdgeData, TopologyNodeData } from "@/lib/topology/types";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import {
   DOWNSTREAM_FAILURE,

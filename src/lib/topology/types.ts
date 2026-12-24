@@ -1,3 +1,4 @@
+import type { Edge, Node } from "@xyflow/react";
 import type { Fanout } from "@/lib/simulation/types";
 
 export type NodeCategory =
@@ -54,3 +55,13 @@ export interface TopologyEdgeData extends Record<string, unknown> {
 
 export type EdgeStyle = "sync" | "async";
 export type EdgeDirection = "forward" | "bidirectional" | "none";
+
+export type AppNode = Node<
+  TopologyNodeData | TopologyGroupData | TopologyNoteData
+>;
+export type AppEdge = Edge<TopologyEdgeData>;
+
+export interface InitialTopology {
+  nodes: AppNode[];
+  edges: AppEdge[];
+}

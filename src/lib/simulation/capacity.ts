@@ -1,4 +1,4 @@
-import type { NodeCategory } from "@/lib/types/topology";
+import type { NodeCategory } from "@/lib/topology/types";
 import { presetFor } from "./catalog-presets";
 import { PRESETS } from "./presets";
 

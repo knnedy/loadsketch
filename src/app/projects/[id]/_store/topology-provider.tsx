@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
+import type { InitialTopology } from "@/lib/topology/types";
 import {
   createTopologyStore,
-  type InitialTopology,
   type TopologyState,
   type TopologyStore,
 } from "./topology-store";

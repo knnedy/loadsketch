@@ -11,7 +11,7 @@ import {
   type NodeSummary,
 } from "@/lib/simulation/summary";
 import type { Frame } from "@/lib/simulation/types";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useFocusNode } from "../../_hooks/use-focus-node";
 import { useSimulationStore } from "../../_store/simulation-provider";

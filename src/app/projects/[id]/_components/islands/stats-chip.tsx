@@ -10,8 +10,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { categories } from "@/lib/catalog/components";
-import type { NodeCategory, TopologyNodeData } from "@/lib/types/topology";
-import { computeTopologyStats } from "../../_lib/topology-stats";
+import type { NodeCategory, TopologyNodeData } from "@/lib/topology/types";
+import { computeTopologyStats } from "@/lib/topology/stats";
 import { useTopologyStore } from "../../_store/topology-provider";
 
 

@@ -2,10 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type {
-  AppEdge,
-  AppNode,
-} from "@/app/projects/[id]/_store/topology-store";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { createProject, createProjectFromTemplate } from "../actions";
 
 const SIGN_IN_URL = "/sign-in?redirect=%2Fprojects";

@@ -21,7 +21,7 @@ import type {
   EdgeDirection,
   EdgeStyle,
   TopologyNodeData,
-} from "@/lib/types/topology";
+} from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useNodeFault } from "../../_hooks/use-node-fault";
 import { formatKey } from "../../_lib/shortcuts";

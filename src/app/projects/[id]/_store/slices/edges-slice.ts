@@ -1,19 +1,20 @@
 import {
   addEdge,
-  MarkerType,
   reconnectEdge,
   type Connection,
   type Edge,
   type EdgeChangeset,
 } from "@xyflow/react";
 import type { StateCreator } from "zustand";
+import { markersForDirection } from "@/lib/topology/markers";
 import type {
   EdgeDirection,
   EdgeStyle,
   TopologyEdgeData,
-} from "@/lib/types/topology";
+} from "@/lib/topology/types";
 import type { TopologyTemporal } from "../temporal";
-import type { AppEdge, TopologyState } from "../topology-store";
+import type { AppEdge } from "@/lib/topology/types";
+import type { TopologyState } from "../topology-store";
 
 export type EdgeRetryPatch = Partial<
   Pick<TopologyEdgeData, "retries" | "backoffMs">
@@ -39,17 +40,6 @@ function withEdgeConfig(
     else next[key] = value;
   }
   return next as TopologyEdgeData;
-}
-
-export function markersForDirection(direction: EdgeDirection) {
-  const arrow = { type: MarkerType.ArrowClosed };
-  return {
-    markerEnd:
-      direction === "forward" || direction === "bidirectional"
-        ? arrow
-        : undefined,
-    markerStart: direction === "bidirectional" ? arrow : undefined,
-  };
 }
 
 export interface EdgesSlice {

@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import { NodeChangeset, useReactFlow, type NodeChange } from "@xyflow/react";
 import { useTopologyStore } from "../_store/topology-provider";
-import type { AppNode } from "../_store/topology-store";
-import { computeAlignment, type Box, type Guides } from "../_lib/alignment";
+import type { AppNode } from "@/lib/topology/types";
+import { computeAlignment, type Box, type Guides } from "@/lib/topology/alignment";
 
 const SNAP_DISTANCE_PX = 6;
 const NO_GUIDES: Guides = { vertical: null, horizontal: null };

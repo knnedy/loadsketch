@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { NodeCategory } from "@/lib/types/topology";
-import type { AppEdge, AppNode } from "../_store/topology-store";
-import { analyzeReadiness } from "./topology-readiness";
+import type { NodeCategory } from "./types";
+import type { AppEdge, AppNode } from "./types";
+import { analyzeReadiness } from "./readiness";
 
 function component(
   id: string,

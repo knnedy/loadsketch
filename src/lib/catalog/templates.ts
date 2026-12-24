@@ -5,7 +5,7 @@ import type {
   TopologyGroupData,
   TopologyNodeData,
   TopologyNoteData,
-} from "@/lib/types/topology";
+} from "@/lib/topology/types";
 import { componentCatalog } from "./components";
 import { groupColorPalette } from "./group-colors";
 

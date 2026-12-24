@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { markersForDirection } from "@/app/projects/[id]/_store/slices/edges-slice";
-import type {
-  AppEdge,
-  AppNode,
-} from "@/app/projects/[id]/_store/topology-store";
+import { markersForDirection } from "@/lib/topology/markers";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
 import {
   buildTemplate,
   templates,
@@ -15,7 +12,7 @@ import {
 import {
   buildProjectPreview,
   formatPreviewCounts,
-} from "@/lib/project-preview";
+} from "@/lib/topology/preview";
 import { useCreateProject } from "../_hooks/use-create-project";
 import { ProjectPreviewSvg } from "./project-preview-svg";
 import { useProjectsSearch } from "./projects-search";

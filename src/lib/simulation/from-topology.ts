@@ -1,4 +1,4 @@
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import { presetFor } from "./catalog-presets";
 import type { EdgeInput, GraphInput, NodeInput } from "./presets";
 

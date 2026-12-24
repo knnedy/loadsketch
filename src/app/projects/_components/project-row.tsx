@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   formatPreviewCounts,
   type ProjectPreview,
-} from "@/lib/project-preview";
+} from "@/lib/topology/preview";
 import { cn } from "@/lib/utils";
 import { ProjectActions } from "./project-actions";
 import { ProjectPreviewSvg } from "./project-preview-svg";

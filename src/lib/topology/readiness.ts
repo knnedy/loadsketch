@@ -2,8 +2,8 @@ import { categories, componentCatalog } from "@/lib/catalog/components";
 import { fromTopology } from "@/lib/simulation/from-topology";
 import { orderGraph } from "@/lib/simulation/graph";
 import { resolveGraph } from "@/lib/simulation/presets";
-import type { TopologyNodeData } from "@/lib/types/topology";
-import type { AppEdge, AppNode } from "../_store/topology-store";
+import type { TopologyNodeData } from "./types";
+import type { AppEdge, AppNode } from "./types";
 
 export type IssueSeverity = "error" | "warning";
 

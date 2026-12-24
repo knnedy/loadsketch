@@ -4,7 +4,7 @@ import type {
   TopologyNodeData,
   TopologyGroupData,
   TopologyNoteData,
-} from "@/lib/types/topology";
+} from "./types";
 
 const elk = new ELK();
 

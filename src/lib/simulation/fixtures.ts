@@ -1,5 +1,5 @@
 import { MarkerType, type Node, type Edge } from "@xyflow/react";
-import type { TopologyNodeData, TopologyEdgeData } from "@/lib/types/topology";
+import type { TopologyNodeData, TopologyEdgeData } from "@/lib/topology/types";
 
 export const fixtureNodes: Node<TopologyNodeData>[] = [
   {

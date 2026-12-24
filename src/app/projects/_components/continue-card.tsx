@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { categories } from "@/lib/catalog/components";
-import type { ProjectPreview } from "@/lib/project-preview";
+import type { ProjectPreview } from "@/lib/topology/preview";
 import { ProjectActions } from "./project-actions";
 import { ProjectPreviewSvg } from "./project-preview-svg";
 import { RelativeTime } from "./relative-time";

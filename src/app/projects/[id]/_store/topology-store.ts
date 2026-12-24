@@ -1,12 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { temporal } from "zundo";
-import type { Edge, Node } from "@xyflow/react";
-import type {
-  TopologyEdgeData,
-  TopologyGroupData,
-  TopologyNodeData,
-  TopologyNoteData,
-} from "@/lib/types/topology";
+import type { InitialTopology } from "@/lib/topology/types";
 import { createIdCounters } from "./id-counters";
 import {
   createAnnotationsSlice,
@@ -26,17 +20,7 @@ import { createViewSlice, type ViewSlice } from "./slices/view-slice";
 // how many history entries to retain.
 export const HISTORY_LIMIT = 50;
 
-export type AppNode = Node<
-  TopologyNodeData | TopologyGroupData | TopologyNoteData
->;
-export type AppEdge = Edge<TopologyEdgeData>;
-
 export type InspectedTarget = { kind: "node" | "edge"; id: string };
-
-export interface InitialTopology {
-  nodes: AppNode[];
-  edges: AppEdge[];
-}
 
 export type TopologyState = NodesSlice &
   EdgesSlice &

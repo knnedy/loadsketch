@@ -16,7 +16,7 @@ import {
   formatRateCompact,
   limitsCapacity,
 } from "@/lib/simulation/capacity";
-import type { TopologyNodeData } from "@/lib/types/topology";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useNodeFault } from "../../_hooks/use-node-fault";
 import { useTopologyStore } from "../../_store/topology-provider";

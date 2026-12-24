@@ -7,11 +7,8 @@ import { db } from "@/server/db";
 import { projects, topologies } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { isUuid, normalizeProjectName } from "@/lib/utils";
-import { validateTopology } from "@/app/projects/[id]/_lib/topology-io";
-import type {
-  AppEdge,
-  AppNode,
-} from "@/app/projects/[id]/_store/topology-store";
+import { validateTopology } from "@/lib/topology/io";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
 
 export type ActionResult =
   | { ok: true }
