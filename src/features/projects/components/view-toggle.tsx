@@ -2,7 +2,7 @@
 
 import { LayoutGrid, List } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ViewMode } from "../_hooks/use-view-mode";
+import type { ViewMode } from "../hooks/use-view-mode";
 
 const OPTIONS = [
   { value: "grid", label: "Grid view", icon: LayoutGrid },

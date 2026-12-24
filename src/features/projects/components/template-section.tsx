@@ -13,7 +13,7 @@ import {
   buildProjectPreview,
   formatPreviewCounts,
 } from "@/lib/topology/preview";
-import { useCreateProject } from "../_hooks/use-create-project";
+import { useCreateProject } from "../hooks/use-create-project";
 import { ProjectPreviewSvg } from "./project-preview-svg";
 import { useProjectsSearch } from "./projects-search";
 

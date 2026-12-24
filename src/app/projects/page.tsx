@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/server/session";
 import { listProjects } from "@/server/projects";
-import { ProjectsHeader } from "./_components/projects-header";
-import { ProjectsBrowser } from "./_components/projects-browser";
-import { ProjectsSearchProvider } from "./_components/projects-search";
-import { EmptyProjects } from "./_components/empty-projects";
+import { ProjectsHeader } from "@/features/projects/components/projects-header";
+import { ProjectsBrowser } from "@/features/projects/components/projects-browser";
+import { ProjectsSearchProvider } from "@/features/projects/components/projects-search";
+import { EmptyProjects } from "@/features/projects/components/empty-projects";
 
 export const metadata: Metadata = { title: "Projects | Faultscape" };
 

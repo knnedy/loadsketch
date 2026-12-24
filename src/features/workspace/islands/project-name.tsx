@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MAX_PROJECT_NAME_LENGTH, normalizeProjectName } from "@/lib/utils";
-import { renameProject } from "@/app/projects/actions";
+import { renameProject } from "@/features/projects/actions/project-actions";
 
 export function ProjectName({
   projectId,

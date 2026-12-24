@@ -10,7 +10,7 @@ import {
   AuthError,
   AuthField,
   AuthSubmitButton,
-} from "../../_components/auth-form-parts";
+} from "./auth-form-parts";
 
 const MIN_PASSWORD_LENGTH = 8;
 

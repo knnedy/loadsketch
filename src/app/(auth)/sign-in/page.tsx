@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/server/session";
 import { getSafeRedirect } from "@/lib/safe-redirect";
-import { SignInForm } from "./_components/sign-in-form";
+import { SignInForm } from "@/features/auth/components/sign-in-form";
 
 export default async function SignInPage({
   searchParams,

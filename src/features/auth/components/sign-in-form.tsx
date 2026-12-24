@@ -9,7 +9,7 @@ import {
   AuthError,
   AuthField,
   AuthSubmitButton,
-} from "../../_components/auth-form-parts";
+} from "./auth-form-parts";
 
 export function SignInForm({ redirectTo }: { redirectTo: string }) {
   const router = useRouter();

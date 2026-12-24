@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { MAX_PROJECT_NAME_LENGTH, cn } from "@/lib/utils";
-import { deleteProject, renameProject, type ActionResult } from "../actions";
+import { deleteProject, renameProject, type ActionResult } from "../actions/project-actions";
 
 type ActionError = Extract<ActionResult, { ok: false }>["error"];
 

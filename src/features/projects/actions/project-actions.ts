@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { db } from "@/server/db";
+import { db } from "@/server/db/index";
 import { projects, topologies } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { isUuid, normalizeProjectName } from "@/lib/utils";

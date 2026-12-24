@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getSharedProject } from "@/server/shares";
-import { ShareViewer } from "./_components/share-viewer";
+import { ShareViewer } from "@/features/share/components/share-viewer";
 
 export const metadata: Metadata = {
   title: "Shared diagram",

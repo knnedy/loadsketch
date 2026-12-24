@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Plus } from "lucide-react";
-import { useCreateProject } from "../_hooks/use-create-project";
+import { useCreateProject } from "../hooks/use-create-project";
 
 export function NewProjectButton() {
   const { pending, create } = useCreateProject();
