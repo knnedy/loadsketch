@@ -62,7 +62,10 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
   `/design` has machines, workspace and landing, on the real engine. Development only.
   Menu, Share, Group, Note, Templates, Undo and Redo do nothing there, and Add only
   previews
-- [ ] **The user reviews the direction**
+- [x] The user wants better node animations and more directions to compare
+- [x] `/design2`: three concepts on the same run. Reservoir (water in glasses), Swarm
+  (particles, no boxes) and Scale model (a small town). Development only
+- [ ] **The user picks a concept, or parts of several**
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
 ## Open issues by stage

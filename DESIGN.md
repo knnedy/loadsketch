@@ -1,6 +1,7 @@
 # Design direction
 
-- **Status:** proposed. See it at `/design` with `pnpm dev`.
+- **Status:** proposed, round 1. See it at `/design` with `pnpm dev`. Three other
+  concepts are at `/design2`. This file is rewritten once one is chosen.
 
 ## The idea
 

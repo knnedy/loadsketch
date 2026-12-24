@@ -12,7 +12,7 @@ export default function DesignLayout({ children }: LayoutProps<"/design">) {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <div className={`${host.variable} studio min-h-dvh`}>
-      <PreviewBar />
+      <PreviewBar round="design" />
       {children}
     </div>
   );

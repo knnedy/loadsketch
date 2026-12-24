@@ -2,13 +2,12 @@
 
 import { Icon } from "@iconify/react";
 import { formatRateCompact } from "@/lib/simulation/capacity";
-import type { Frame, SimNode } from "@/lib/simulation/types";
+import type { Frame, NodeFrame, SimNode } from "@/lib/simulation/types";
 import { machineOf, readingOf } from "../reading";
 import { healthOf, NODE, type SceneNode } from "../scene";
 import { Machine } from "./machine";
 
-function statusOf(config: SimNode, frames: Frame[]) {
-  const now = frames.at(-1)?.nodes[config.id];
+export function statusOf(now: NodeFrame | undefined) {
   if (!now) return { text: "", tone: "" };
   const health = healthOf(now);
   if (health === "hot") {
@@ -37,7 +36,7 @@ export function ComponentCard({
   onSelect?: () => void;
 }) {
   const now = frames.at(-1)?.nodes[node.id];
-  const status = statusOf(config, frames);
+  const status = statusOf(now);
   const limit = config.capacity * config.instances;
   const Tag = onSelect ? "button" : "div";
 

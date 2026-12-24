@@ -1,0 +1,86 @@
+/* Each concept brings its own material, so tokens are set per concept. */
+.studio .concept {
+  background: var(--canvas);
+  color: var(--foreground);
+  font-family: var(--font-concept), var(--font-host), sans-serif;
+  color-scheme: light;
+}
+
+.studio .concept[data-concept="reservoir"] {
+  --font-concept: var(--font-reservoir);
+  --canvas: oklch(0.945 0.006 250);
+  --background: var(--canvas);
+  --raised: oklch(0.995 0.002 250);
+  --card: var(--raised);
+  --foreground: oklch(0.24 0.05 268);
+  --muted-foreground: oklch(0.48 0.035 268);
+  --muted: oklch(0.9 0.012 255);
+  --hover: oklch(0.24 0.05 268 / 7%);
+  --primary: oklch(0.485 0.27 264);
+  --primary-foreground: oklch(1 0 0);
+  --border: oklch(0.24 0.05 268 / 12%);
+  --edge: oklch(0.7 0.03 260);
+  --ring: oklch(0.485 0.27 264);
+  --warm: oklch(0.52 0.125 58);
+  --warm-fill: oklch(0.78 0.165 67);
+  --hot: oklch(0.54 0.215 28);
+}
+
+.studio .concept[data-concept="swarm"] {
+  --font-concept: var(--font-swarm);
+  --canvas: oklch(0.125 0.014 255);
+  --background: var(--canvas);
+  --raised: oklch(0.205 0.017 255);
+  --card: var(--raised);
+  --foreground: oklch(0.96 0.01 240);
+  --muted-foreground: oklch(0.71 0.025 245);
+  --muted: oklch(0.29 0.02 255);
+  --hover: oklch(1 0 0 / 8%);
+  --primary: oklch(0.96 0.01 240);
+  --primary-foreground: oklch(0.17 0.015 255);
+  --border: oklch(1 0 0 / 10%);
+  --edge: oklch(0.45 0.02 255);
+  --ring: oklch(0.96 0.01 240 / 85%);
+  --warm: oklch(0.83 0.135 78);
+  --warm-fill: oklch(0.83 0.135 78);
+  --hot: oklch(0.72 0.19 15);
+  --lip: inset 0 1px 0 oklch(1 0 0 / 8%);
+  --float: 0 0 0 1px oklch(1 0 0 / 8%), 0 24px 60px -12px oklch(0 0 0 / 70%);
+  color-scheme: dark;
+}
+
+.studio .concept[data-concept="model"] {
+  --font-concept: var(--font-model);
+  --canvas: oklch(0.885 0.008 165);
+  --background: var(--canvas);
+  --raised: oklch(0.99 0.004 140);
+  --card: var(--raised);
+  --foreground: oklch(0.27 0.045 168);
+  --muted-foreground: oklch(0.46 0.03 168);
+  --muted: oklch(0.91 0.012 160);
+  --hover: oklch(0.27 0.045 168 / 8%);
+  --primary: oklch(0.42 0.085 168);
+  --primary-foreground: oklch(1 0 0);
+  --border: oklch(0.27 0.045 168 / 14%);
+  --edge: oklch(0.7 0.02 165);
+  --ring: oklch(0.42 0.085 168);
+  --warm: oklch(0.52 0.125 58);
+  --warm-fill: oklch(0.78 0.16 68);
+  --hot: oklch(0.54 0.21 29);
+}
+
+.studio .concept :is(.stage-label) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  text-align: center;
+  pointer-events: none;
+}
+/* In the model, names are paper tags standing on the mat. */
+.studio .concept[data-concept="model"] .stage-label {
+  padding: 5px 10px 6px;
+  border-radius: 7px;
+  background: var(--raised);
+  box-shadow: 0 2px 0 oklch(0.27 0.045 168 / 22%);
+}

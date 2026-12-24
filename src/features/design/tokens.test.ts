@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(new URL("./studio.css", import.meta.url), "utf8");
+const css = ["./studio.css", "./concepts/concepts.css"]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 
 function tokensOf(selector: string) {
   const start = css.indexOf(`${selector} {`);
@@ -11,6 +13,13 @@ function tokensOf(selector: string) {
     /--([\w-]+): oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/g,
   )) {
     tokens.set(match[1], [+match[2], +match[3], +match[4]]);
+  }
+  // Tokens that point at another token take its colour.
+  for (const [, name, source] of block.matchAll(
+    /--([\w-]+): var\(--([\w-]+)\)/g,
+  )) {
+    const color = tokens.get(source);
+    if (color) tokens.set(name, color);
   }
   return tokens;
 }
@@ -32,7 +41,15 @@ function luminance([l, c, h]: [number, number, number]) {
 const light = tokensOf(".studio");
 const dark = new Map([...light, ...tokensOf(".dark .studio")]);
 
+const conceptOf = (id: string): [string, typeof light] => [
+  id,
+  new Map([...light, ...tokensOf(`.studio .concept[data-concept="${id}"]`)]),
+];
+
 describe.each([
+  conceptOf("reservoir"),
+  conceptOf("swarm"),
+  conceptOf("model"),
   ["light", light],
   ["dark", dark],
 ])("%s text contrast", (_, tokens) => {
