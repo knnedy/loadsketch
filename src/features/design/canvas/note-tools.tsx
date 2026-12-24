@@ -27,7 +27,7 @@ export function NoteTools({
         // Pressing a button must not take the caret out of the note. Without
         // `nopan` the canvas takes the press first.
         onMouseDown={(event) => event.preventDefault()}
-        className="panel nopan flex items-center p-1">
+        className="bar nopan flex items-center p-1">
         {NOTE_TOOLS.map((group, i) => (
           <div key={i} className="flex items-center">
             {i > 0 && <span aria-hidden className="mx-1 h-4 w-px bg-border" />}

@@ -186,9 +186,11 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   return (
     <>
       {config && run.frames.length > 0 && (
-        <div className="px-4 pb-4">
-          <LoadChart frames={run.frames} config={config} className="h-20" />
-          <p className="mt-2 mb-3.5 text-xs text-muted-foreground">
+        <div className="px-4 pb-5">
+          <div className="chart-well overflow-hidden rounded-[10px] pt-2">
+            <LoadChart frames={run.frames} config={config} className="h-18" />
+          </div>
+          <p className="mt-2 mb-4 text-xs text-muted-foreground">
             {preset === "queue"
               ? "Waiting over the run"
               : source
@@ -216,24 +218,24 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
                 ? [{ name: "Waiting", value: formatRateCompact(now?.queue ?? 0) }]
                 : []),
               ...(latency
-                ? [{ name: "Slowest 1%", value: formatLatency(latency.p99) }]
+                ? [{ name: "Slowest 1% (p99)", value: formatLatency(latency.p99) }]
                 : []),
             ]}
           />
           {latency && (
-            <p title={latencyTitle(latency)} className="mt-2 text-xs text-muted-foreground">
+            <p title={latencyTitle(latency)} className="mt-2.5 text-xs text-pretty text-muted-foreground">
               Typical answer {formatLatency(latency.p50)}, estimated with
               everything it calls.
             </p>
           )}
           {tooSmall && (
-            <div className="mt-4 rounded-[10px] bg-(--hot-tint) p-3">
-              <p className="text-[13px] leading-4.5">
+            <div className="mt-4">
+              <p className="text-[13px] leading-5 text-pretty">
                 {problem?.id === id && problem.why
                   ? problem.why
                   : "It gets more than it can handle in this run."}
               </p>
-              <button type="button" onClick={() => fix(id)} className={`${primary} mt-3 w-full`}>
+              <button type="button" onClick={() => fix(id)} className={`${primary} mt-3`}>
                 Find the right size
               </button>
             </div>

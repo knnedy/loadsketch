@@ -1,9 +1,12 @@
 "use client";
 
-import { Check, ChevronRight, CircleAlert, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { Tile } from "../canvas/part-node";
 import type { Note } from "../findings";
+import { isPart, lookOf } from "../kinds";
 import { clock } from "../recording";
 import { Scroll } from "../scroll";
 import { useWorkspace } from "../use-workspace";
@@ -36,6 +39,10 @@ export function Message() {
   );
 }
 
+// The largest text on the page. The close button sits beside it.
+const title =
+  "pr-8 text-xl leading-6.5 font-semibold tracking-[-0.02em] text-balance";
+
 function Headline() {
   const { findings, readiness, run, fix, bringBack, goTo } = useWorkspace();
   const { problem } = findings;
@@ -43,9 +50,8 @@ function Headline() {
 
   if (!run.summary) {
     return (
-      <div className="px-4 pt-1 pb-4">
-        <h2 className="flex gap-2 text-[15px] leading-5 font-semibold">
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-(--warm)" />
+      <div className="px-4 pt-4 pb-5 max-lg:pt-6">
+        <h2 className={title}>
           {blocked.length ? "This can't run yet" : "Nothing to run yet"}
         </h2>
         {!blocked.length && (
@@ -70,22 +76,16 @@ function Headline() {
     );
   }
 
-  const Sign = problem ? TriangleAlert : Check;
   return (
-    <div className="px-4 pt-1 pb-4">
-      <h2 aria-live="polite" className="flex gap-2 text-[15px] leading-5 font-semibold text-balance">
-        <Sign
-          aria-hidden
-          className="mt-0.5 size-4 shrink-0"
-          style={{ color: problem ? "var(--hot)" : "var(--ok)" }}
-        />
+    <div className="px-4 pt-4 pb-5 max-lg:pt-6">
+      <h2 aria-live="polite" className={title}>
         {problem?.title ?? "Everything keeps up"}
       </h2>
-      <p className="mt-1.5 text-[13px] leading-4.5 text-muted-foreground">
+      <p className="mt-2 text-[13px] leading-5 text-pretty text-muted-foreground">
         {problem?.why ?? "Every request was answered or safely queued. Try a bigger spike, or take something down."}
       </p>
       {problem && (
-        <div className="mt-3.5 flex gap-2">
+        <div className="mt-4 flex gap-2">
           {(problem.cause === "full" || problem.cause === "timeout") && (
             <button type="button" onClick={() => fix(problem.id)} className={primary}>
               Find the right size
@@ -110,17 +110,28 @@ function Headline() {
 
 function Row({ note }: { note: Note }) {
   const { goTo } = useWorkspace();
+  const node = useTopologyStore((s) => s.nodes.find((n) => n.id === note.target.id));
+  const look = node && isPart(node) ? lookOf(node.data) : null;
   return (
     <li>
       <button
         type="button"
         onClick={() => goTo(note.target, note.second)}
-        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-(--hover)">
-        <span
-          aria-hidden
-          className="size-2 shrink-0 self-start rounded-full mt-1.5"
-          style={{ background: `var(--${note.tone}-fill)` }}
-        />
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-(--hover)">
+        <span className="relative">
+          {look ? (
+            <Tile icon={look.icon} kind={look.kind} size={30} />
+          ) : (
+            <span className="grid size-7.5 place-items-center rounded-[28%] bg-(--track) text-muted-foreground">
+              <ArrowRight aria-hidden className="size-4" />
+            </span>
+          )}
+          <span
+            aria-hidden
+            className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-background"
+            style={{ background: `var(--${note.tone}-fill)` }}
+          />
+        </span>
         <span className="min-w-0 flex-1 leading-4.5">
           <span className="block truncate font-medium">{note.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
@@ -128,7 +139,6 @@ function Row({ note }: { note: Note }) {
           </span>
         </span>
         <span className="text-xs text-muted-foreground">{clock(note.second)}</span>
-        <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
       </button>
     </li>
   );
@@ -149,16 +159,14 @@ function SlowPath() {
             <button
               type="button"
               onClick={() => goTo({ kind: "node", id: hop.id }, peak.at)}
-              className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-(--hover)">
-              <span className="flex justify-between gap-3">
-                <span className="truncate">{names.get(hop.id)}</span>
-                <span className="font-medium">{formatLatency(hop.ownMs)}</span>
-              </span>
-              <span className="mt-1.5 block h-1.5 rounded-full bg-(--track)">
-                <span
-                  className="block h-full min-w-1.5 rounded-full bg-primary"
-                  style={{ width: `${(hop.ownMs / longest) * 100}%` }}
-                />
+              className="grid h-7 w-full grid-cols-[6.5rem_1fr_3rem] items-center gap-3 rounded-lg px-2 text-left hover:bg-(--hover)">
+              <span className="truncate">{names.get(hop.id)}</span>
+              <span
+                className="h-2 min-w-0.5 rounded-r-sm bg-(--answered)"
+                style={{ width: `${(hop.ownMs / longest) * 100}%` }}
+              />
+              <span className={`text-right ${hop.ownMs === longest ? "font-semibold" : "text-muted-foreground"}`}>
+                {formatLatency(hop.ownMs)}
               </span>
             </button>
           </li>
@@ -204,7 +212,7 @@ function Totals() {
               <dd className="font-medium">{formatLatency(latency.p95)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">99% within</dt>
+              <dt className="text-muted-foreground">99% within (p99)</dt>
               <dd className="font-medium">{formatLatency(latency.p99)}</dd>
             </div>
           </>
@@ -221,10 +229,9 @@ export function Results() {
   const loose = readiness.issues.filter((issue) => issue.severity === "warning");
   return (
     <>
-      <div className="flex h-12 shrink-0 items-center justify-between pr-2.5 pl-4 text-[13px]">
-        <span className="font-semibold">Results</span>
+      <span className="absolute top-3 right-2.5 z-10">
         <ClosePanel />
-      </div>
+      </span>
       <Scroll className="flex-1 text-[13px]">
         <Headline />
         <Message />
@@ -238,7 +245,7 @@ export function Results() {
                   value: formatRateCompact(lost),
                   tone: lost >= 1 ? "hot" : undefined,
                 },
-                { name: "Slowest 1%", value: p99 ? formatLatency(p99) : "–" },
+                { name: "Slowest 1% (p99)", value: p99 ? formatLatency(p99) : "–" },
               ]}
             />
           </Section>

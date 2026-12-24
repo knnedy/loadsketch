@@ -12,8 +12,7 @@ import {
 import {
   EdgeChangeset,
   NodeChangeset,
-  useReactFlow,
-} from "@xyflow/react";
+  useReactFlow, getViewportForBounds } from "@xyflow/react";
 import { useStore } from "zustand";
 import {
   useTopologyStore,
@@ -30,7 +29,7 @@ import { boxOf, freeSpot, type Point } from "@/lib/topology/placement";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppEdge, AppNode, TopologyNodeData } from "@/lib/topology/types";
 import { findingsOf, type Target } from "./findings";
-import { cardOf, isPart, lookOf } from "./kinds";
+import { cardOf, fit, isPart, lookOf } from "./kinds";
 import { createPlayback, type Playback } from "./playback";
 import { findSize, recordRun, SECONDS, type Outage } from "./recording";
 import { SPIKE } from "./sample";
@@ -143,7 +142,7 @@ function useWorkspaceValue(host: HTMLElement | null) {
     const showAll = () =>
       // Waits for React Flow to measure what was just added.
       setTimeout(
-        () => flow.fitView({ maxZoom: 1.1, padding: "40px", duration: calmly() }),
+        () => flow.fitView({ ...fit(), duration: calmly() }),
         60,
       );
     // Moves the view only when the component can't be seen.
@@ -170,6 +169,15 @@ function useWorkspaceValue(host: HTMLElement | null) {
     const keepMiddle = (change: () => void) => {
       const pane = host?.querySelector(".react-flow");
       const [width, height] = [pane?.clientWidth ?? 0, pane?.clientHeight ?? 0];
+      // Someone looking at everything still wants to see everything, larger.
+      const { maxZoom, minZoom, padding } = fit();
+      const all = getViewportForBounds(
+        flow.getNodesBounds(flow.getNodes()), width, height, minZoom, maxZoom, padding,
+      );
+      const seen = flow.getViewport();
+      const whole =
+        Math.abs(all.zoom - seen.zoom) < 0.01 &&
+        Math.hypot(all.x - seen.x, all.y - seen.y) < 4;
       change();
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
@@ -178,6 +186,10 @@ function useWorkspaceValue(host: HTMLElement | null) {
           const right = (pane.clientWidth - width) / 2;
           const down = (pane.clientHeight - height) / 2;
           if (!right && !down) return;
+          if (whole) {
+            flow.fitView({ ...fit(), duration: calmly() });
+            return;
+          }
           flow.setViewport({ x: x + right, y: y + down, zoom });
         }),
       );

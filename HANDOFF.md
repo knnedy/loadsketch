@@ -78,7 +78,8 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
   outages with a start and end, templates, find, files, image export and shortcuts
 - [x] After the user's review: results and the timeline can be closed, notes are redone
   as paper that grows with its text, and the browser's scrollbars are gone
-- [ ] Critique and polish with the `impeccable` skill, which the user is installing
+- [x] Critique and polish with the `impeccable` skill: the failure is the headline, a small
+  dock replaces the tool column, fewer controls and lines, larger diagram and text
 - [ ] Test it with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 

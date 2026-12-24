@@ -99,12 +99,17 @@ function Workspace() {
   useShortcuts({ find: () => setFinding(true), help: () => setHelping(true) });
   return (
     <div className="flex h-full flex-col">
-      <TopBar onHelp={() => setHelping(true)} />
+      <TopBar
+        open={open}
+        verdict={chosen || !showResults}
+        onFind={() => setFinding(true)}
+        onHelp={() => setHelping(true)}
+      />
       <div data-panel={open || undefined} className="workspace-grid min-h-0 flex-1">
-        <Rail onFind={() => setFinding(true)} onHelp={() => setHelping(true)} />
         <main className="flex min-h-0 min-w-0 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] border bg-(--canvas) max-sm:mx-2">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] bg-(--canvas) shadow-(--edge) max-sm:mx-2">
             <Canvas />
+            <Rail />
             {!showTimeline && <MiniPlayer />}
             <Library />
             {!library && (
@@ -142,7 +147,7 @@ function Workspace() {
 export function DesignScreen() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   return (
-    <div ref={setHost} className="design h-[calc(100dvh-2rem)] overflow-hidden">
+    <div ref={setHost} className="design h-dvh overflow-hidden">
       <TopologyProvider initialTopology={sample}>
         <ReactFlowProvider>
           {host && (

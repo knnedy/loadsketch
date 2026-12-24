@@ -1,21 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Group, Keyboard, LayoutTemplate, Plus, Search, StickyNote, Wand2 } from "lucide-react";
+import { Group, LayoutTemplate, Plus, StickyNote } from "lucide-react";
 import { useWorkspace } from "../use-workspace";
 
 function Tool({
   label,
   title = label,
   pressed,
-  main = false,
   onClick,
   children,
 }: {
   label: string;
   title?: string;
   pressed?: boolean;
-  main?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -25,46 +23,33 @@ function Tool({
       title={title}
       aria-pressed={pressed}
       onClick={onClick}
-      className="group/tool press flex w-14 flex-col items-center gap-1 rounded-lg py-1 text-[11px] leading-4 font-medium text-muted-foreground hover:text-foreground aria-pressed:text-foreground">
-      <span
-        className={`grid size-9 place-items-center rounded-[10px] transition-colors duration-150 [&_svg]:size-4.5 ${main ? "bg-primary text-primary-foreground group-hover/tool:opacity-90" : "group-hover/tool:bg-(--hover) group-aria-pressed/tool:bg-(--hover)"}`}>
-        {children}
-      </span>
+      className="press flex h-13 w-16 flex-col items-center justify-center gap-1 rounded-[10px] text-[11px] leading-3.5 font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground aria-pressed:bg-(--hover) aria-pressed:text-foreground [&_svg]:size-4.5 [&_svg]:text-foreground">
+      {children}
       {label}
     </button>
   );
 }
 
-export function Rail({ onFind, onHelp }: { onFind: () => void; onHelp: () => void }) {
-  const { library, openLibrary, addGroup, addNote, tidy } = useWorkspace();
+// Only what puts something on the canvas. The rest is in the top bar and by
+// the zoom.
+export function Rail() {
+  const { library, openLibrary, addGroup, addNote } = useWorkspace();
   const show = (tab: "components" | "templates") =>
     openLibrary(library?.tab === tab ? null : { tab });
   return (
-    <nav aria-label="Tools" className="flex flex-col items-center gap-1.5 py-1 max-sm:hidden">
-      <Tool main label="Add" title="Add a component (⌘K)" pressed={library?.tab === "components"} onClick={() => show("components")}>
+    <nav aria-label="Add to the canvas" className="bar absolute top-3 left-3 z-20 flex flex-col p-1 max-sm:hidden">
+      <Tool label="Add" title="Add a component (Ctrl K)" pressed={library?.tab === "components"} onClick={() => show("components")}>
         <Plus />
       </Tool>
-      <Tool label="Templates" pressed={library?.tab === "templates"} onClick={() => show("templates")}>
-        <LayoutTemplate />
-      </Tool>
-      <span aria-hidden className="my-1 h-px w-8 bg-border" />
-      <Tool label="Group" title="Group what is selected, or add an empty group (⌘G)" onClick={addGroup}>
+      <Tool label="Group" title="Group what is selected, or add an empty group (Ctrl G)" onClick={addGroup}>
         <Group />
       </Tool>
       <Tool label="Note" title="Add a note" onClick={() => addNote()}>
         <StickyNote />
       </Tool>
-      <Tool label="Tidy" title="Line everything up" onClick={tidy}>
-        <Wand2 />
+      <Tool label="Templates" pressed={library?.tab === "templates"} onClick={() => show("templates")}>
+        <LayoutTemplate />
       </Tool>
-      <Tool label="Find" title="Find something in the diagram (/)" onClick={onFind}>
-        <Search />
-      </Tool>
-      <span className="mt-auto [@media(max-height:640px)]:hidden">
-        <Tool label="Keys" title="Keyboard shortcuts (?)" onClick={onHelp}>
-          <Keyboard />
-        </Tool>
-      </span>
     </nav>
   );
 }

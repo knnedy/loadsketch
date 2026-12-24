@@ -1,23 +1,25 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, RotateCcw, X } from "lucide-react";
 import { useWorkspace } from "../use-workspace";
 import { Slider } from "./slider";
 
 export const button =
-  "press flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium [&_svg]:size-4";
+  "press flex h-8 items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium [&_svg]:size-4";
 export const primary = `${button} bg-primary text-primary-foreground hover:opacity-90`;
-export const secondary = `${button} border bg-(--raised) hover:bg-(--hover)`;
+export const secondary = `${button} bg-(--raised) shadow-(--edge) hover:bg-(--hover)`;
 
-export function ClosePanel() {
-  const { closePanel } = useWorkspace();
+// Closes what is on top: settings go back to the results they cover.
+export function ClosePanel({ covers = false }: { covers?: boolean }) {
+  const { closePanel, openResults, showResults } = useWorkspace();
+  const back = covers && showResults;
   return (
     <button
       type="button"
-      aria-label="Close panel"
-      title="Close"
-      onClick={closePanel}
+      aria-label={back ? "Back to results" : "Close panel"}
+      title={back ? "Back to results (Esc)" : "Close"}
+      onClick={back ? openResults : closePanel}
       className="press grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground max-lg:hidden">
       <X className="size-4" />
     </button>
@@ -34,9 +36,9 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="border-t px-4 py-4">
+    <section className="px-4 pt-3 pb-5">
       {title && (
-        <div className="mb-3 flex items-baseline justify-between gap-3">
+        <div className="mb-2.5 flex items-baseline justify-between gap-3">
           <h3 className="text-[13px] font-semibold">{title}</h3>
           {aside && <span className="text-xs text-muted-foreground">{aside}</span>}
         </div>
@@ -64,7 +66,7 @@ export function Disclosure({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex h-11 w-full items-center gap-2 px-4 text-left text-[13px] font-semibold hover:bg-(--hover) focus-visible:-outline-offset-2!">
+        className="flex h-10 w-full items-center gap-2 px-4 text-left text-[13px] font-semibold hover:bg-(--hover) focus-visible:-outline-offset-2!">
         <ChevronRight
           aria-hidden
           className={`size-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
@@ -139,19 +141,24 @@ export function Field({
   const text = mixed ? "Mixed" : isOff ? off : `${value}${unit}`;
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 pt-1.5 leading-4.5">
-          <span className="font-medium">{label}</span>
-          {changed && onReset && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="ml-2 text-xs text-primary hover:underline">
-              Reset
-            </button>
-          )}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 leading-4.5">
+          <span className="flex items-center gap-1 font-medium">
+            {label}
+            {changed && onReset && (
+              <button
+                type="button"
+                aria-label={`Reset ${label.toLowerCase()}`}
+                title="Back to the usual value"
+                onClick={onReset}
+                className="press relative grid size-4.5 place-items-center rounded text-muted-foreground after:absolute after:-inset-1 hover:bg-(--hover) hover:text-foreground">
+                <RotateCcw className="size-3" />
+              </button>
+            )}
+          </span>
+          <p className="mt-0.5 text-xs leading-4 text-pretty text-muted-foreground">{hint}</p>
         </div>
-        <label className="flex h-8 w-25 shrink-0 cursor-text items-center gap-1 rounded-lg border bg-(--well) px-2 has-focus-visible:border-primary">
+        <label className="flex h-8 w-22 shrink-0 cursor-text items-center gap-1 rounded-lg bg-(--well) px-2 shadow-(--edge) has-focus-visible:shadow-[0_0_0_1.5px_var(--primary)]">
           <input
             inputMode="decimal"
             aria-label={`${label}, exact value`}
@@ -188,7 +195,6 @@ export function Field({
         onChange={(next) => set(doubles ? fromStop(next) : next)}
         className="mt-1 w-full"
       />
-      <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -210,7 +216,7 @@ export function Choice<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="flex rounded-[10px] bg-(--track) p-0.5">
+        className="flex rounded-[10px] bg-(--slot) p-0.5">
         {options.map((option) => (
           <button
             key={option.value}
@@ -218,7 +224,7 @@ export function Choice<T extends string>({
             role="radio"
             aria-checked={option.value === value}
             onClick={() => onChange(option.value)}
-            className="press h-8 flex-1 rounded-lg px-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-checked:bg-(--raised) aria-checked:text-foreground aria-checked:shadow-sm">
+            className="press h-8 flex-1 rounded-lg px-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-checked:bg-(--slot-on) aria-checked:text-foreground aria-checked:shadow-sm">
             {option.label}
           </button>
         ))}
@@ -238,12 +244,12 @@ export function Figures({
 }) {
   return (
     <dl
-      className="grid gap-x-3"
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      className={`grid ${items.length > 2 ? "justify-between gap-x-3" : "justify-start gap-x-10"}`}
+      style={{ gridTemplateColumns: `repeat(${items.length}, auto)` }}>
       {items.map(({ name, value, tone }) => (
         <div key={name} className="min-w-0">
           <dd
-            className="truncate text-lg leading-6 font-semibold tracking-tight"
+            className="truncate text-base leading-5.5 font-semibold tracking-tight"
             style={{ color: tone && `var(--${tone})` }}>
             {value}
           </dd>

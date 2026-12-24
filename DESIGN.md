@@ -7,16 +7,19 @@
 
 One frame with fixed places, so nothing covers the diagram. The canvas is set into it.
 
-- **Top:** menu, project name, undo and a pill with the verdict. The pill opens results.
-- **Left:** add, templates, group, note, tidy, find. The library opens over the canvas
-  and stays, to add several. Components can be clicked or dragged in.
+- **Top:** menu, project name, undo, find and share. A pill with the verdict shows
+  whenever the results don't, so the answer is never said twice.
+- **On the canvas:** a small dock with only what adds something: add, group, note and
+  templates. Tidying up is next to the zoom. The library opens beside the dock and
+  stays, to add several. Components can be clicked or dragged in.
 - **Right:** one panel. It shows results, or the settings of what is selected: a
-  component, link, group, note or several at once.
-- **Bottom:** the run. Play, live totals, traffic, and a timeline of answered and lost
-  requests. Outages are striped, and a red strip marks when requests were lost.
-- **Closing things:** results and the run both close. The run shrinks to a small pill.
-  Command \ leaves only the canvas. With results closed, selecting something with
-  settings opens the panel until it is deselected.
+  component, link, group or several at once.
+- **Bottom:** the run. Controls on the left, live totals on the right, and a timeline of
+  answered and lost requests. Its floor is red while requests are lost, a label marks
+  where it breaks, and outages are striped.
+- **Closing things:** a cross closes what is on top, so settings go back to results.
+  The run shrinks to a small pill. Command \ leaves only the canvas. If everything was
+  in view before, the diagram grows into the space.
 - **Small screens:** the panel is a sheet, and the tools become one add button.
 
 ## How it helps
@@ -37,9 +40,17 @@ One frame with fixed places, so nothing covers the diagram. The canvas is set in
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.
 
-Type is Geist. Blue is traffic and actions, with its own
-step for charts in dark. Amber is waiting or nearly full, red is lost.
-Soft tints behind logos show the kind of component.
+## Type, colour and surfaces
+
+- **The failure is the largest text** (20px). A component's name in the panel is 17px,
+  figures are 16px, everything else is 13px, and labels are 12px or 11px. Type is Geist.
+- **One filled button at a time**, for the next step. Every other button is quiet.
+- Blue is traffic and actions, with its own step for charts in dark. Amber is waiting or
+  nearly full, red is lost. Soft tints behind logos show the kind of component.
+- **An edge is drawn once.** What sits on a surface gets a hairline (`--edge`), and what
+  floats gets one soft lift (`--lift`), never a border and a wide shadow together.
+- Space separates sections. Lines are kept for the parts that fold open.
+- p99 is spelled out once per screen as "Slowest 1% (p99)".
 
 ## What we learned
 

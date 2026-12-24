@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Group, StickyNote, Trash2, Copy } from "lucide-react";
+import { ArrowRight, Group, StickyNote, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { PRESETS } from "@/lib/simulation/presets";
@@ -9,7 +9,7 @@ import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import type { AppNode } from "@/lib/topology/types";
 import { Colours } from "../canvas/colours";
 import { Tile } from "../canvas/part-node";
-import { isArea, isNote, isPart, lookOf, nameOf } from "../kinds";
+import { isNote, isPart, lookOf, nameOf } from "../kinds";
 import { useWorkspace } from "../use-workspace";
 import { Scroll } from "../scroll";
 import { ClosePanel, Field, secondary, Section } from "./controls";
@@ -30,7 +30,7 @@ function NameField({ value, onChange }: { value: string; onChange: (value: strin
         else event.target.value = value;
       }}
       onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="-ml-1 w-full truncate rounded bg-transparent px-1 text-[15px] leading-5.5 font-semibold hover:bg-(--hover)"
+      className="-ml-1 w-full truncate rounded bg-transparent px-1 text-[17px] leading-6 font-semibold tracking-[-0.015em] hover:bg-(--hover)"
     />
   );
 }
@@ -46,38 +46,27 @@ function Frame({
   subtitle: string;
   children: ReactNode;
 }) {
-  const { openResults, duplicate, remove } = useWorkspace();
-  const copies = useTopologyStore((s) => s.nodes.some((n) => n.selected && !isArea(n)));
+  const { remove } = useWorkspace();
+  // Anything else has its own bar next to it on the canvas.
+  const link = useTopologyStore((s) => !s.nodes.some((n) => n.selected));
   return (
     <>
-      <div className="flex h-12 shrink-0 items-center px-2.5 text-[13px]">
-        <button
-          type="button"
-          onClick={openResults}
-          className="press flex h-8 items-center gap-1.5 rounded-lg px-1.5 pr-2.5 font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground">
-          <ArrowLeft className="size-4" />
-          Results
-        </button>
-        <span className="ml-auto flex text-muted-foreground">
-          {copies && (
-            <button type="button" aria-label="Duplicate" title="Duplicate" onClick={duplicate} className="press grid size-8 place-items-center rounded-lg hover:bg-(--hover) hover:text-foreground">
-              <Copy className="size-4" />
+      <header className="flex shrink-0 items-center gap-3 pt-3.5 pr-2.5 pb-3.5 pl-4 max-lg:pt-6">
+        {sign}
+        <div className="min-w-0 flex-1">
+          {title}
+          <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
+        </div>
+        <span className="flex self-start">
+          {link && (
+            <button type="button" aria-label="Remove" title="Remove" onClick={remove} className="press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+              <Trash2 className="size-4" />
             </button>
           )}
-          <button type="button" aria-label="Remove" title="Remove" onClick={remove} className="press grid size-8 place-items-center rounded-lg hover:bg-(--hover) hover:text-foreground">
-            <Trash2 className="size-4" />
-          </button>
-          <ClosePanel />
+          <ClosePanel covers />
         </span>
-      </div>
+      </header>
       <Scroll className="flex-1 text-[13px]">
-        <header className="flex items-center gap-3 px-4 pt-1 pb-4">
-          {sign}
-          <div className="min-w-0 flex-1">
-            {title}
-            <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
-          </div>
-        </header>
         <Message />
         {children}
       </Scroll>
@@ -91,7 +80,7 @@ const Sign = ({ children }: { children: ReactNode }) => (
   </span>
 );
 const Heading = ({ children }: { children: ReactNode }) => (
-  <h2 className="truncate text-[15px] leading-5.5 font-semibold">{children}</h2>
+  <h2 className="truncate text-[17px] leading-6 font-semibold tracking-[-0.015em]">{children}</h2>
 );
 
 function Contents({ id }: { id: string }) {

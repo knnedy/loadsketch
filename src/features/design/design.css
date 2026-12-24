@@ -47,7 +47,7 @@
 }
 
 .design {
-  --radius: 12px;
+  --radius: 10px;
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --card-foreground: var(--foreground);
@@ -55,7 +55,11 @@
   --accent: var(--hover);
   --muted: var(--track);
   --hover: color-mix(in oklch, var(--foreground) 6%, transparent);
-  --lift: 0 1px 2px oklch(0.2 0.02 260 / 6%), 0 8px 24px oklch(0.2 0.02 260 / 10%);
+  /* One hairline for what sits on a surface, one soft lift for what floats. */
+  --edge: 0 0 0 1px var(--border);
+  --slot: var(--track);
+  --slot-on: var(--raised);
+  --lift: 0 0 0 1px oklch(0.2 0.02 260 / 7%), 0 2px 4px oklch(0.2 0.02 260 / 5%), 0 6px 16px -4px oklch(0.2 0.02 260 / 12%);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --now: 0%;
   font-family: var(--font-geist-sans), sans-serif;
@@ -64,30 +68,35 @@
   background: var(--background);
 }
 .dark .design {
-  --lift: 0 1px 2px oklch(0 0 0 / 30%), 0 10px 28px oklch(0 0 0 / 40%);
+  --slot: var(--well);
+  --slot-on: var(--track);
+  --lift: 0 0 0 1px var(--border), 0 6px 16px -4px oklch(0 0 0 / 50%);
 }
 
 /* Tools, canvas and answers side by side, so nothing covers the diagram. */
 .design .workspace-grid {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  padding-right: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 10px;
 }
 .design .workspace-grid[data-panel] {
-  grid-template-columns: 64px minmax(0, 1fr) 328px;
+  grid-template-columns: minmax(0, 1fr) 328px;
   padding-right: 0;
+}
+.design .side-panel {
+  position: relative;
 }
 .design .side-panel:not([data-open]) {
   display: none;
 }
 @media (min-width: 1600px) {
   .design .workspace-grid[data-panel] {
-    grid-template-columns: 64px minmax(0, 1fr) 360px;
+    grid-template-columns: minmax(0, 1fr) 360px;
   }
 }
 @media (max-width: 1023px) {
   .design .workspace-grid[data-panel] {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     padding-right: 10px;
   }
   .design .side-panel {
@@ -96,27 +105,33 @@
     z-index: 40;
     height: min(62dvh, 560px);
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: 16px;
     box-shadow: var(--lift);
   }
 }
 @media (max-width: 639px) {
   .design .workspace-grid:is(*, [data-panel]) {
-    grid-template-columns: minmax(0, 1fr);
-    padding-right: 0;
+    padding-inline: 0;
   }
 }
 
-/* The few things that float: menus, the library and the bar on a selection. */
-.design .panel {
-  background: var(--card);
-  border: 1px solid var(--border);
+/* What floats: menus and the library, and the small bars on the canvas. */
+.design :is(.panel, .bar) {
+  background: var(--raised);
   border-radius: 14px;
   box-shadow: var(--lift);
 }
+.design .bar {
+  border-radius: 12px;
+}
 .design .panel .panel {
   box-shadow: none;
+}
+
+/* What a chart is drawn on when it isn't on a card. */
+.design .chart-well {
+  --surface: var(--well);
+  background: var(--surface);
 }
 
 .design .press {
@@ -209,7 +224,7 @@
 /* The card's edge carries its state. */
 .design .card {
   border-color: var(--border);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 5%), 0 4px 12px oklch(0.2 0.02 260 / 4%);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 4%);
   transition:
     border-color 200ms ease,
     box-shadow 160ms ease;
@@ -435,8 +450,7 @@
 }
 .design .react-flow__attribution {
   background: transparent;
-  color: var(--muted-foreground);
-  opacity: 0.6;
+  font-size: 11px;
 }
 
 /* An outage on the timeline. The stripes tell it apart from lost requests. */

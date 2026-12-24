@@ -9,17 +9,20 @@ import type {
 } from "@/lib/topology/types";
 import { CARD, CLIENT } from "./kinds";
 
-const GAP = 56;
-const PAD = 24;
-const TITLE = 48;
+const GAP = 40;
+// Room for the label of the link that turns up to the queue.
+const TURN = 72;
+const PAD = 16;
+const TITLE = 46;
 const STEP = CARD.width + GAP;
 const AREA = {
   width: STEP + CARD.width + PAD * 2,
   height: TITLE + CARD.height + PAD,
 };
-const LOWER = AREA.height + 28;
+const LOWER = AREA.height + 24;
 const ROW = LOWER + TITLE;
-const column = (n: number) => (n ? CLIENT.width + GAP + STEP * (n - 1) : 0);
+const column = (n: number) =>
+  (n ? CLIENT.width + GAP + STEP * (n - 1) : 0) + (n > 2 ? TURN - GAP : 0);
 
 const area = (id: string, label: string, color: string, y: number): AppNode => ({
   id,

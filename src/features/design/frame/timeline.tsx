@@ -43,12 +43,12 @@ function Now() {
       show: "max-sm:hidden",
     },
     { name: "Lost", value: perSecond(lost), sign: "var(--hot-fill)", hot: lost >= 0.5 },
-    { name: "Slowest 1%", value: slowestIn(frame, run.graph), show: "max-xl:hidden" },
+    { name: "p99", value: slowestIn(frame, run.graph), show: "max-xl:hidden" },
   ];
   return (
-    <dl className="flex gap-6 text-[13px] max-md:gap-4">
+    <dl className="flex gap-5 text-[13px] max-md:gap-4">
       {items.map(({ name, value, sign, hot, show = "" }) => (
-        <div key={name} className={`flex items-baseline gap-2 ${show}`}>
+        <div key={name} className={`flex items-baseline gap-1.5 ${show}`}>
           <dt className="flex items-center gap-1.5 text-muted-foreground">
             {sign && <span aria-hidden className="size-2 rounded-xs" style={{ background: sign }} />}
             {name}
@@ -74,15 +74,15 @@ function Scrubber() {
     const top = Math.max(1, ...sent) * 1.05;
     // Lost requests hang from the top of the sent line.
     const answered = sent.map((value, i) => Math.max(0, value - lost[i]));
-    // Small losses are a thin line at true scale, so a strip marks when.
+    // Small losses are a thin line at true scale, so the floor marks when.
     const marks = lost.map(
       (value, i) =>
-        `${value >= 0.5 ? "var(--hot-fill)" : "var(--track)"} ${i}% ${i + 1}%`,
+        `${value >= 0.5 ? "var(--hot-fill)" : "transparent"} ${i}% ${i + 1}%`,
     );
     return {
       sent: linePath(sent, top),
       answered: linePath(answered, top),
-      strip: `linear-gradient(to right, ${marks.join(",")})`,
+      floor: `linear-gradient(to right, ${marks.join(",")})`,
     };
   }, [frames]);
   const peek = hover ? frames[hover - 1] : null;
@@ -90,7 +90,7 @@ function Scrubber() {
   return (
     <div className="relative">
       <div
-        className="relative h-13 rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
+        className="chart-well relative h-14 rounded-[10px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           const share = (event.clientX - box.left) / box.width;
@@ -102,18 +102,19 @@ function Scrubber() {
             aria-hidden
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="absolute inset-0 size-full">
+            className="absolute inset-0 size-full rounded-[10px]">
             <path d={`${drawn.sent}L100,100L0,100Z`} fill="var(--hot-fill)" />
-            <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--background)" />
+            <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--surface)" />
             <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--answered)" opacity=".24" />
             <path d={drawn.answered} fill="none" stroke="var(--answered)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
           </svg>
         )}
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-(--now) bg-background opacity-50" />
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-(--now) rounded-r-[10px] bg-(--surface) opacity-55" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.75" style={{ background: drawn?.floor }} />
         {outages.map(({ id, from, until }) => (
           <span
             key={id}
-            className="outage pointer-events-none absolute inset-y-0 flex items-end overflow-hidden p-1 text-[11px] leading-4 font-medium whitespace-nowrap"
+            className="outage pointer-events-none absolute inset-y-0 flex items-start overflow-hidden p-1 text-[11px] leading-4 font-medium whitespace-nowrap"
             style={{
               left: `${(from / SECONDS) * 100}%`,
               width: `${((until - from) / SECONDS) * 100}%`,
@@ -156,8 +157,7 @@ function Scrubber() {
           className="absolute inset-0 size-full cursor-ew-resize opacity-0"
         />
       </div>
-      <div aria-hidden className="mt-1 h-1 rounded-full bg-(--track)" style={{ background: drawn?.strip }} />
-      <div aria-hidden className="mt-1 flex justify-between text-[11px] leading-4 text-muted-foreground">
+      <div aria-hidden className="mt-1.5 flex justify-between text-[11px] leading-4 text-muted-foreground">
         {[0, 1, 2, 3, 4, 5].map((minute) => (
           <span key={minute}>{minute}:00</span>
         ))}
@@ -165,12 +165,12 @@ function Scrubber() {
       {problem && (
         <button
           type="button"
-          aria-label={problem.title}
           title={problem.title}
           onClick={() => goTo({ kind: "node", id: problem.id }, problem.second)}
-          className="press absolute top-12.5 z-10 size-3.5 -translate-x-1/2 rounded-full border-2 border-background bg-(--hot-fill) after:absolute after:-inset-2"
-          style={{ left: place(problem.second) }}
-        />
+          className={`press absolute top-7 z-10 h-5 rounded-md bg-(--raised) px-1.5 text-[11px] font-semibold whitespace-nowrap text-(--hot) shadow-(--edge) after:absolute after:-inset-1.5 ${problem.second > SECONDS * 0.8 ? "-translate-x-full -ml-1.5" : "ml-1.5"}`}
+          style={{ left: place(problem.second) }}>
+          Breaks at {clock(problem.second)}
+        </button>
       )}
     </div>
   );
@@ -201,7 +201,7 @@ export function MiniPlayer() {
   return (
     <section
       aria-label="Run"
-      className="panel enter absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-full! p-1 text-[13px]">
+      className="bar enter absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-full! p-1 text-[13px]">
       <PlayButton />
       <span className="w-8 font-semibold">{clock(second)}</span>
       <span aria-hidden className="h-1 w-28 overflow-hidden rounded-full bg-(--track) max-sm:w-16">
@@ -225,30 +225,29 @@ export function Timeline() {
   const speed = usePlayback((s) => s.speed);
   const setSpeed = usePlayback((s) => s.setSpeed);
   return (
-    <section aria-label="Run" className="px-3 pt-2.5 pb-2">
-      <div className="mb-3 flex items-center gap-3">
+    <section aria-label="Run" className="px-1 pt-2.5 pb-2 max-sm:px-3">
+      <div className="mb-2.5 flex items-center gap-2">
         <PlayButton />
-        <span className="w-9 text-sm font-semibold">{clock(second)}</span>
-        <div role="group" aria-label="Speed" className="flex text-xs font-medium max-sm:hidden">
-          {SPEEDS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={speed === value}
-              onClick={() => setSpeed(value)}
-              className="press h-7 min-w-8 rounded-md px-1.5 text-muted-foreground hover:text-foreground aria-pressed:bg-(--track) aria-pressed:text-foreground">
-              {value}×
-            </button>
-          ))}
-        </div>
-        <span className="mx-auto max-sm:mx-0"><Now /></span>
-        <span className="max-sm:ml-auto"><Traffic /></span>
+        <span className="ml-1 text-sm font-semibold">
+          {clock(second)}
+          <span className="font-normal text-muted-foreground max-sm:hidden"> / {clock(SECONDS)}</span>
+        </span>
+        <button
+          type="button"
+          aria-label={`Speed, ${speed} times`}
+          title="Change the speed"
+          onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
+          className="press h-8 min-w-10 rounded-lg px-2 text-[13px] font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground max-sm:hidden">
+          {speed}×
+        </button>
+        <Traffic />
+        <span className="ml-auto"><Now /></span>
         <button
           type="button"
           aria-label="Close the timeline"
           title="Close"
           onClick={toggleTimeline}
-          className="press -ml-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+          className="press ml-1 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
           <ChevronDown className="size-4" />
         </button>
       </div>

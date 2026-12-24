@@ -27,7 +27,7 @@ const FAR = 0.45;
 export function Tile({
   icon,
   kind,
-  size = 32,
+  size = 34,
 }: {
   icon: string;
   kind: string;
@@ -78,10 +78,10 @@ export const PartNode = memo(function PartNode({
           <div className="flex items-center gap-2.5">
             <Tile icon={icon} kind={kind} />
             <div className="min-w-0 flex-1">
-              <div title={data.label} className="truncate text-sm leading-4.5 font-semibold">
+              <div title={data.label} className="truncate text-[15px] leading-5 font-semibold tracking-[-0.01em]">
                 {data.label}
               </div>
-              <div className="truncate text-xs leading-4 text-muted-foreground">
+              <div className="truncate text-[13px] leading-4 text-muted-foreground">
                 {/* The small traffic card has room for one of the two. */}
                 {[!(source && p99) && type, p99 && `p99 ${formatLatency(p99)}`]
                   .filter(Boolean)
@@ -96,13 +96,13 @@ export const PartNode = memo(function PartNode({
               </span>
             )}
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
             <span
-              className={`flex items-center gap-1.5 truncate text-base leading-5 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
+              className={`flex items-center gap-1.5 truncate text-lg leading-5.5 font-semibold tracking-[-0.015em] ${alert ? "text-(--health-text)" : ""}`}>
               {now?.down && <PowerOff aria-hidden className="size-3.5" />}
               {reading?.value ?? "–"}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] text-muted-foreground">
               {reading?.detail}
             </span>
           </div>

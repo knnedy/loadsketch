@@ -66,6 +66,17 @@ export function lookOf({
   };
 }
 
+// Shows everything without going under the tools at the top left.
+export const FIT = {
+  maxZoom: 1.1,
+  minZoom: 0.24,
+  padding: { left: "100px", right: "28px", top: "36px", bottom: "60px" },
+} as const;
+export const fit = () =>
+  matchMedia("(min-width: 640px)").matches
+    ? FIT
+    : { ...FIT, padding: "20px" as const };
+
 export const CARD = { width: 216, height: 132 };
 export const CLIENT = { width: 152, height: 132 };
 export const cardOf = (preset: PresetKey) =>

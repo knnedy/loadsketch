@@ -23,7 +23,7 @@ import {
 import { componentCatalog } from "@/lib/catalog/components";
 import { isConnectionValid } from "@/lib/topology/connection";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
-import { CARD } from "../kinds";
+import { CARD, fit } from "../kinds";
 import { useWorkspace } from "../use-workspace";
 import { CanvasMenu, type MenuTarget } from "./canvas-menu";
 import { useDrag } from "./drag";
@@ -160,7 +160,7 @@ export function Canvas() {
             minZoom={0.15}
             maxZoom={2}
             fitView
-            fitViewOptions={{ maxZoom: 1.1, minZoom: 0.24, padding: "40px" }}
+            fitViewOptions={fit()}
             className="bg-(--canvas)!">
             <Background
               variant={BackgroundVariant.Dots}

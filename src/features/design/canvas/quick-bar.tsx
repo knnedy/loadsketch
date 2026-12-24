@@ -52,9 +52,11 @@ export function QuickBar() {
     <NodeToolbar
       nodeId={selected.map((item) => item.id)}
       isVisible
+      // A group lies under the cards, and its bar must not.
+      style={{ zIndex: 1000 }}
       position={Position.Top}
       offset={10}>
-      <div className="panel flex items-center p-1">
+      <div className="bar flex items-center p-1">
         {several && (
           <span className="px-2 text-[13px] text-muted-foreground">
             {selected.length} selected
