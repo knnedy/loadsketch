@@ -9,7 +9,12 @@ import type {
 } from "@/lib/topology/types";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { CapacityField } from "./capacity-field";
-import { Callout, Section, Segmented, type SegmentOption } from "@/components/field-parts";
+import {
+  Callout,
+  Section,
+  Segmented,
+  type SegmentOption,
+} from "@/components/field-parts";
 
 const STYLE_OPTIONS: SegmentOption<EdgeStyle>[] = [
   {

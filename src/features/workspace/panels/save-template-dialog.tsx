@@ -17,7 +17,10 @@ import {
   MAX_TEMPLATE_NAME_LENGTH,
 } from "@/lib/utils";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
-import { saveAsTemplate, type TemplateActionError } from "../actions/template-actions";
+import {
+  saveAsTemplate,
+  type TemplateActionError,
+} from "../actions/template-actions";
 
 export function describeTemplateError(error: TemplateActionError) {
   switch (error) {

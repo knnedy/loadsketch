@@ -1,9 +1,9 @@
 # Project status
 
-Stage 0 research, 2026-12-24, updated at the end of Stage 1. Faultscape is a working product with a well-tested
+Stage 0 research, 2026-12-24, updated at the end of Stage 2. Faultscape is a working product with a well-tested
 engine. It is not ready to launch.
 
-Paths starting with `_` are under `src/app/projects/[id]/`.
+Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
 
 ## Where the project is
 
@@ -53,11 +53,11 @@ stage comes up.
    PostgreSQL, DynamoDB and Cassandra simulate identically.
 6. **Open:** any cycle stops a run (`src/lib/simulation/graph.ts`).
 7. **Open:** load profile and killed nodes are not saved or shared
-   (`_store/simulation-store.ts`).
+   (`src/features/run/store/simulation-store.ts`).
 8. **Open:** two tabs overwrite each other; saves have no version check
-   (`_actions/actions.ts`).
+   (`src/features/workspace/actions/save-actions.ts`).
 9. **Open:** `validateTopology` keeps unknown fields, has no text limits, and
-   does not clean group or note data (`_lib/topology-io.ts`).
+   does not clean group or note data (`src/lib/topology/io.ts`).
 10. **Fixed:** Better Auth is past the 1.7.16 security release, `shadcn` is a dev
     dependency, and every file uses `cn` from `src/lib/utils`.
 11. **Open:** see engine timing below.
@@ -70,7 +70,7 @@ stage comes up.
   actions stop at 1 MB and notes have no size limit. Autosave would treat that as
   a network error and keep retrying.
 - **Repeated built-in templates overlap (high confidence):** they always land at
-  the same spot (`_store/slices/diagram-slice.ts`).
+  the same spot (`src/features/diagram/store/slices/diagram-slice.ts`).
 - **Tests cover logic only:** no component, server action or browser tests.
 
 ## Engine timing

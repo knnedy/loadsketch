@@ -12,6 +12,12 @@ React Flow, Zustand + zundo, Drizzle + Postgres, Better Auth, pnpm.
 - `pnpm dev`, `pnpm build`, `pnpm lint`
 - `pnpm typecheck`, `pnpm test`
 
+## Structure
+
+- `src/app` holds routes only. `src/features/<name>` holds the code behind them.
+- `src/lib` is pure code, `src/components` is shared UI, `src/server` is data access.
+- Imports go one way, enforced by ESLint. See docs/adr/0001-feature-structure.md.
+
 ## Rules
 
 - Bottom-up order: engine -> stores -> server -> hooks -> UI. Ask before big structural changes.
