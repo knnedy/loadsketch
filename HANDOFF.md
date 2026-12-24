@@ -15,7 +15,7 @@ Update this file with each commit.
 - [x] Import `cn` from `src/lib/utils` and drop the `cn` package
 - [x] Move `shadcn` to dev dependencies
 - [x] Keep saved browser settings when the `loadscape:` keys change
-- [ ] Rename Loadscape to Faultscape everywhere except the database
+- [x] Rename Loadscape to Faultscape everywhere except the database
 - [ ] Replace the boilerplate README
 - [ ] CI workflow
 - [ ] Move to `@xyflow/react` 13

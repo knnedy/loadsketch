@@ -41,7 +41,7 @@ export function SignInForm({ redirectTo }: { redirectTo: string }) {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          Sign in to Loadscape
+          Sign in to Faultscape
         </h1>
         <p className="text-sm text-muted-foreground">
           Pick up your diagrams where you left off.

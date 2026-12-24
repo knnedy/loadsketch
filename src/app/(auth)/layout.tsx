@@ -21,7 +21,7 @@ export default function AuthLayout({
         <Link
           href="/"
           className="w-fit text-base font-semibold tracking-tight text-foreground">
-          Loadscape
+          Faultscape
         </Link>
         <main className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-sm">{children}</div>

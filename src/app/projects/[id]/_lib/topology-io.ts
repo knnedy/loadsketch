@@ -107,7 +107,7 @@ export function validateTopology(raw: unknown): {
     !Array.isArray(raw.nodes) ||
     !Array.isArray(raw.edges)
   ) {
-    throw new Error("This doesn't look like a Loadscape diagram.");
+    throw new Error("This doesn't look like a Faultscape diagram.");
   }
   if (raw.version !== undefined && raw.version !== TOPOLOGY_FILE_VERSION) {
     throw new Error(`Unsupported diagram version: ${String(raw.version)}.`);

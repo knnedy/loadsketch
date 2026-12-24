@@ -6,7 +6,7 @@ import { ProjectsBrowser } from "./_components/projects-browser";
 import { ProjectsSearchProvider } from "./_components/projects-search";
 import { EmptyProjects } from "./_components/empty-projects";
 
-export const metadata: Metadata = { title: "Projects | Loadscape" };
+export const metadata: Metadata = { title: "Projects | Faultscape" };
 
 export default async function ProjectsPage() {
   const { user } = await requireSession();

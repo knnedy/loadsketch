@@ -19,7 +19,7 @@ export function useDiagramFiles() {
     if (nodes.length === 0) return;
     try {
       const dataUrl = await renderCanvasToPng(getNodesBounds(nodes));
-      downloadUrl(dataUrl, "loadscape-diagram.png");
+      downloadUrl(dataUrl, "faultscape-diagram.png");
     } catch (error) {
       console.error("PNG export failed", error);
     }
@@ -30,7 +30,7 @@ export function useDiagramFiles() {
     if (nodes.length === 0) return;
     downloadText(
       serializeTopology(nodes, edges),
-      "loadscape-diagram.json",
+      "faultscape-diagram.json",
       "application/json",
     );
   }

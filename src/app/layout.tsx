@@ -14,7 +14,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Loadscape",
+  title: "Faultscape",
   description: "Design and stress-test system architectures on a live canvas.",
 };
 

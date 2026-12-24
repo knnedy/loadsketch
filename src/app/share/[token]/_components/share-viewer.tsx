@@ -34,7 +34,7 @@ function ViewerLayout({
       <div className="absolute top-4 left-4 z-20 flex h-10 items-center gap-2.5 rounded-2xl border border-border bg-card/95 pr-3 pl-1.5 shadow-lg backdrop-blur-sm">
         <Link
           href="/"
-          aria-label="Loadscape"
+          aria-label="Faultscape"
           className="flex h-8 w-8 items-center justify-center rounded-lg text-primary transition-colors hover:bg-accent">
           <Waypoints size={16} />
         </Link>
