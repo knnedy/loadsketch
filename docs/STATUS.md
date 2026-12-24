@@ -56,8 +56,8 @@ stage comes up.
    (`src/features/run/store/simulation-store.ts`).
 8. **Open:** two tabs overwrite each other; saves have no version check
    (`src/features/workspace/actions/save-actions.ts`).
-9. **Open:** `validateTopology` keeps unknown fields, has no text limits, and
-   does not clean group or note data (`src/lib/topology/io.ts`).
+9. **Fixed:** `validateTopology` builds nodes and edges from known fields only and
+   limits text (`src/lib/topology/io.ts`, `limits.ts`).
 10. **Fixed:** Better Auth is past the 1.7.16 security release, `shadcn` is a dev
     dependency, and every file uses `cn` from `src/lib/utils`.
 11. **Open:** see engine timing below.

@@ -1,4 +1,5 @@
 import { componentCatalog } from "@/lib/catalog/components";
+import { groupColorPalette } from "@/lib/catalog/group-colors";
 import {
   sanitizeBackoff,
   sanitizeBreakerCooldown,
@@ -7,29 +8,33 @@ import {
   sanitizeRetries,
   sanitizeShare,
 } from "@/lib/simulation/presets";
-import type { AppNode, AppEdge } from "./types";
+import {
+  MAX_COORDINATE,
+  MAX_EDGES,
+  MAX_ID_LENGTH,
+  MAX_LABEL_LENGTH,
+  MAX_NODES,
+  MAX_NOTE_LENGTH,
+  MAX_SIZE,
+} from "./limits";
+import { markersForDirection } from "./markers";
+import type {
+  AppEdge,
+  AppNode,
+  EdgeDirection,
+  TopologyEdgeData,
+} from "./types";
 
 export const TOPOLOGY_FILE_VERSION = 1;
-export const MAX_NODES = 500;
-export const MAX_EDGES = 1000;
+
+type Raw = Record<string, unknown>;
 
 const NODE_TYPES = new Set(["component", "group-container", "note"]);
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-const OVERRIDE_KEYS = [
-  "capacity",
-  "instances",
-  "buffer",
-  "hitRatio",
-  "fanout",
-  "latencyMs",
-  "failRate",
-  "rps",
-  "timeoutMs",
-  "rateLimit",
-  "rateBurst",
-];
+const catalogById = new Map(componentCatalog.map((item) => [item.id, item]));
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Raw {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -45,44 +50,124 @@ function stripTransient<T extends object>(item: T): T {
   return rest as T;
 }
 
-// Invalid override values are dropped so the component falls back to its
-// preset, and valid ones are clamped to the engine's ranges.
-function sanitizeNodeData(
-  data: Record<string, unknown>,
-): Record<string, unknown> {
-  const rest = { ...data };
-  for (const key of OVERRIDE_KEYS) delete rest[key];
-  return { ...rest, ...sanitizeOverrides(data) };
+// Ids become object keys in the engine, so names every object already has,
+// like "constructor", are refused.
+function isId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_ID_LENGTH &&
+    !(value in Object.prototype)
+  );
 }
 
-// Edge policy values are handled the same way: invalid ones are dropped so
-// the connection falls back to the defaults, and valid ones are clamped.
-function sanitizeEdgeData(
-  data: Record<string, unknown>,
-): Record<string, unknown> {
-  const {
-    share,
-    retries,
-    backoffMs,
-    breakerThreshold,
-    breakerCooldownMs,
-    ...rest
-  } = data;
-  const policy = {
-    share: sanitizeShare(share),
-    retries: sanitizeRetries(retries),
-    backoffMs: sanitizeBackoff(backoffMs),
-    breakerThreshold: sanitizeBreakerThreshold(breakerThreshold),
-    breakerCooldownMs: sanitizeBreakerCooldown(breakerCooldownMs),
-  };
+function defined<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as Partial<T>;
+}
+
+function label(value: unknown, fallback: string): string {
+  return typeof value === "string"
+    ? value.slice(0, MAX_LABEL_LENGTH)
+    : fallback;
+}
+
+function color(value: unknown): string {
+  return typeof value === "string" && HEX_COLOR.test(value)
+    ? value
+    : groupColorPalette[0];
+}
+
+function coordinate(value: unknown): number {
+  return Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, Number(value)));
+}
+
+function size(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.min(value, MAX_SIZE)
+    : undefined;
+}
+
+// Invalid overrides are dropped so the component falls back to its preset,
+// and valid ones are clamped to the engine's ranges.
+function cleanNodeData(type: string, data: Raw): Raw {
+  if (type === "group-container") {
+    return { label: label(data.label, "Group"), color: color(data.color) };
+  }
+  if (type === "note") {
+    const text = typeof data.text === "string" ? data.text : "";
+    if (text.length > MAX_NOTE_LENGTH) {
+      throw new Error(
+        `A note is too long. The limit is ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`,
+      );
+    }
+    return { text, color: color(data.color) };
+  }
+  const item = catalogById.get(String(data.componentId));
+  if (!item) throw new Error(`Unknown component: ${String(data.componentId)}.`);
   return {
-    style: "sync",
-    direction: "forward",
-    ...rest,
-    ...Object.fromEntries(
-      Object.entries(policy).filter(([, value]) => value !== undefined),
-    ),
+    componentId: item.id,
+    label: label(data.label, item.label),
+    category: item.category,
+    ...sanitizeOverrides(data),
   };
+}
+
+// Builds a new object from known fields, so nothing else is ever stored.
+function cleanNode(node: Raw): AppNode {
+  const type = String(node.type);
+  const position = node.position as Raw;
+  const style = isRecord(node.style)
+    ? defined({ width: size(node.style.width), height: size(node.style.height) })
+    : {};
+  return {
+    id: node.id,
+    type,
+    position: { x: coordinate(position.x), y: coordinate(position.y) },
+    ...defined({ width: size(node.width), height: size(node.height) }),
+    ...(Object.keys(style).length > 0 ? { style } : {}),
+    ...(node.parentId ? { parentId: node.parentId } : {}),
+    ...(node.parentId && node.extent === "parent" ? { extent: "parent" } : {}),
+    ...(type === "group-container" ? { zIndex: -1 } : {}),
+    data: cleanNodeData(type, node.data as Raw),
+  } as AppNode;
+}
+
+function cleanEdgeData(data: Raw): TopologyEdgeData {
+  const direction: EdgeDirection =
+    data.direction === "bidirectional" || data.direction === "none"
+      ? data.direction
+      : "forward";
+  return {
+    style: data.style === "async" ? "async" : "sync",
+    direction,
+    ...defined({
+      label: typeof data.label === "string" ? label(data.label, "") : undefined,
+      share: sanitizeShare(data.share),
+      retries: sanitizeRetries(data.retries),
+      backoffMs: sanitizeBackoff(data.backoffMs),
+      breakerThreshold: sanitizeBreakerThreshold(data.breakerThreshold),
+      breakerCooldownMs: sanitizeBreakerCooldown(data.breakerCooldownMs),
+    }),
+  };
+}
+
+function cleanEdge(edge: Raw): AppEdge {
+  const data = cleanEdgeData(isRecord(edge.data) ? edge.data : {});
+  const handle = (value: unknown) => (isId(value) ? value : undefined);
+  return {
+    id: edge.id,
+    source: edge.source,
+    target: edge.target,
+    type: "component",
+    ...defined({
+      sourceHandle: handle(edge.sourceHandle),
+      targetHandle: handle(edge.targetHandle),
+      ...markersForDirection(data.direction),
+    }),
+    data,
+  } as AppEdge;
 }
 
 export function serializeTopology(nodes: AppNode[], edges: AppEdge[]): string {
@@ -97,7 +182,7 @@ export function serializeTopology(nodes: AppNode[], edges: AppEdge[]): string {
   );
 }
 
-// Shared by JSON import and the save action. Treats input as untrusted.
+// Shared by JSON import and every server action that stores a diagram.
 export function validateTopology(raw: unknown): {
   nodes: AppNode[];
   edges: AppEdge[];
@@ -116,13 +201,12 @@ export function validateTopology(raw: unknown): {
     throw new Error("This diagram is too large.");
   }
 
-  const componentIds = new Set(componentCatalog.map((c) => c.id));
   const nodeIds = new Set<string>();
 
   for (const node of raw.nodes) {
     if (
       !isRecord(node) ||
-      typeof node.id !== "string" ||
+      !isId(node.id) ||
       typeof node.type !== "string" ||
       !NODE_TYPES.has(node.type) ||
       !isRecord(node.position) ||
@@ -135,13 +219,6 @@ export function validateTopology(raw: unknown): {
     if (nodeIds.has(node.id)) {
       throw new Error(`Duplicate node id: ${node.id}.`);
     }
-    if (
-      node.type === "component" &&
-      (typeof node.data.componentId !== "string" ||
-        !componentIds.has(node.data.componentId))
-    ) {
-      throw new Error(`Unknown component: ${String(node.data.componentId)}.`);
-    }
     nodeIds.add(node.id);
   }
 
@@ -151,6 +228,9 @@ export function validateTopology(raw: unknown): {
       .map((n) => (n as AppNode).id),
   );
   for (const node of raw.nodes as AppNode[]) {
+    if (node.parentId && node.type === "group-container") {
+      throw new Error(`Group ${node.id} is inside another group.`);
+    }
     if (node.parentId && !groupIds.has(node.parentId)) {
       throw new Error(`Node ${node.id} references a missing group.`);
     }
@@ -160,7 +240,7 @@ export function validateTopology(raw: unknown): {
   for (const edge of raw.edges) {
     if (
       !isRecord(edge) ||
-      typeof edge.id !== "string" ||
+      !isId(edge.id) ||
       typeof edge.source !== "string" ||
       typeof edge.target !== "string"
     ) {
@@ -176,20 +256,10 @@ export function validateTopology(raw: unknown): {
   }
 
   // React Flow requires parents to precede their children.
-  const nodes = (raw.nodes as AppNode[])
-    .map(stripTransient)
-    .map((node) =>
-      node.type === "component"
-        ? ({ ...node, data: sanitizeNodeData(node.data) } as AppNode)
-        : node,
-    )
+  const nodes = (raw.nodes as Raw[])
+    .map(cleanNode)
     .sort((a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0));
-
-  const edges = (raw.edges as AppEdge[]).map((edge) => ({
-    ...stripTransient(edge),
-    type: "component",
-    data: sanitizeEdgeData(isRecord(edge.data) ? edge.data : {}),
-  })) as AppEdge[];
+  const edges = (raw.edges as Raw[]).map(cleanEdge);
 
   return { nodes, edges };
 }

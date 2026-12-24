@@ -24,6 +24,7 @@ import {
 } from "@/lib/simulation/latency-display";
 import { PRESETS } from "@/lib/simulation/presets";
 import type { NodeFrame } from "@/lib/simulation/types";
+import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import { useNodeDown } from "@/features/run/hooks/use-node-fault";
 import { useThrottledSimulation } from "@/features/run/hooks/use-throttled-simulation";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
@@ -283,6 +284,7 @@ export function ComponentNode({
           <input
             autoFocus
             value={draft}
+            maxLength={MAX_LABEL_LENGTH}
             onChange={(e) => setDraft(e.target.value)}
             onFocus={(e) => e.currentTarget.select()}
             onBlur={commit}

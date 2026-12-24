@@ -12,6 +12,7 @@ import type {
   NodeCategory,
   TopologyNodeData,
 } from "@/lib/topology/types";
+import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import {
   Callout,
@@ -255,6 +256,7 @@ export function EdgeConfig({ id }: { id: string }) {
           <Input
             id="edge-label"
             value={data.label ?? ""}
+            maxLength={MAX_LABEL_LENGTH}
             onChange={(e) => updateEdgeLabel(id, e.target.value)}
             placeholder="e.g. HTTP, gRPC"
           />

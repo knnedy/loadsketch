@@ -4,10 +4,11 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0, 1 and 2 are done.** The research is in `docs/STATUS.md`.
+- **Stages 0, 1 and 2 are done, Stage 3 is in progress.** The research is in
+  `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
-- Typecheck, lint, tests (386) and build all pass.
+- Typecheck, lint, tests and build all pass.
 
 ## Stage 1 progress
 
@@ -34,13 +35,21 @@ The structure and its import rules are in `docs/adr/0001-feature-structure.md`.
 The inspector, run summary and canvas were compared in a browser with commit
 761ba6a and behave the same. Nothing that needs a database was tested.
 
+## Stage 3 progress
+
+- [x] Strict input checks: only known fields are stored, text is limited (finding 9)
+- [ ] Saves that can't succeed stop and say why
+- [ ] Diagrams with loops can run (finding 6)
+- [ ] Migration for `version` and `run_settings`. **The user runs it themselves.**
+- [ ] Two tabs no longer overwrite each other (finding 8)
+- [ ] Run settings are saved and shared (finding 7)
+- [ ] Runs stay responsive on large diagrams (finding 11)
+- [ ] Repeated templates land in free space
+- [ ] ADR comparing simulation approaches, for the user to decide
+
 ## Next
 
-Stage 3, correctness, security and performance. It needs its own approved plan.
-
-- Fix findings 6, 7, 8, 9 and 11 in `docs/STATUS.md`.
-- Compare the average-flow engine with a discrete-event one in an ADR. The user
-  decides.
+The next unticked step above.
 
 ## Decisions
 

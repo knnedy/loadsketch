@@ -18,6 +18,7 @@ import {
   strokeWidthFor,
 } from "@/lib/simulation/flow-visuals";
 import { cn } from "@/lib/utils";
+import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import { useThrottledSimulation } from "@/features/run/hooks/use-throttled-simulation";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRegisterEdgeGeometry } from "./edge-geometry";
@@ -233,6 +234,7 @@ export function ComponentEdge({
             <input
               autoFocus
               value={draft}
+              maxLength={MAX_LABEL_LENGTH}
               onChange={(e) => setDraft(e.target.value)}
               onFocus={(e) => e.currentTarget.select()}
               onBlur={commit}
