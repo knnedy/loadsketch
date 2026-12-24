@@ -3,7 +3,7 @@ import { getViewportForBounds, type Rect } from "@xyflow/react";
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2;
-const PADDING = 0.1;
+const PADDING = "4.5%";
 
 export interface RenderCanvasOptions {
   width?: number;

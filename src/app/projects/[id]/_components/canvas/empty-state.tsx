@@ -1,6 +1,7 @@
 "use client";
 
 import { useReactFlow } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { templates } from "@/lib/catalog/templates";
 import { useTopologyStore } from "../../_store/topology-provider";
 
@@ -14,7 +15,7 @@ export function EmptyState() {
   function handleInsert(template: (typeof templates)[number]) {
     insertTemplate(template);
     requestAnimationFrame(() =>
-      fitView({ maxZoom: 1, padding: 0.4, duration: 300 }),
+      fitView(FIT_VIEW_ANIMATED),
     );
   }
 

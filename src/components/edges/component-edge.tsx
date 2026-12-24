@@ -5,7 +5,7 @@ import {
   BaseEdge,
   EdgeLabelRenderer,
   Position,
-  useStore,
+  useViewportStore,
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
@@ -109,7 +109,7 @@ export function ComponentEdge({
 
   // Only a boolean is selected, so the edge re-renders when the zoom crosses
   // the threshold and not on every zoom step.
-  const detailed = useStore((s) => s.transform[2] >= DETAIL_ZOOM);
+  const detailed = useViewportStore((s) => s.transform[2] >= DETAIL_ZOOM);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data?.label ?? "");

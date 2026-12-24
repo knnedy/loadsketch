@@ -1,5 +1,11 @@
+import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
 import type { StateCreator } from "zustand";
-import type { InspectedTarget, TopologyState } from "../topology-store";
+import type {
+  AppEdge,
+  AppNode,
+  InspectedTarget,
+  TopologyState,
+} from "../topology-store";
 
 export interface SelectionSlice {
   selectedNodeId: string | null;
@@ -46,20 +52,24 @@ export const createSelectionSlice: StateCreator<
   selectOnly: (id) => {
     const { nodes, edges } = get();
     get().onNodesChange(
-      nodes.map((n) => ({
-        type: "select" as const,
-        id: n.id,
-        selected: n.id === id,
-      })),
+      new NodeChangeset<AppNode>(
+        nodes.map((n) => ({
+          type: "select" as const,
+          id: n.id,
+          selected: n.id === id,
+        })),
+      ),
     );
     const selectedEdges = edges.filter((e) => e.selected);
     if (selectedEdges.length > 0) {
       get().onEdgesChange(
-        selectedEdges.map((e) => ({
-          type: "select" as const,
-          id: e.id,
-          selected: false,
-        })),
+        new EdgeChangeset<AppEdge>(
+          selectedEdges.map((e) => ({
+            type: "select" as const,
+            id: e.id,
+            selected: false,
+          })),
+        ),
       );
     }
     set({

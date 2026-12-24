@@ -1,6 +1,7 @@
 "use client";
 
-import { useReactFlow, useStore } from "@xyflow/react";
+import { useReactFlow, useViewportStore } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { Maximize, Minus, Plus } from "lucide-react";
 import {
   Tooltip,
@@ -13,7 +14,7 @@ const buttonClass =
 
 export function ZoomControls() {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
-  const zoom = useStore((s) => s.transform[2]);
+  const zoom = useViewportStore((s) => s.transform[2]);
 
   return (
     <div className="absolute right-4 bottom-5 z-10 flex h-10 items-center gap-0.5 rounded-2xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur-sm">
@@ -47,7 +48,7 @@ export function ZoomControls() {
 
       <Tooltip>
         <TooltipTrigger
-          onClick={() => fitView({ maxZoom: 1, padding: 0.4, duration: 300 })}
+          onClick={() => fitView(FIT_VIEW_ANIMATED)}
           aria-label="Fit to screen"
           className={buttonClass}>
           <Maximize size={15} />

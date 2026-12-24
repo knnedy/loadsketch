@@ -2,6 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { useReactFlow } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { ChevronDown, Ellipsis, Waypoints } from "lucide-react";
 import {
   DropdownMenu,
@@ -188,7 +189,7 @@ export function MainMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() =>
-                fitView({ maxZoom: 1, padding: 0.4, duration: 300 })
+                fitView(FIT_VIEW_ANIMATED)
               }>
               Zoom to fit
             </DropdownMenuItem>

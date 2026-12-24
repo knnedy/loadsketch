@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useReactFlow } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -91,7 +92,7 @@ function HistoryPanel({
       replaceTopology(result.nodes, result.edges);
       closePanel();
       requestAnimationFrame(() =>
-        fitView({ maxZoom: 1, padding: 0.4, duration: 300 }),
+        fitView(FIT_VIEW_ANIMATED),
       );
     });
   }

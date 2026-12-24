@@ -19,6 +19,7 @@ import {
   type Edge,
   type OnSelectionChangeFunc,
 } from "@xyflow/react";
+import { FIT_VIEW } from "@/lib/fit-view";
 import { ComponentNode } from "@/components/nodes/component-node";
 import { GroupNode } from "@/components/nodes/group-node";
 import { NoteNode } from "@/components/nodes/note-node";
@@ -272,7 +273,8 @@ export function Canvas() {
               selectEdge(null);
             }}
             fitView
-            fitViewOptions={{ maxZoom: 1, padding: 0.4 }}
+            fitViewOptions={FIT_VIEW}
+            elevateEdgesOnSelect={false}
             connectionMode={ConnectionMode.Loose}>
             <Background
               variant={BackgroundVariant.Dots}

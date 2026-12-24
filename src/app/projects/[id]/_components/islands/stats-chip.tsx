@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { ChevronDown } from "lucide-react";
 import {
   Popover,
@@ -13,7 +14,6 @@ import type { NodeCategory, TopologyNodeData } from "@/lib/types/topology";
 import { computeTopologyStats } from "../../_lib/topology-stats";
 import { useTopologyStore } from "../../_store/topology-provider";
 
-const FIT_OPTIONS = { maxZoom: 1, padding: 0.4, duration: 300 };
 
 const rowClass =
   "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent";
@@ -49,7 +49,7 @@ export function StatsChip() {
       .map((n) => ({ id: n.id }));
     if (targets.length === 0) return;
     setOpen(false);
-    fitView({ ...FIT_OPTIONS, nodes: targets });
+    fitView({ ...FIT_VIEW_ANIMATED, nodes: targets });
   }
 
   return (

@@ -15,7 +15,7 @@ export function useFocusNode() {
       void fitView({
         nodes: [{ id: nodeId }],
         maxZoom: 1,
-        padding: 0.8,
+        padding: "22.2%",
         duration: 400,
       });
     },

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useReactFlow } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { LayoutTemplate, Plus, Trash2 } from "lucide-react";
 import {
   Popover,
@@ -48,7 +49,7 @@ function TemplatesPanel({
 
   function frame() {
     requestAnimationFrame(() =>
-      fitView({ maxZoom: 1, padding: 0.4, duration: 300 }),
+      fitView(FIT_VIEW_ANIMATED),
     );
   }
 

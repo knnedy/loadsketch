@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import {
   Handle,
   Position,
-  useStore,
+  useViewportStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
@@ -198,7 +198,7 @@ export function ComponentNode({
 
   // Selecting a boolean means a node only re-renders when the zoom crosses
   // the threshold, not on every zoom step.
-  const detailed = useStore((s) => s.transform[2] >= DETAIL_ZOOM);
+  const detailed = useViewportStore((s) => s.transform[2] >= DETAIL_ZOOM);
 
   const frame =
     useThrottledSimulation((s) => s.frame?.nodes[id] ?? null) ?? null;

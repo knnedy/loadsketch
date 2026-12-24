@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useReactFlow, type NodeChange } from "@xyflow/react";
+import { NodeChangeset, useReactFlow, type NodeChange } from "@xyflow/react";
 import { useTopologyStore } from "../_store/topology-provider";
 import type { AppNode } from "../_store/topology-store";
 import { computeAlignment, type Box, type Guides } from "../_lib/alignment";
@@ -21,8 +21,8 @@ export function useAlignmentGuides() {
   const clearGuides = useCallback(() => setGuides(NO_GUIDES), []);
 
   const handleNodesChange = useCallback(
-    (changes: NodeChange<AppNode>[]) => {
-      const dragging = changes.filter(
+    (changes: NodeChangeset<AppNode>) => {
+      const dragging = [...changes].filter(
         (change): change is PositionChange =>
           change.type === "position" &&
           change.dragging === true &&
@@ -79,13 +79,15 @@ export function useAlignmentGuides() {
       setGuides(next);
 
       onNodesChange(
-        changes.map((candidate) =>
-          candidate === change
-            ? {
-                ...change,
-                position: { x: position.x + dx, y: position.y + dy },
-              }
-            : candidate,
+        new NodeChangeset<AppNode>(
+          [...changes].map((candidate) =>
+            candidate === change
+              ? {
+                  ...change,
+                  position: { x: position.x + dx, y: position.y + dy },
+                }
+              : candidate,
+          ),
         ),
       );
     },

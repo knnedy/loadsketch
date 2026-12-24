@@ -1,11 +1,10 @@
 import {
   addEdge,
-  applyEdgeChanges,
   MarkerType,
   reconnectEdge,
   type Connection,
   type Edge,
-  type EdgeChange,
+  type EdgeChangeset,
 } from "@xyflow/react";
 import type { StateCreator } from "zustand";
 import type {
@@ -55,7 +54,7 @@ export function markersForDirection(direction: EdgeDirection) {
 
 export interface EdgesSlice {
   edges: AppEdge[];
-  onEdgesChange: (changes: EdgeChange<AppEdge>[]) => void;
+  onEdgesChange: (changes: EdgeChangeset<AppEdge>) => void;
   onConnect: (connection: Connection) => void;
   reconnectEdge: (
     oldEdge: Edge<TopologyEdgeData>,
@@ -82,10 +81,10 @@ export const createEdgesSlice =
     edges: initialEdges,
     onEdgesChange: (changes) => {
       const temporal = (api.temporal as TopologyTemporal).getState();
-      const cosmeticOnly = changes.every((c) => c.type === "select");
+      const cosmeticOnly = [...changes].every((c) => c.type === "select");
       const wasTracking = cosmeticOnly ? temporal.isTracking : false;
       if (cosmeticOnly && wasTracking) temporal.pause();
-      set({ edges: applyEdgeChanges<AppEdge>(changes, get().edges) });
+      set({ edges: changes.applyTo(get().edges) });
       if (cosmeticOnly && wasTracking) temporal.resume();
     },
     onConnect: (connection) => {

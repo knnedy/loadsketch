@@ -1,6 +1,7 @@
 "use client";
 
 import { useReactFlow } from "@xyflow/react";
+import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { renderCanvasToPng } from "@/lib/export-image";
 import { downloadText, downloadUrl } from "@/lib/download";
 import {
@@ -40,7 +41,7 @@ export function useDiagramFiles() {
       const { nodes, edges } = parseTopology(await file.text());
       replaceTopology(nodes, edges);
       requestAnimationFrame(() =>
-        fitView({ maxZoom: 1, padding: 0.4, duration: 300 }),
+        fitView(FIT_VIEW_ANIMATED),
       );
     } catch (error) {
       window.alert(

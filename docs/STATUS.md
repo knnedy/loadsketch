@@ -1,6 +1,6 @@
 # Project status
 
-Stage 0 research, 2026-12-24. Faultscape is a working product with a well-tested
+Stage 0 research, 2026-12-24, updated at the end of Stage 1. Faultscape is a working product with a well-tested
 engine. It is not ready to launch.
 
 Paths starting with `_` are under `src/app/projects/[id]/`.
@@ -12,7 +12,7 @@ Paths starting with `_` are under `src/app/projects/[id]/`.
   with its run summary.
 - **Half-done:** component realism, sharing (run settings are left out), mobile
   layout.
-- **Missing:** landing page, CI, `.env.example`, LICENSE, loading and error
+- **Missing:** landing page, `.env.example`, LICENSE, loading and error
   pages, autoscaling, cost, replicas, run comparison, guest mode.
 
 Finished features are not frozen. Each one is reviewed and improved when its
@@ -43,7 +43,8 @@ stage comes up.
 ## Findings
 
 1. **Rejected:** the lockfile is in sync.
-2. **Open:** the homepage and README are create-next-app boilerplate.
+2. **Partly fixed:** the README is real now. The homepage is still boilerplate and
+   waits for Stage 6.
 3. **Fixed:** lint crashed because `eslint-plugin-react` 7 calls an API that
    ESLint 10 removed. Setting the React version avoids that call.
 4. **Deferred to the very end:** password reset and email verification need an
@@ -57,10 +58,10 @@ stage comes up.
    (`_actions/actions.ts`).
 9. **Open:** `validateTopology` keeps unknown fields, has no text limits, and
    does not clean group or note data (`_lib/topology-io.ts`).
-10. **Partly fixed:** Better Auth is past the 1.7.16 security release. `shadcn`
-    is still a production dependency, and 6 ui files import from the `cn` package.
+10. **Fixed:** Better Auth is past the 1.7.16 security release, `shadcn` is a dev
+    dependency, and every file uses `cn` from `src/lib/utils`.
 11. **Open:** see engine timing below.
-12. **Open:** none of the listed features exist. `instances` only multiplies
+12. **Open, except CI:** none of the listed features exist. `instances` only multiplies
     capacity.
 
 ### Also found
@@ -92,7 +93,6 @@ Held back on purpose:
 
 - **`html-to-image` 1.11.11:** newer versions have bugs with React Flow.
 - **TypeScript 5:** `eslint-config-next` 16.5.3 supports versions below 6.1 only.
-- **`@xyflow/react` 12:** version 13 has breaking changes to check on screen.
 - **`postgres` 3:** version 4 changes how dates are sent, and Drizzle support is
   unconfirmed.
 - **`fast-check` 4 and `@types/node` 20:** not needed to match Next.js. Vitest 5

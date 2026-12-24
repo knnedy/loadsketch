@@ -1,4 +1,4 @@
-import { applyNodeChanges, type Node, type NodeChange } from "@xyflow/react";
+import type { Node, NodeChangeset } from "@xyflow/react";
 import type { StateCreator } from "zustand";
 import type { TopologyNodeData } from "@/lib/types/topology";
 import type { ComponentDef } from "@/lib/catalog/components";
@@ -39,7 +39,7 @@ function applyConfig(
 
 export interface NodesSlice {
   nodes: AppNode[];
-  onNodesChange: (changes: NodeChange<AppNode>[]) => void;
+  onNodesChange: (changes: NodeChangeset<AppNode>) => void;
   addComponent: (component: ComponentDef) => void;
   updateNodeConfig: (id: string, patch: NodeConfigPatch) => void;
   updateSelectedConfig: (
@@ -67,12 +67,12 @@ export const createNodesSlice =
       const temporal = (api.temporal as TopologyTemporal).getState();
       // Pure selection or React-Flow-internal dimension reports carry
       // no meaningful diagram change — don't let them eat an undo step.
-      const cosmeticOnly = changes.every(
+      const cosmeticOnly = [...changes].every(
         (c) => c.type === "select" || c.type === "dimensions",
       );
       const wasTracking = cosmeticOnly ? temporal.isTracking : false;
       if (cosmeticOnly && wasTracking) temporal.pause();
-      set({ nodes: applyNodeChanges<AppNode>(changes, get().nodes) });
+      set({ nodes: changes.applyTo(get().nodes) });
       if (cosmeticOnly && wasTracking) temporal.resume();
     },
     addComponent: (component) => {

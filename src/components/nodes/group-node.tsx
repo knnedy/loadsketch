@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   NodeResizer,
-  useStore,
+  useViewportStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
@@ -63,7 +63,7 @@ export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
       return total;
     }) ?? null;
 
-  const detailed = useStore((s) => s.transform[2] >= DETAIL_ZOOM);
+  const detailed = useViewportStore((s) => s.transform[2] >= DETAIL_ZOOM);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data.label);

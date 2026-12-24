@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useStoreApi } from "@xyflow/react";
+import { useReactFlowStoreApi } from "@xyflow/react";
 import { useEdgeGeometry } from "@/components/edges/edge-geometry";
 import { pointAt } from "@/lib/edge-routing/sample-path";
 import { DOWNSTREAM_FAILURE } from "@/lib/simulation/flow-visuals";
@@ -152,7 +152,7 @@ export function ParticleLayer() {
   const sizeRef = useRef({ width: 0, height: 0, ratio: 1 });
   const simulation = useOptionalSimulationStoreApi();
   const geometry = useEdgeGeometry();
-  const flowStore = useStoreApi();
+  const { viewportStore } = useReactFlowStoreApi();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -203,7 +203,7 @@ export function ParticleLayer() {
         targets = targetsOf(graph);
       }
 
-      const [tx, ty, zoom] = flowStore.getState().transform;
+      const [tx, ty, zoom] = viewportStore.getState().transform;
       const radius = Math.min(5, Math.max(2, 3 * zoom));
       const destructive = resolveColor("--destructive", now);
       const muted = resolveColor("--muted-foreground", now);
@@ -286,7 +286,7 @@ export function ParticleLayer() {
       unsubscribe();
       cancelAnimationFrame(frameId);
     };
-  }, [simulation, geometry, flowStore]);
+  }, [simulation, geometry, viewportStore]);
 
   return (
     <canvas

@@ -1,13 +1,13 @@
 "use client";
 
-import { ViewportPortal, useStore } from "@xyflow/react";
+import { ViewportPortal, useViewportStore } from "@xyflow/react";
 import type { Guides } from "../../_lib/alignment";
 
 // A little overhang past the aligned nodes, in screen pixels.
 const OVERHANG_PX = 10;
 
 export function AlignmentGuides({ guides }: { guides: Guides }) {
-  const zoom = useStore((s) => s.transform[2]);
+  const zoom = useViewportStore((s) => s.transform[2]);
   const { vertical, horizontal } = guides;
   if (!vertical && !horizontal) return null;
 

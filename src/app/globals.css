@@ -1,7 +1,8 @@
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@xyflow/react/dist/style.css" layer(base);
+@import "@xyflow/react/style.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -178,6 +179,11 @@
   --sidebar-accent-foreground: oklch(0.905 0.014 241);
   --sidebar-border: oklch(0.285 0.02 251.6);
   --sidebar-ring: oklch(0.745 0.113 233.4);
+}
+
+/* The app's own background shows through in both themes. */
+.react-flow {
+  --xy-background-color: transparent;
 }
 
 @layer base {
