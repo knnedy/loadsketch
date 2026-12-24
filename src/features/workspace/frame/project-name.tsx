@@ -1,0 +1,52 @@
+"use client";
+
+import { useState } from "react";
+import { renameProject } from "@/features/projects/actions/project-actions";
+import { MAX_PROJECT_NAME_LENGTH, normalizeProjectName } from "@/lib/utils";
+
+export function ProjectName({
+  projectId,
+  initialName,
+}: {
+  projectId: string;
+  initialName: string;
+}) {
+  const [name, setName] = useState(initialName);
+  const [draft, setDraft] = useState(initialName);
+  const [failed, setFailed] = useState(false);
+
+  async function commit() {
+    const next = normalizeProjectName(draft);
+    setDraft(next || name);
+    if (!next || next === name) return;
+    setFailed(false);
+    setName(next);
+    const result = await renameProject(projectId, next).catch(() => null);
+    if (result?.ok) return;
+    setName(name);
+    setDraft(name);
+    setFailed(true);
+  }
+
+  return (
+    <>
+      <input
+        aria-label="Project name"
+        value={draft}
+        maxLength={MAX_PROJECT_NAME_LENGTH}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => void commit()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setDraft(name);
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+        className="field-sizing-content max-w-60 min-w-12 truncate rounded-md bg-transparent px-1.5 py-1 text-sm font-semibold hover:bg-(--hover)"
+      />
+      {failed && (
+        <span role="alert" className="text-xs whitespace-nowrap text-(--hot)">
+          Not renamed. Try again.
+        </span>
+      )}
+    </>
+  );
+}

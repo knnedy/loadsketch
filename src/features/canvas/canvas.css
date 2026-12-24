@@ -1,0 +1,246 @@
+/* The card's edge carries its state. */
+.react-flow .card {
+  border-color: var(--border);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 5%), 0 4px 12px oklch(0.2 0.02 260 / 4%);
+  transition:
+    border-color 200ms ease,
+    box-shadow 160ms ease;
+}
+.dark .react-flow .card {
+  box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
+}
+.react-flow .card[data-health="hot"] {
+  border-color: var(--hot-fill);
+}
+.react-flow .card[data-down] {
+  border-style: dashed;
+}
+.react-flow .is-selected.is-selected {
+  border-color: var(--primary);
+  border-style: solid;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+/* A group takes a trace of its own colour. */
+.react-flow .group-area {
+  border-color: color-mix(in oklab, var(--own) 26%, var(--border));
+  background: color-mix(in oklab, var(--own) 5%, transparent);
+}
+
+/* A note is coloured paper with ink of the same colour, so it is never taken
+   for a component. It is as tall as its text. */
+.react-flow__node-note {
+  height: auto !important;
+}
+.react-flow .note {
+  --paper: color-mix(in oklab, var(--own) 24%, white);
+  --ink: color-mix(in oklab, var(--own) 22%, oklch(0.24 0.01 260));
+  --soft: color-mix(in oklab, var(--ink) 72%, var(--paper));
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 1px 1px oklch(0.2 0.02 260 / 8%), 0 6px 14px -4px oklch(0.2 0.02 260 / 14%);
+  transition: box-shadow 160ms ease;
+}
+.dark .react-flow .note {
+  --paper: color-mix(in oklab, var(--own) 30%, oklch(0.2 0.005 260));
+  --ink: color-mix(in oklab, var(--own) 16%, white);
+  box-shadow: 0 1px 1px oklch(0 0 0 / 30%), 0 6px 14px -4px oklch(0 0 0 / 45%);
+}
+.react-flow .note.is-selected {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.react-flow .note-prose {
+  --foreground: var(--ink);
+  --muted-foreground: var(--soft);
+  --note: var(--soft);
+  --border: color-mix(in oklab, var(--ink) 22%, transparent);
+  --muted: color-mix(in oklab, var(--ink) 10%, transparent);
+  line-height: 1.5;
+}
+.react-flow .note-prose h1 {
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.react-flow .note-prose h2 {
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.react-flow .note-prose ol > li::before {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.react-flow .note-prose input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--soft);
+  border-radius: 5px;
+  pointer-events: auto;
+  transition: background-color 120ms ease;
+}
+.react-flow .note-prose input[type="checkbox"]:hover {
+  background: var(--muted);
+}
+.react-flow .note-prose input[type="checkbox"]:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.react-flow .note-prose input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--paper);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+/* From far away only its title is kept, drawn larger. */
+.react-flow .note[data-far] > :first-child {
+  visibility: hidden;
+}
+.react-flow .note-title {
+  position: absolute;
+  inset: 16px 18px;
+  overflow: hidden;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+/* A note is resized by its sides, with a grip in the middle of each. */
+.react-flow .resize-side {
+  z-index: 1;
+  width: 14px;
+  border: 0 !important;
+}
+.react-flow .resize-side::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 5px;
+  height: 26px;
+  border: 1.5px solid var(--primary);
+  border-radius: 99px;
+  background: var(--card);
+  transform: translate(-50%, -50%);
+}
+/* The item draws its own rounded outline, so the resizer's stays unseen. */
+.react-flow .resize-line {
+  border-color: transparent !important;
+}
+.react-flow .resize-handle {
+  width: 9px !important;
+  height: 9px !important;
+  border: 1.5px solid var(--primary) !important;
+  border-radius: 3px;
+  background: var(--card) !important;
+}
+
+/* Links */
+.react-flow .link {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: var(--width, 1.5);
+  transition:
+    stroke 200ms ease,
+    stroke-width 200ms linear;
+}
+.react-flow .link[data-async] {
+  stroke-dasharray: 7 5;
+}
+.react-flow .flow {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 26;
+  animation: flow 900ms linear infinite;
+}
+.react-flow :is(.link, .flow)[data-refused],
+.react-flow .link[data-open] {
+  stroke: var(--hot-fill);
+}
+.react-flow .link[data-open] {
+  stroke-dasharray: 2 6;
+}
+.react-flow .arrow {
+  fill: var(--line);
+  pointer-events: none;
+}
+.react-flow .arrow[data-refused] {
+  fill: var(--hot-fill);
+}
+.react-flow__edge:hover .link {
+  stroke: var(--muted-foreground);
+}
+.react-flow__edge.selected .link {
+  stroke: var(--primary);
+}
+.react-flow__edge.selected .arrow {
+  fill: var(--primary);
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+/* Connection points appear when you reach for a component. */
+.react-flow__handle {
+  width: 11px;
+  height: 11px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.react-flow__handle::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.react-flow
+  :is(
+    .react-flow__node:hover,
+    .react-flow__node.selected,
+    .react-flow__node:focus-visible
+  )
+  .react-flow__handle,
+.react-flow__handle.connectingto {
+  opacity: 1;
+}
+.react-flow__connection-path {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+}
+.react-flow__selection {
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.react-flow__attribution {
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+.react-flow__node:focus-visible > :last-child {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-flow :is(.card, .link) {
+    transition: none;
+  }
+  .react-flow .flow {
+    animation: none;
+  }
+}

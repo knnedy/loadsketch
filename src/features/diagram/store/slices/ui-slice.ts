@@ -6,10 +6,15 @@ export const createUiSlice: StateCreator<
   [["temporal", unknown]],
   [],
   UiSlice
-> = (set, get) => ({
+> = (set) => ({
   activePanel: null,
   openPanel: (panel) => set({ activePanel: panel }),
   closePanel: () => set({ activePanel: null }),
-  togglePanel: (panel) =>
-    set({ activePanel: get().activePanel === panel ? null : panel }),
+  library: null,
+  openLibrary: (library) => set({ library }),
+  writing: null,
+  write: (id) => set({ writing: id }),
+  showRun: true,
+  setShowRun: (showRun) => set({ showRun }),
+  drawAll: null,
 });

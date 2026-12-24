@@ -23,8 +23,11 @@ stage comes up.
 - **Engine** (`src/lib/simulation`): a pure function moves average flow through
   the diagram in 0.1 s ticks. It covers queues, retries, breakers, rate limits,
   timeouts and killed nodes. Latency percentiles are estimates, not measurements.
-- **Stores:** the topology store holds the diagram with 50 undo steps. The
-  simulation store holds the run. Only its load profile and killed nodes are saved.
+- **Runs:** each change records a new five-minute run in a Web Worker
+  (`src/features/run/recorder`), and the page plays it back. A newer change drops
+  the recording before it.
+- **Stores:** the topology store holds the diagram with 50 undo steps. The run store
+  holds the recording. Only the traffic and the outages are saved.
 - **Autosave:** waits 1 s after an edit, sends the whole diagram, and retries
   network failures every 5 s.
 - **Sharing:** a random 43-character token shows the live diagram read-only.
@@ -38,7 +41,6 @@ stage comes up.
 - Ownership checks on every query
 - The autosave loop (one save at a time, with a flush on leave)
 - The read-only share design
-- The canvas particle layer, which bypasses React rendering
 
 ## Findings
 
@@ -55,7 +57,7 @@ The stage that fixes each open one is in `HANDOFF.md`.
    PostgreSQL, DynamoDB and Cassandra simulate identically.
 6. **Fixed:** a loop runs if an async call or a queue closes it, and its work
    arrives one tick later. Fully synchronous loops are refused by name.
-7. **Fixed:** the load profile and killed nodes are saved with the project, shown
+7. **Fixed:** the load profile and outages are saved with the project, shown
    on share links and included in JSON files (`src/lib/simulation/run-settings.ts`).
 8. **Fixed:** each save names the version it started from. A stale tab stops and
    asks whether to load the newer copy or keep its own
@@ -64,8 +66,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
    limits text (`src/lib/topology/io.ts`, `limits.ts`).
 10. **Fixed:** Better Auth is past the 1.7.16 security release, `shadcn` is a dev
     dependency, and every file uses `cn` from `src/lib/utils`.
-11. **Fixed:** engine work is limited to 8 ms per frame, and the controls show the
-    speed actually reached. See engine timing below.
+11. **Fixed:** the engine runs in a Web Worker, so it never holds up the page. See
+    engine timing below.
 12. **Open, except CI:** none of the listed features exist. `instances` only multiplies
     capacity.
 
@@ -80,8 +82,11 @@ The stage that fixes each open one is in `HANDOFF.md`.
   bursts and show flat latency until 100% load. At 80% load the engine reports 100%
   success where a request-by-request simulation gives 87%.
 - **Open: latency in retry storms is about 2.5 times too high at p95.**
-- **Open: huge diagrams freeze while opening (high confidence).** 500 nodes and
-  1000 connections block the page for about 4 s, mostly drawing connections.
+- **Open: huge diagrams open slowly (high confidence).** 500 components and 450 links
+  take about 2 to 4 s to appear.
+- **Open: saving a large diagram as an image freezes the page (high confidence).**
+  `html-to-image` copies every style of every element, about 0.2 s for a full card.
+  Past 60 cards the simple ones are drawn, which still takes long at 500.
 - **Tests cover logic only:** no component, server action or browser tests.
 
 ## Engine timing
@@ -94,11 +99,12 @@ Median time per tick in Node, with every policy on:
 - 200 nodes, 400 edges: 0.9 ms
 - 500 nodes, 1000 edges: 3 ms
 
-100x needs 1000 ticks a second. In a browser, 500 nodes at 100x used to run at
-about 2 frames a second. It now runs at about 30, but reaches only 8-9x.
+A run is 3000 ticks, so at most about 1 s, 3 s and 9 s. The workspace needs the whole run
+before it can explain it, so in Stage 4 the engine moved to a Web Worker.
 
-A Web Worker could give the engine a whole core, at best about 30x at that size.
-It is not worth the extra complexity until people run diagrams that large.
+In a browser with 500 components and 450 links, playing, panning and dragging stay at
+60 frames a second. Only cards on screen are drawn: with all of them drawn, a second of
+the run took about 370 ms. Finding the right size took 18 s at that size.
 
 ## Packages
 

@@ -31,7 +31,7 @@ export function ProjectCard({
           className="relative aspect-16/10 border-b border-border bg-muted/30"
           style={{
             backgroundImage:
-              "radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px)",
+              "radial-gradient(var(--line) 1.5px, transparent 1.5px)",
             backgroundSize: "24px 24px",
           }}>
           {preview ? (

@@ -4,7 +4,7 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 3 are done.** Stage 4 is in progress. The research is in `docs/STATUS.md`.
+- **Stages 0 to 4 are done.** Stage 5 needs a plan and the user's go-ahead. The research is in `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -52,63 +52,31 @@ The inspector, run summary and canvas were compared in a browser with commit
 Saving, conflicts, run settings and share links were tested in a browser against a
 throwaway Postgres.
 
-## Next
+## Stage 4 progress
 
-Stage 4, the full UI overhaul. The user asked for a new look and UX, not only tokens.
+The user asked for a new look and UX, not only tokens. `DESIGN.md` has the result and what
+was learned from the directions they turned down (`da9c6fb`, `0b46711`, `228c5d4`).
 
-- [x] `PRODUCT.md`, `DESIGN.md` and new tokens, scoped to `/design`
-- [x] First direction (cracks and contour lines) rejected by the user and removed
-- [x] Second direction, every component as a small machine, removed as well
-- [x] The user wants better node animations and more directions to compare
-- [x] Three more concepts (Reservoir, Swarm, Scale model). The user found all of these
-  too conceptual: the drawings distracted from the purpose. Removed, see `da9c6fb`
-- [x] `/design`: five simple designs (Clean, Meter, Icons, Sidebar, Colour), light and
-  dark, on the real engine and React Flow. You can drag, connect, add, delete and
-  resize. Share does nothing there. Development only
-- [x] The user liked Clean but found it too simple, and no improvement on their app
-- [x] Clean plus at `/design`: explains what broke and why, a chart on every card, a
-  timeline, the full catalog, undo, groups.
-- [x] **The user chose this direction.** Every other design is removed, see `0b46711`.
-  They want the whole canvas page sorted out next: groups, notes, summaries and all
-- [x] The store places new components, groups and notes where asked. Tidy up now uses
-  real card sizes and links that cross groups, so cards no longer overlap
-- [x] Components can be dragged out of a group again, and Tidy up keeps notes clear
-- [x] The `/design` page is rebuilt around the real diagram store: a frame with tools,
-  canvas, results and timeline. It has groups, notes, links with retries and breakers,
-  outages with a start and end, templates, find, files, image export and shortcuts
-- [x] After the user's review: results and the timeline can be closed, notes are redone
-  as paper that grows with its text, and the browser's scrollbars are gone
-- [x] Critique with the `impeccable` skill, `228c5d4`. The user found it worse, so the page
-  went back to `45cb7cb`
+- [x] The user chose "Clean plus" and it was worked out on a preview page at `/design`
 - [x] The page is reordered: left adds, right edits the selection, the bottom tells the run
 - [x] Recording a run, what it found and the card sizes moved to `src/lib`
-- [ ] Test it with hundreds of components
-- [ ] Move the app to the new tokens and components, then `docs/design-system.md`
+- [x] The workspace and shared diagrams use the design, and `/design` is gone. The run
+  opening no longer moves the tools on the left, and Find moved to the zoom bar
+- [x] The engine runs in a Web Worker
+- [x] Tested with 500 components, see `docs/STATUS.md`
+- [x] `docs/design-system.md`
+
+Editing, files, templates, history, saving, conflicts between tabs, outages and share links
+were tested in a browser against a throwaway Postgres.
+
+## Next
+
+Stage 5, features. It starts with a plan.
 
 ## Open issues by stage
 
 Every issue found goes in the stage that will fix it. Details are in
 `docs/STATUS.md`.
-
-**Stage 4, moving the app to the new design**
-
-- [ ] Playing drops some frames: in a production build with 8 components the slowest 5%
-  take 33 ms. Every card and link redraws each second, and `--now` restyles the page
-- [ ] New cards are 216 wide and old ones 160, so saved diagrams and templates will be
-  cramped. The preview spreads templates by 1.4. Saved ones need Tidy up or a conversion
-- [x] Outages are saved with their start and end. Older projects still open, with the
-  component down for the whole run
-- [ ] Version history, saving templates, share links and cloud saving need the server,
-  so the preview doesn't have them
-- [ ] Dragging from the library doesn't work on touch screens. Tapping does
-
-- [ ] `docs/design-system.md` is named in `CLAUDE.md` but does not exist
-- [ ] Category colours clash with health colours: auth is nearly the critical red,
-  databases nearly the warning amber
-- [ ] Text sizes and warning colours are written by hand in components instead of
-  coming from tokens
-- [ ] `theme-toggle.tsx`, `ui/card.tsx`, `ui/separator.tsx` and `ui/sheet.tsx` are
-  unused: use or delete each one
 
 **Stage 5, features**
 
@@ -120,18 +88,23 @@ Every issue found goes in the stage that will fix it. Details are in
   exist in the icon set. These do: `logos:cassandra`, `logos:fastly`,
   `logos:planetscale`, `logos:hugging-face-icon`
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
+- [ ] Finding the right size takes about 18 s with 500 components
+- [ ] Saving a large diagram as an image freezes the page: do it with the capacity report
+- [ ] Projects saved before Stage 4 have smaller cards, so they look cramped until Tidy up
 - [ ] The listed features do not exist yet (finding 12)
 
 **Stage 6, screens and launch**
 
-- [ ] Opening a 500-node diagram freezes the page for about 4 s
+- [ ] Opening a diagram with 500 components takes 2 to 4 s
+- [ ] "Settings" in the account menu does nothing
+- [ ] Dragging from the library doesn't work on touch screens. Tapping does
+- [ ] Text sizes are written by hand in components instead of coming from tokens
 - [ ] The homepage is still boilerplate (finding 2)
 - [ ] No loading or error pages, `.env.example` or LICENSE
 - [ ] Icons load from api.iconify.design at runtime, so they arrive late and depend on
   a third party. Bundle them
 - [ ] No security headers in `next.config.ts`
-- [ ] No component, server action or browser tests. Creating snapshots, saving
-  templates and turning on sharing were never tested in a browser
+- [ ] No component, server action or browser tests in the repo
 - [ ] CI has not run on GitHub, because the branch is not pushed
 
 **Very last**

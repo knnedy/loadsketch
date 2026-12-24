@@ -98,14 +98,35 @@ export interface BuiltTemplate {
   edges: Edge<TopologyEdgeData>[];
 }
 
-// Template coordinates are absolute. Nodes inside a group are converted to
-// group-relative positions here, and groups come first because React Flow
-// requires parents to precede their children.
+// The templates were laid out for smaller cards, so they are spread to fit.
+const SPREAD = 1.4;
+
+function spreadOut(template: Template): Template {
+  const move = <T extends { x: number; y: number }>(item: T): T => ({
+    ...item,
+    x: item.x * SPREAD,
+    y: item.y * SPREAD,
+  });
+  return {
+    ...template,
+    components: template.components.map(move),
+    notes: template.notes.map(move),
+    groups: template.groups.map((group) => ({
+      ...move(group),
+      width: group.width * SPREAD,
+      height: group.height * SPREAD,
+    })),
+  };
+}
+
+// Templates use positions on the canvas, React Flow the ones inside a group.
+// Groups come first, because it needs parents before their children.
 export function buildTemplate(
-  template: Template,
+  original: Template,
   nextId: TemplateIds,
   origin: { x: number; y: number },
 ): BuiltTemplate {
+  const template = spreadOut(original);
   const ids = new Map<string, string>();
   const groupById = new Map(template.groups.map((group) => [group.id, group]));
 

@@ -1,70 +1,21 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Eye, Waypoints } from "lucide-react";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { Canvas } from "@/features/canvas/components/canvas";
-import { RunButton } from "@/features/run/components/run-button";
-import { RunControls } from "@/features/run/components/run-controls";
-import { RunSummary } from "@/features/run/components/run-summary";
-import { ZoomControls } from "@/features/canvas/components/zoom-controls";
-import { useSimulationLoop } from "@/features/run/hooks/use-simulation-loop";
-import { useSimulationSync } from "@/features/run/hooks/use-simulation-sync";
-import { SimulationProvider } from "@/features/run/store/simulation-provider";
+import { DiagramActionsProvider } from "@/features/diagram/diagram-actions";
 import { TopologyProvider } from "@/features/diagram/store/topology-provider";
+import { RunDock } from "@/features/run/components/run-dock";
+import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
 
-function ViewerLayout({
-  projectName,
-  empty,
-}: {
-  projectName: string;
-  empty: boolean;
-}) {
-  // The run happens entirely in this browser tab: nothing is sent anywhere
-  // and nothing about it is saved.
-  useSimulationSync();
-  useSimulationLoop();
+const never = () => () => {};
 
-  return (
-    <div className="relative h-screen w-full overflow-hidden">
-      <Canvas />
-
-      <div className="absolute top-4 left-4 z-20 flex h-10 items-center gap-2.5 rounded-2xl border border-border bg-card/95 pr-3 pl-1.5 shadow-lg backdrop-blur-sm">
-        <Link
-          href="/"
-          aria-label="Faultscape"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-primary transition-colors hover:bg-accent">
-          <Waypoints size={16} />
-        </Link>
-        <span className="max-w-56 truncate text-[13px] font-medium text-foreground">
-          {projectName}
-        </span>
-        <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-          <Eye size={11} />
-          View only
-        </span>
-      </div>
-
-      {empty ? (
-        <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-          This diagram is empty.
-        </p>
-      ) : (
-        <div className="absolute top-4 right-4 z-20 flex h-10 items-center rounded-2xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur-sm">
-          <RunButton />
-        </div>
-      )}
-
-      <RunControls />
-      <RunSummary />
-      <ZoomControls />
-    </div>
-  );
-}
-
+// Anyone with the link can look around, change the traffic and take things
+// down. It all stays in their own tab.
 export function ShareViewer({
   projectName,
   initialTopology,
@@ -74,18 +25,36 @@ export function ShareViewer({
   initialRun: RunSettings;
   initialTopology: InitialTopology;
 }) {
+  // The canvas needs to be measured, so there is nothing to draw on a server.
+  const ready = useSyncExternalStore(never, () => true, () => false);
+  if (!ready) return <div className="h-dvh" />;
   return (
-    <TooltipProvider delay={200}>
-      <TopologyProvider initialTopology={initialTopology} readOnly>
-        <SimulationProvider initialRun={initialRun}>
-          <ReactFlowProvider>
-            <ViewerLayout
-              projectName={projectName}
-              empty={initialTopology.nodes.length === 0}
-            />
-          </ReactFlowProvider>
-        </SimulationProvider>
-      </TopologyProvider>
-    </TooltipProvider>
+    <TopologyProvider initialTopology={initialTopology} readOnly>
+      <RunProvider initialRun={initialRun}>
+        <ReactFlowProvider>
+          <DiagramActionsProvider>
+            <div className="flex h-dvh flex-col overflow-hidden">
+              <header className="flex h-13 shrink-0 items-center gap-2 border-b px-3.5">
+                <Link
+                  href="/"
+                  aria-label="Faultscape"
+                  className="press grid size-9 place-items-center rounded-lg text-primary hover:bg-(--hover)">
+                  <Waypoints className="size-5" />
+                </Link>
+                <h1 className="truncate text-sm font-semibold">{projectName}</h1>
+                <span className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-muted-foreground">
+                  <Eye className="size-3.5" />
+                  View only
+                </span>
+              </header>
+              <main className="relative min-h-0 flex-1 bg-(--canvas)">
+                <Canvas />
+              </main>
+              <RunDock />
+            </div>
+          </DiagramActionsProvider>
+        </ReactFlowProvider>
+      </RunProvider>
+    </TopologyProvider>
   );
 }

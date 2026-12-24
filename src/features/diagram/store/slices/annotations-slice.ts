@@ -36,7 +36,7 @@ export const createAnnotationsSlice =
         (node) => around.includes(node.id) && !isGroup(node),
       );
       if (inside.length === 0) {
-        set({ nodes: [newGroup, ...nodes], selectedNodeId: id });
+        set({ nodes: [newGroup, ...nodes] });
         return id;
       }
 
@@ -65,7 +65,6 @@ export const createAnnotationsSlice =
           },
           ...moved,
         ],
-        selectedNodeId: id,
       });
       return id;
     },
@@ -92,7 +91,7 @@ export const createAnnotationsSlice =
         style: { width, height: 140 },
         data: { text: "", color } satisfies TopologyNoteData,
       };
-      set({ nodes: [...get().nodes, newNote], selectedNodeId: id });
+      set({ nodes: [...get().nodes, newNote] });
       return id;
     },
     updateNoteText: (id, text) =>

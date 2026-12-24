@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useReactFlow } from "@xyflow/react";
-import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +13,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { prepareSave } from "@/lib/topology/io";
 import { MAX_SNAPSHOT_NAME_LENGTH } from "@/lib/utils";
+import { Scroll } from "@/components/scroll";
 import { RelativeTime } from "@/components/relative-time";
+import { useDiagram } from "@/features/diagram/diagram-actions";
 import {
   useTopologyStore,
   useTopologyStoreApi,
@@ -50,9 +50,8 @@ function HistoryPanel({
   projectId: string;
   snapshots: SnapshotSummary[];
 }) {
-  const { fitView } = useReactFlow();
   const storeApi = useTopologyStoreApi();
-  const replaceTopology = useTopologyStore((s) => s.replaceTopology);
+  const { replace } = useDiagram();
   const hasNodes = useTopologyStore((s) => s.nodes.length > 0);
   const closePanel = useTopologyStore((s) => s.closePanel);
 
@@ -95,11 +94,8 @@ function HistoryPanel({
         setError(describeError(result.error));
         return;
       }
-      replaceTopology(result.nodes, result.edges);
+      replace(result.nodes, result.edges);
       closePanel();
-      requestAnimationFrame(() =>
-        fitView(FIT_VIEW_ANIMATED),
-      );
     });
   }
 
@@ -140,7 +136,8 @@ function HistoryPanel({
           any time.
         </p>
       ) : (
-        <ul className="-mx-2 max-h-72 overflow-y-auto">
+        <Scroll className="-mx-2 max-h-72">
+        <ul>
           {snapshots.map((snapshot) => {
             const isConfirming = confirming?.id === snapshot.id;
             return (
@@ -208,6 +205,7 @@ function HistoryPanel({
             );
           })}
         </ul>
+        </Scroll>
       )}
 
       {error && (

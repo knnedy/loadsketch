@@ -1,310 +1,197 @@
 "use client";
 
+import { useRef, useState, type DragEvent } from "react";
+import { ContextMenu } from "@base-ui/react/context-menu";
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
-import {
-  ReactFlow,
   Background,
   BackgroundVariant,
   MiniMap,
-  ConnectionMode,
+  ReactFlow,
   useReactFlow,
   type Connection,
   type Edge,
-  type OnSelectionChangeFunc,
+  type FinalConnectionState,
 } from "@xyflow/react";
-import { FIT_VIEW } from "@/lib/fit-view";
-import { ComponentNode } from "../nodes/component-node";
-import { GroupNode } from "../nodes/group-node";
-import { NoteNode } from "../notes/note-node";
-import { ComponentEdge } from "../edges/component-edge";
-import { ConnectionLine } from "../edges/connection-line";
-import { EdgeGeometryProvider } from "../edges/edge-geometry";
-import { EdgeRoutesProvider } from "../edges/edge-routes";
-import { isConnectionValid } from "@/lib/topology/connection";
+import { useDiagram } from "@/features/diagram/diagram-actions";
 import {
   useTopologyStore,
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
-import type { AppNode, AppEdge } from "@/lib/topology/types";
-import { HISTORY_LIMIT } from "@/features/diagram/store/topology-store";
+import { componentCatalog } from "@/lib/catalog/components";
+import { FIT } from "@/lib/fit-view";
+import { DRAG_TYPE, isConnectionValid } from "@/lib/topology/connection";
+import { CARD } from "@/lib/topology/kinds";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
+import "../canvas.css";
+import { ComponentEdge } from "../edges/component-edge";
+import { EdgeRoutesProvider } from "../edges/edge-routes";
 import { useAlignmentGuides } from "../hooks/use-alignment-guides";
+import { useDrag } from "../hooks/use-drag";
+import { ComponentNode } from "../nodes/component-node";
+import { GroupNode } from "../nodes/group-node";
+import { NoteNode } from "../notes/note-node";
 import { AlignmentGuides } from "./alignment-guides";
-import {
-  CanvasContextMenu,
-  type ContextMenuTarget,
-} from "./canvas-context-menu";
-import { ParticleLayer } from "./particle-layer";
-import { SelectionToolbar } from "./selection-toolbar";
+import { CanvasMenu, type MenuTarget } from "./canvas-menu";
+import { EmptyCanvas } from "./empty-canvas";
+import { Finder } from "./finder";
+import { QuickBar } from "./quick-bar";
+import { ZoomBar } from "./zoom-bar";
 
-// Matches the 24px dots drawn by the canvas background.
-const SNAP_GRID: [number, number] = [24, 24];
+const nodeTypes = {
+  component: ComponentNode,
+  "group-container": GroupNode,
+  note: NoteNode,
+};
+const edgeTypes = { component: ComponentEdge };
 
 export function Canvas() {
+  const store = useTopologyStoreApi();
   const nodes = useTopologyStore((s) => s.nodes);
   const edges = useTopologyStore((s) => s.edges);
-  const readOnly = useTopologyStore((s) => s.readOnly);
   const onEdgesChange = useTopologyStore((s) => s.onEdgesChange);
   const onConnect = useTopologyStore((s) => s.onConnect);
   const reconnectEdge = useTopologyStore((s) => s.reconnectEdge);
-  const selectNode = useTopologyStore((s) => s.selectNode);
-  const selectEdge = useTopologyStore((s) => s.selectEdge);
-  const selectOnly = useTopologyStore((s) => s.selectOnly);
-  const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
-  const deleteEdge = useTopologyStore((s) => s.deleteEdge);
-  const duplicateNode = useTopologyStore((s) => s.duplicateNode);
-  const deleteSelection = useTopologyStore((s) => s.deleteSelection);
-  const syncSelection = useTopologyStore((s) => s.syncSelection);
-  const reparentNode = useTopologyStore((s) => s.reparentNode);
+  const readOnly = useTopologyStore((s) => s.readOnly);
+  const drawAll = useTopologyStore((s) => s.drawAll);
+  const openLibrary = useTopologyStore((s) => s.openLibrary);
   const showMiniMap = useTopologyStore((s) => s.showMiniMap);
   const snapToGrid = useTopologyStore((s) => s.snapToGrid);
-  const storeApi = useTopologyStoreApi();
-
   const { guides, handleNodesChange, clearGuides } = useAlignmentGuides();
+  const { select, addComponent } = useDiagram();
+  const { screenToFlowPosition } = useReactFlow();
+  const drag = useDrag();
+  const [target, setTarget] = useState<MenuTarget>({ kind: "canvas" });
+  // Set while a link's end is dragged, until it lands somewhere valid.
+  const loose = useRef(false);
 
-  const [contextMenu, setContextMenu] = useState<ContextMenuTarget | null>(
-    null,
-  );
-  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  const valid = (link: Connection | Edge) =>
+    isConnectionValid(link as Connection, store.getState().edges);
 
-  const nodeTypes = useMemo(
-    () => ({
-      component: ComponentNode,
-      "group-container": GroupNode,
-      note: NoteNode,
-    }),
-    [],
-  );
-  const edgeTypes = useMemo(() => ({ component: ComponentEdge }), []);
+  // Dropping a new link on empty canvas asks what should be there.
+  const onConnectEnd = (
+    event: MouseEvent | TouchEvent,
+    link: FinalConnectionState,
+  ) => {
+    if (link.toNode || link.fromHandle?.type !== "source") return;
+    const point = "changedTouches" in event ? event.changedTouches[0] : event;
+    const { x, y } = screenToFlowPosition({ x: point.clientX, y: point.clientY });
+    openLibrary({
+      tab: "components",
+      at: { x, y: y - CARD.height / 2 },
+      after: link.fromNode!.id,
+      once: true,
+    });
+  };
 
-  const { getIntersectingNodes, getInternalNode } = useReactFlow();
-
-  const isValidConnection = useCallback(
-    (connection: Connection | Edge) =>
-      isConnectionValid(connection as Connection, edges),
-    [edges],
-  );
-
-  const edgeUpdateSuccessful = useRef(true);
-  const onEdgeUpdateStart = useCallback(() => {
-    edgeUpdateSuccessful.current = false;
-  }, []);
-  const onEdgeUpdate = useCallback(
-    (oldEdge: AppEdge, newConnection: Connection) => {
-      if (!isConnectionValid(newConnection, edges, oldEdge.id)) return;
-      edgeUpdateSuccessful.current = true;
-      reconnectEdge(oldEdge, newConnection);
-    },
-    [edges, reconnectEdge],
-  );
-  const onEdgeUpdateEnd = useCallback(
-    (_: unknown, edge: AppEdge) => {
-      if (!edgeUpdateSuccessful.current) deleteEdge(edge.id);
-      edgeUpdateSuccessful.current = true;
-    },
-    [deleteEdge],
-  );
-
-  const dragSnapshotRef = useRef<{ nodes: AppNode[]; edges: AppEdge[] } | null>(
-    null,
-  );
-
-  const beginDragCheckpoint = useCallback(() => {
-    if (dragSnapshotRef.current) return;
-    dragSnapshotRef.current = {
-      nodes: storeApi.getState().nodes,
-      edges: storeApi.getState().edges,
-    };
-    storeApi.temporal.getState().pause();
-  }, [storeApi]);
-
-  const commitDragCheckpoint = useCallback(() => {
-    const snapshot = dragSnapshotRef.current;
-    dragSnapshotRef.current = null;
-    if (!snapshot) return;
-
-    const current = storeApi.getState();
-    const unchanged =
-      JSON.stringify(snapshot.nodes) === JSON.stringify(current.nodes) &&
-      JSON.stringify(snapshot.edges) === JSON.stringify(current.edges);
-
-    storeApi.temporal.getState().resume();
-    if (unchanged) return;
-
-    storeApi.temporal.setState((s) => ({
-      pastStates: [...s.pastStates, snapshot].slice(-HISTORY_LIMIT),
-      futureStates: [],
-    }));
-  }, [storeApi]);
-
-  const onNodeDragStop = useCallback(
-    (_: unknown, node: AppNode) => {
-      clearGuides();
-      if (node.type !== "group-container") {
-        const overlappingGroup = getIntersectingNodes(node).find(
-          (n) => n.type === "group-container",
-        );
-        const internalNode = getInternalNode(node.id);
-        const absolutePosition =
-          internalNode?.internals.positionAbsolute ?? node.position;
-        reparentNode(node.id, overlappingGroup?.id ?? null, absolutePosition);
-      }
-      commitDragCheckpoint();
-    },
-    [
-      clearGuides,
-      getIntersectingNodes,
-      getInternalNode,
-      reparentNode,
-      commitDragCheckpoint,
-    ],
-  );
-
-  const onSelectionDragStop = useCallback(() => {
-    clearGuides();
-    commitDragCheckpoint();
-  }, [clearGuides, commitDragCheckpoint]);
-
-  const onSelectionChange = useCallback<
-    OnSelectionChangeFunc<AppNode, AppEdge>
-  >(
-    ({ nodes, edges }) =>
-      syncSelection(
-        nodes.map((n) => n.id),
-        edges.map((e) => e.id),
-      ),
-    [syncSelection],
-  );
-
-  // Right-clicking something selects it, unless it is already part of the
-  // current selection, so a multi-selection survives the click.
-  const onNodeContextMenu = useCallback(
-    (event: ReactMouseEvent, node: AppNode) => {
-      event.preventDefault();
-      if (!node.selected) selectOnly(node.id);
-      setContextMenu({
-        kind: "node",
-        id: node.id,
-        x: event.clientX,
-        y: event.clientY,
-      });
-    },
-    [selectOnly],
-  );
-
-  const onEdgeContextMenu = useCallback(
-    (event: ReactMouseEvent, edge: AppEdge) => {
-      event.preventDefault();
-      selectEdge(edge.id);
-      setContextMenu({
-        kind: "edge",
-        id: edge.id,
-        x: event.clientX,
-        y: event.clientY,
-      });
-    },
-    [selectEdge],
-  );
-
-  useEffect(() => {
+  const onDrop = (event: DragEvent) => {
     if (readOnly) return;
+    const id = event.dataTransfer.getData(DRAG_TYPE);
+    const component = componentCatalog.find((item) => item.id === id);
+    if (!component) return;
+    event.preventDefault();
+    const { x, y } = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    addComponent(component, {
+      at: { x: x - CARD.width / 2, y: y - CARD.height / 2 },
+    });
+  };
 
-    function handleKeyDown(e: KeyboardEvent) {
-      const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
-        e.preventDefault();
-        if (selectedNodeId) duplicateNode(selectedNodeId);
-        return;
-      }
-
-      if (e.key !== "Delete" && e.key !== "Backspace") return;
-      deleteSelection();
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [readOnly, selectedNodeId, duplicateNode, deleteSelection]);
+  const stopDrag = (dragged: AppNode[]) => {
+    clearGuides();
+    drag.stop(dragged);
+  };
 
   return (
-    <div className="h-full w-full bg-background">
-      <EdgeRoutesProvider>
-        <EdgeGeometryProvider>
-          <ReactFlow
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        className="absolute inset-0"
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes(DRAG_TYPE)) event.preventDefault();
+        }}
+        onDrop={onDrop}>
+        <EdgeRoutesProvider>
+          <ReactFlow<AppNode, AppEdge>
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
-            connectionLineComponent={ConnectionLine}
-            nodesDraggable={!readOnly}
-            nodesConnectable={!readOnly}
-            edgesReconnectable={!readOnly}
-            elementsSelectable={!readOnly}
-            snapToGrid={snapToGrid}
-            snapGrid={SNAP_GRID}
             onNodesChange={handleNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
-            isValidConnection={isValidConnection}
-            onReconnect={onEdgeUpdate}
-            onReconnectStart={onEdgeUpdateStart}
-            onReconnectEnd={onEdgeUpdateEnd}
-            onNodeDragStart={beginDragCheckpoint}
-            onNodeDragStop={onNodeDragStop}
-            onSelectionDragStart={beginDragCheckpoint}
-            onSelectionDragStop={onSelectionDragStop}
-            onSelectionChange={onSelectionChange}
-            onNodeContextMenu={readOnly ? undefined : onNodeContextMenu}
-            onEdgeContextMenu={readOnly ? undefined : onEdgeContextMenu}
-            deleteKeyCode={null}
-            onNodeClick={(_, node) => selectNode(node.id)}
-            onEdgeClick={(_, edge) => selectEdge(edge.id)}
-            onPaneClick={() => {
-              selectNode(null);
-              selectEdge(null);
+            onConnectEnd={onConnectEnd}
+            isValidConnection={valid}
+            onReconnectStart={() => {
+              loose.current = true;
             }}
-            fitView
-            fitViewOptions={FIT_VIEW}
+            onReconnect={(edge, link) => {
+              loose.current = false;
+              if (isConnectionValid(link, edges, edge.id)) reconnectEdge(edge, link);
+            }}
+            onReconnectEnd={(_, edge) => {
+              if (loose.current) store.getState().deleteEdge(edge.id);
+              loose.current = false;
+            }}
+            onNodeDragStart={drag.start}
+            onNodeDragStop={(_, __, dragged) => stopDrag(dragged)}
+            onSelectionDragStart={drag.start}
+            onSelectionDragStop={(_, dragged) => stopDrag(dragged)}
+            nodesDraggable={!readOnly}
+            nodesConnectable={!readOnly}
+            edgesReconnectable={!readOnly}
+            onNodeContextMenu={(_, node) => {
+              if (!node.selected) select([node.id]);
+              setTarget({ kind: "node", id: node.id });
+            }}
+            onEdgeContextMenu={(event, edge) => {
+              // Someone viewing a shared diagram can't change a link.
+              if (readOnly) return event.stopPropagation();
+              select([], [edge.id]);
+              setTarget({ kind: "edge", id: edge.id });
+            }}
+            onPaneContextMenu={(event) =>
+              setTarget({
+                kind: "canvas",
+                at: screenToFlowPosition({ x: event.clientX, y: event.clientY }),
+              })
+            }
+            attributionPosition="bottom-left"
+            deleteKeyCode={null}
+            snapToGrid={snapToGrid}
+            snapGrid={[24, 24]}
+            elevateNodesOnSelect={false}
             elevateEdgesOnSelect={false}
-            connectionMode={ConnectionMode.Loose}>
+            // Cards off screen would still redraw every second of a run.
+            onlyRenderVisibleElements={!drawAll}
+            minZoom={0.15}
+            maxZoom={2}
+            fitView
+            fitViewOptions={FIT}
+            className="bg-(--canvas)!">
             <Background
               variant={BackgroundVariant.Dots}
               gap={24}
-              size={1.75}
-              color="color-mix(in oklch, var(--foreground) 30%, transparent)"
+              size={1.5}
+              color="color-mix(in oklch, var(--line) 55%, transparent)"
             />
             {showMiniMap && (
               <MiniMap
-                position="bottom-left"
-                className="border border-border! bg-card!"
-                maskColor="rgba(0,0,0,0.5)"
-                nodeColor={(node) => {
-                  if (node.type === "group-container") return "transparent";
-                  const category = (node.data as { category?: string })
-                    .category;
-                  return category
-                    ? `var(--cat-${category})`
-                    : "var(--muted-foreground)";
-                }}
-                nodeStrokeColor="var(--border)"
-                nodeStrokeWidth={2}
+                position="bottom-right"
                 pannable
                 zoomable
+                nodeColor="var(--line)"
+                nodeBorderRadius={14}
+                maskColor="color-mix(in oklch, var(--background) 60%, transparent)"
+                className="panel mr-4! mb-18! overflow-hidden"
               />
             )}
             <AlignmentGuides guides={guides} />
-            <ParticleLayer />
-            {!readOnly && <SelectionToolbar />}
+            <QuickBar />
           </ReactFlow>
-        </EdgeGeometryProvider>
-      </EdgeRoutesProvider>
-      <CanvasContextMenu target={contextMenu} onClose={closeContextMenu} />
-    </div>
+        </EdgeRoutesProvider>
+        {nodes.length === 0 && <EmptyCanvas />}
+        <ZoomBar />
+        <Finder />
+      </ContextMenu.Trigger>
+      <CanvasMenu target={target} />
+    </ContextMenu.Root>
   );
 }

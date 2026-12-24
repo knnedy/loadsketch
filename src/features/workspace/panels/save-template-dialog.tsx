@@ -17,7 +17,10 @@ import {
   MAX_TEMPLATE_DESCRIPTION_LENGTH,
   MAX_TEMPLATE_NAME_LENGTH,
 } from "@/lib/utils";
-import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
+import {
+  useTopologyStore,
+  useTopologyStoreApi,
+} from "@/features/diagram/store/topology-provider";
 import {
   saveAsTemplate,
   type TemplateActionError,
@@ -36,7 +39,7 @@ export function describeTemplateError(error: TemplateActionError) {
   }
 }
 
-export function SaveTemplateDialog({ onClose }: { onClose: () => void }) {
+function SaveTemplate({ onClose }: { onClose: () => void }) {
   const storeApi = useTopologyStoreApi();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -126,4 +129,10 @@ export function SaveTemplateDialog({ onClose }: { onClose: () => void }) {
       </DialogContent>
     </Dialog>
   );
+}
+
+export function SaveTemplateDialog() {
+  const open = useTopologyStore((s) => s.activePanel === "save-template");
+  const closePanel = useTopologyStore((s) => s.closePanel);
+  return open ? <SaveTemplate onClose={closePanel} /> : null;
 }

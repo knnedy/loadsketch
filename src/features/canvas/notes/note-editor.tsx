@@ -18,7 +18,6 @@ import {
 } from "./note-markdown";
 import type { SlashHandlers, SlashState } from "./note-slash";
 import { cn } from "@/lib/utils";
-import { NoteToolbar } from "./note-toolbar";
 import { SlashMenu } from "./note-slash-menu";
 
 // Typing is written to the store after a pause, so a burst of typing is one
@@ -32,7 +31,6 @@ export function NoteEditor({
   text,
   color,
   editable,
-  host,
   tools,
   onCommit,
   onFinish,
@@ -40,10 +38,8 @@ export function NoteEditor({
   text: string;
   color: string;
   editable: boolean;
-  // Where the "/" menu opens. The page's body when left out.
-  host?: HTMLElement | null;
-  // Replaces the toolbar that floats above selected text.
-  tools?: (editor: Editor) => ReactNode;
+  // The toolbar, shown while writing.
+  tools: (editor: Editor) => ReactNode;
   onCommit: (markdown: string) => void;
   onFinish: () => void;
 }) {
@@ -180,23 +176,16 @@ export function NoteEditor({
       className={cn(
         "nopan min-h-0 flex-1",
         editable
-          ? "nodrag nowheel overflow-y-auto"
+          ? "nodrag"
           : "overflow-hidden select-none",
       )}
       style={{ "--note": color } as CSSProperties}
       // While typing, keys belong to the note and not to canvas shortcuts.
       onKeyDown={editable ? (event) => event.stopPropagation() : undefined}>
       <EditorContent editor={editor} />
-      {editable &&
-        editor &&
-        (tools ? tools(editor) : <NoteToolbar editor={editor} />)}
+      {editable && editor && tools(editor)}
       {menuOpen && (
-        <SlashMenu
-          state={slash}
-          index={slashIndex}
-          host={host}
-          onHover={highlight}
-        />
+        <SlashMenu state={slash} index={slashIndex} onHover={highlight} />
       )}
     </div>
   );

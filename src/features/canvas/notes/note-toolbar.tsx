@@ -1,152 +1,56 @@
 "use client";
 
 import type { Editor } from "@tiptap/core";
-import { useEditorState } from "@tiptap/react";
-import { BubbleMenu } from "@tiptap/react/menus";
-import {
-  Bold,
-  Code,
-  Heading2,
-  Italic,
-  List,
-  ListChecks,
-  ListOrdered,
-  type LucideIcon,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { NodeToolbar, Position } from "@xyflow/react";
+import { NOTE_TOOLS, useActiveTools } from "./note-formats";
 
-type ToolId =
-  | "bold"
-  | "italic"
-  | "code"
-  | "heading"
-  | "bullet"
-  | "ordered"
-  | "checklist";
-
-interface Tool {
-  id: ToolId;
-  label: string;
-  icon: LucideIcon;
-  run: (editor: Editor) => void;
-}
-
-export const NOTE_TOOLS: Tool[][] = [
-  [
-    {
-      id: "bold",
-      label: "Bold",
-      icon: Bold,
-      run: (editor) => editor.chain().focus().toggleBold().run(),
-    },
-    {
-      id: "italic",
-      label: "Italic",
-      icon: Italic,
-      run: (editor) => editor.chain().focus().toggleItalic().run(),
-    },
-    {
-      id: "code",
-      label: "Code",
-      icon: Code,
-      run: (editor) => editor.chain().focus().toggleCode().run(),
-    },
-  ],
-  [
-    {
-      id: "heading",
-      label: "Section heading",
-      icon: Heading2,
-      run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-    },
-    {
-      id: "bullet",
-      label: "Bulleted list",
-      icon: List,
-      run: (editor) => editor.chain().focus().toggleBulletList().run(),
-    },
-    {
-      id: "ordered",
-      label: "Numbered list",
-      icon: ListOrdered,
-      run: (editor) => editor.chain().focus().toggleOrderedList().run(),
-    },
-    {
-      id: "checklist",
-      label: "Checklist",
-      icon: ListChecks,
-      run: (editor) => editor.chain().focus().toggleTaskList().run(),
-    },
-  ],
-];
-
-const ALL_TOOLS = NOTE_TOOLS.flat();
-
-function isActive(editor: Editor, id: ToolId): boolean {
-  switch (id) {
-    case "bold":
-      return editor.isActive("bold");
-    case "italic":
-      return editor.isActive("italic");
-    case "code":
-      return editor.isActive("code");
-    case "heading":
-      return editor.isActive("heading");
-    case "bullet":
-      return editor.isActive("bulletList");
-    case "ordered":
-      return editor.isActive("orderedList");
-    case "checklist":
-      return editor.isActive("taskList");
-  }
-}
-
-export function useActiveTools(editor: Editor) {
-  return useEditorState({
-    editor,
-    selector: ({ editor: current }) =>
-      Object.fromEntries(
-        ALL_TOOLS.map((tool) => [tool.id, isActive(current, tool.id)]),
-      ) as Record<ToolId, boolean>,
-  });
-}
-
-// Floats above the selection. It is attached to the page, not the canvas, so
-// it stays the same size however far the diagram is zoomed.
-export function NoteToolbar({ editor }: { editor: Editor }) {
+// Shown for as long as a note is being written, so nothing has to be selected
+// first to find it.
+export function NoteToolbar({
+  id,
+  editor,
+  onDone,
+}: {
+  id: string;
+  editor: Editor;
+  onDone: () => void;
+}) {
   const active = useActiveTools(editor);
-
   return (
-    <BubbleMenu
-      editor={editor}
-      updateDelay={80}
-      appendTo={() => document.body}
-      options={{ strategy: "fixed", placement: "top", offset: 8 }}
-      // Keeps the selection: pressing a button must not move focus.
-      onMouseDown={(event) => event.preventDefault()}
-      className="z-50 flex items-center rounded-[10px] border border-border bg-popover p-1 shadow-xl">
-      {NOTE_TOOLS.map((group, index) => (
-        <div key={index} className="flex items-center gap-0.5">
-          {index > 0 && <span className="mx-1 h-4 w-px bg-border" />}
-          {group.map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              title={tool.label}
-              aria-label={tool.label}
-              aria-pressed={active[tool.id]}
-              onClick={() => tool.run(editor)}
-              className={cn(
-                "flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                active[tool.id]
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}>
-              <tool.icon size={14} />
-            </button>
-          ))}
-        </div>
-      ))}
-    </BubbleMenu>
+    <NodeToolbar nodeId={id} isVisible position={Position.Top} offset={10}>
+      <div
+        role="toolbar"
+        aria-label="Format the note"
+        // Pressing a button must not take the caret out of the note. Without
+        // `nopan` the canvas takes the press first.
+        onMouseDown={(event) => event.preventDefault()}
+        className="panel nopan flex items-center p-1">
+        {NOTE_TOOLS.map((group, i) => (
+          <div key={i} className="flex items-center">
+            {i > 0 && <span aria-hidden className="mx-1 h-4 w-px bg-border" />}
+            {group.map(({ id: tool, label, icon: Sign, run }) => (
+              <button
+                key={tool}
+                type="button"
+                aria-label={label}
+                title={label}
+                aria-pressed={active[tool]}
+                onClick={() => run(editor)}
+                className="press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground aria-pressed:bg-(--track) aria-pressed:text-foreground">
+                <Sign className="size-4" />
+              </button>
+            ))}
+          </div>
+        ))}
+        <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+        <button
+          type="button"
+          title="Finish writing (Esc)"
+          onClick={onDone}
+          className="press h-8 rounded-lg px-2.5 text-[13px] font-medium hover:bg-(--hover)">
+          Done
+        </button>
+      </div>
+    </NodeToolbar>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { categories } from "@/lib/catalog/components";
+import { categories, type CategoryDef } from "@/lib/catalog/components";
+import { kindOf } from "@/lib/topology/kinds";
 import type { ProjectPreview } from "@/lib/topology/preview";
 import { ProjectActions } from "./project-actions";
 import { ProjectPreviewSvg } from "./project-preview-svg";
@@ -17,7 +18,7 @@ interface ContinueCardProps {
 // One legend entry per category family used in the diagram, coloured by the
 // first category of that family that appears.
 function legendFor(preview: ProjectPreview | null) {
-  const seen = new Map<string, { family: string; category: string }>();
+  const seen = new Map<string, Pick<CategoryDef, "family" | "category">>();
   for (const node of preview?.nodes ?? []) {
     if (!node.category) continue;
     const def = categories.find((c) => c.category === node.category);
@@ -50,7 +51,7 @@ export function ContinueCard({
           className="relative aspect-16/10 border-b border-border bg-muted/30 md:aspect-auto md:min-h-72 md:flex-[1.6] md:border-r md:border-b-0"
           style={{
             backgroundImage:
-              "radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px)",
+              "radial-gradient(var(--line) 1.5px, transparent 1.5px)",
             backgroundSize: "24px 24px",
           }}>
           {preview ? (
@@ -101,8 +102,8 @@ export function ContinueCard({
                     key={item.family}
                     className="flex items-center gap-1.5 capitalize">
                     <span
-                      className="size-2 rounded-xs"
-                      style={{ backgroundColor: `var(--cat-${item.category})` }}
+                      data-kind={kindOf(item.category)}
+                      className="size-2 rounded-xs bg-(--tint-line)"
                     />
                     {item.family}
                   </li>

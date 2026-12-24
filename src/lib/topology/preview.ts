@@ -1,5 +1,6 @@
+import { CARD, CLIENT } from "./kinds";
 import type { AppEdge, AppNode } from "./types";
-import type { TopologyNodeData } from "./types";
+import type { NodeCategory, TopologyNodeData } from "./types";
 
 export interface PreviewNode {
   x: number;
@@ -7,7 +8,7 @@ export interface PreviewNode {
   width: number;
   height: number;
   kind: "component" | "group";
-  category?: string;
+  category?: NodeCategory;
 }
 
 export interface PreviewEdge {
@@ -17,7 +18,7 @@ export interface PreviewEdge {
   y2: number;
   axis: "x" | "y";
   dashed: boolean;
-  category?: string;
+  category?: NodeCategory;
 }
 
 export interface ProjectPreview {
@@ -29,8 +30,8 @@ export interface ProjectPreview {
 }
 
 const DEFAULT_SIZE = {
-  component: { width: 160, height: 94 },
-  client: { width: 112, height: 46 },
+  component: CARD,
+  client: CLIENT,
   group: { width: 320, height: 220 },
 } as const;
 

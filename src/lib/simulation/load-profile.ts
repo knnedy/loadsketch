@@ -22,9 +22,8 @@ export const STEADY: LoadProfile = { kind: "constant" };
 
 const toTicks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 
-// The multiplier on every client's request rate for the tick that starts at
-// `tick`. Everything is compared in whole ticks, so a boundary never depends
-// on floating point.
+// The multiplier on every client's request rate during `tick`. Whole ticks are
+// compared, so a boundary never depends on floating point.
 export function loadFactorAt(profile: LoadProfile, tick: number): number {
   switch (profile.kind) {
     case "constant":
@@ -93,13 +92,6 @@ export function normalizeProfile(profile: LoadProfile): LoadProfile {
   }
 }
 
-// A profile is written with its start relative to now. This turns that into
-// the absolute simulated time the engine uses.
-export function startingIn(profile: LoadProfile, nowS: number): LoadProfile {
-  if (profile.kind === "constant") return profile;
-  return { ...profile, startS: profile.startS + nowS };
-}
-
 const factorText = (value: number) => `${Math.round(value * 100) / 100}×`;
 
 export function profileLabel(profile: LoadProfile): string {
@@ -112,18 +104,5 @@ export function profileLabel(profile: LoadProfile): string {
       return `${factorText(profile.factor)} surge`;
     case "ramp":
       return `${factorText(profile.from)}→${factorText(profile.to)} ramp`;
-  }
-}
-
-// The highest multiplier the profile reaches, never below the steady 1×.
-export function peakFactor(profile: LoadProfile): number {
-  switch (profile.kind) {
-    case "constant":
-      return 1;
-    case "spike":
-    case "step":
-      return Math.max(1, profile.factor);
-    case "ramp":
-      return Math.max(profile.from, profile.to);
   }
 }

@@ -54,7 +54,7 @@ export function ProjectRow({
           className="relative aspect-16/10 overflow-hidden rounded-lg border border-border bg-muted/30"
           style={{
             backgroundImage:
-              "radial-gradient(var(--canvas-dot) 1px, transparent 1px)",
+              "radial-gradient(var(--line) 1px, transparent 1px)",
             backgroundSize: "12px 12px",
           }}>
           {preview && (

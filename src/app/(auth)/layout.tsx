@@ -3,9 +3,9 @@ import { CanvasIllustration } from "@/components/canvas-illustration";
 
 const canvasBackground = {
   backgroundImage: [
-    "linear-gradient(to right, color-mix(in oklch, var(--canvas-dot) 35%, transparent) 1px, transparent 1px)",
-    "linear-gradient(to bottom, color-mix(in oklch, var(--canvas-dot) 35%, transparent) 1px, transparent 1px)",
-    "radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px)",
+    "linear-gradient(to right, color-mix(in oklch, var(--line) 35%, transparent) 1px, transparent 1px)",
+    "linear-gradient(to bottom, color-mix(in oklch, var(--line) 35%, transparent) 1px, transparent 1px)",
+    "radial-gradient(var(--line) 1.5px, transparent 1.5px)",
   ].join(", "),
   backgroundSize: "120px 120px, 120px 120px, 24px 24px",
 };

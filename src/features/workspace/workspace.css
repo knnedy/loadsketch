@@ -1,0 +1,25 @@
+.side-panel {
+  position: relative;
+  width: var(--side);
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+}
+@media (max-width: 1023px) {
+  .side-panel {
+    position: fixed;
+    inset: auto 8px 8px;
+    z-index: 40;
+    width: auto;
+    height: min(62dvh, 560px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--lift);
+  }
+}
+
+.library-list [cmdk-group-heading] {
+  padding: 12px 8px 4px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}

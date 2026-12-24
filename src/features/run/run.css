@@ -1,0 +1,33 @@
+/* What broke, when, and what came close. */
+.run-area {
+  display: grid;
+  grid-template: 100% / var(--side) minmax(0, 1fr) var(--side);
+  height: 208px;
+}
+@media (max-width: 1279px) {
+  .run-area {
+    grid-template-columns: var(--side) minmax(0, 1fr);
+  }
+}
+@media (max-width: 1023px) {
+  .run-area {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .run-area {
+    display: block;
+    height: auto;
+  }
+}
+
+/* An outage on the timeline. The stripes tell it apart from lost requests. */
+.outage {
+  color: var(--hot);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklch, var(--hot-fill) 22%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+  border-inline: 1px solid var(--hot-fill);
+}

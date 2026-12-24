@@ -27,17 +27,14 @@ const GAP = 6;
 const MARGIN = 8;
 
 // Sits under the typed "/" and flips above it near the bottom of the window.
-// It is attached to the page, not the canvas, so it stays the same size
-// however far the diagram is zoomed.
+// It belongs to the page, so zooming the diagram never changes its size.
 export function SlashMenu({
   state,
   index,
-  host,
   onHover,
 }: {
   state: SlashState;
   index: number;
-  host?: HTMLElement | null;
   onHover: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -62,7 +59,7 @@ export function SlashMenu({
       aria-label="Blocks"
       // Keeps the caret in the note: pressing an item must not move focus.
       onMouseDown={(event) => event.preventDefault()}
-      className="fixed z-50 w-64 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+      className="fixed z-50 w-64 panel p-1.5">
       {state.items.map((item: SlashItem, position) => {
         const Icon = ICONS[item.id];
         return (
@@ -87,6 +84,6 @@ export function SlashMenu({
         );
       })}
     </div>,
-    host ?? document.body,
+    document.body,
   );
 }

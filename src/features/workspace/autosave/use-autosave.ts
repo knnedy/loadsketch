@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
-import { useSimulationStoreApi } from "@/features/run/store/simulation-provider";
-import { runSettingsOf } from "@/features/run/store/simulation-store";
+import { useRunApi } from "@/features/run/run-provider";
+import { settingsOf } from "@/features/run/store/run-store";
 import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
 import { prepareSave } from "@/lib/topology/io";
 import {
@@ -36,7 +36,7 @@ function fingerprint({ nodes, edges, run }: Omit<SavedTopology, "version">) {
 
 export function useAutosave(projectId: string, initialVersion: number) {
   const storeApi = useTopologyStoreApi();
-  const simulation = useSimulationStoreApi();
+  const runApi = useRunApi();
   const [state, setState] = useState<{
     status: SaveStatus;
     message: string | null;
@@ -56,7 +56,7 @@ export function useAutosave(projectId: string, initialVersion: number) {
       const prepared = prepareSave(nodes, edges);
       if (!prepared.ok) return { kind: "blocked", message: prepared.message };
 
-      const run = runSettingsOf(simulation.getState());
+      const run = settingsOf(runApi.getState());
       const earlier = unconfirmed;
       unconfirmed = [...earlier, fingerprint({ nodes, edges, run }) ?? ""];
       const send = () =>
@@ -100,14 +100,14 @@ export function useAutosave(projectId: string, initialVersion: number) {
       }
     });
 
-    const unsubscribeRun = simulation.subscribe((next, previous) => {
-      if (next.profile !== previous.profile || next.down !== previous.down) {
+    const unsubscribeRun = runApi.subscribe((next, previous) => {
+      if (next.load !== previous.load || next.outages !== previous.outages) {
         autosaver.edited();
       }
     });
 
     function adopt(latest: SavedTopology) {
-      simulation.getState().loadSettings(latest.run);
+      runApi.getState().loadSettings(latest.run);
       storeApi.getState().replaceTopology(latest.nodes, latest.edges);
       version.current = latest.version;
       autosaver.markSaved();
@@ -169,7 +169,7 @@ export function useAutosave(projectId: string, initialVersion: number) {
       disposed = true;
       autosaver.dispose();
     };
-  }, [projectId, storeApi, simulation]);
+  }, [projectId, storeApi, runApi]);
 
   const retry = useCallback(() => controls.current?.retry(), []);
   const loadNewer = useCallback(async () => controls.current?.loadNewer(), []);

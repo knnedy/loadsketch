@@ -1,0 +1,53 @@
+# Design system
+
+How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live in
+`src/app/globals.css`, once for light (`:root`) and once for dark (`.dark`).
+
+## Colours
+
+| Token | For |
+| --- | --- |
+| `--background`, `--canvas` | The tools, and the grey they surround |
+| `--card`, `--raised`, `--well` | Cards and menus, buttons, and fields |
+| `--foreground`, `--muted-foreground` | Text, and quieter text |
+| `--border`, `--line`, `--track` | Edges of things, links, and the rest of a slider |
+| `--primary` | Actions, the selection and focus |
+| `--answered` | Traffic in charts |
+| `--ok`, `--warm`, `--hot` | Fine, waiting or nearly full, lost. For text and icons |
+| `--warm-fill`, `--hot-fill` | The same, for lines and areas |
+| `--ok-tint`, `--hot-tint` | The same, behind text |
+
+- Amber and red only ever mean trouble, and always come with words.
+- `data-health="warm"` or `"hot"` sets `--health` and `--health-text`.
+- `data-kind` sets the soft tint behind a logo. There are six kinds, in
+  `src/lib/topology/kinds.ts`. None is red or amber.
+- The names shadcn components use (`--popover`, `--accent`, `--destructive`) point at the
+  tokens above.
+- `src/app/tokens.test.ts` checks that text has a contrast of at least 4.5 in both themes.
+
+## Type and shape
+
+- Geist, with figures of equal width everywhere. JetBrains Mono only for code and links.
+- 13px in tools, 14px for names, 16px for the figure on a card, 20px for the headline of a
+  run. 12px for labels, never below 11px.
+- Corners: 8px on buttons, 14px on cards and floating panels.
+- Only things that float have a shadow: `.panel` gives them their surface.
+- `--side` is the width of the settings and of both ends of the run, so they line up.
+
+## Motion
+
+- `.press` for anything that can be pressed, `.pop` for what opens from a button.
+- Under 200ms, easing out. Nothing opened with a key is animated.
+- Both stop when the system asks for less motion, and so does the traffic on links.
+
+## Shared parts
+
+In `src/components`:
+
+- `controls.tsx`: buttons, sections, fields, choices and figures of the settings
+- `slider.tsx`, `colours.tsx`, `tile.tsx`: a slider, the colour picker, a logo on its tint
+- `menu.tsx`, `dialog.ts`: menus, shortcut labels, and how a dialog looks
+- `scroll.tsx`: use this for anything that scrolls, never the browser's own bar
+
+Card sizes are in `src/lib/topology/kinds.ts`, because layout and thumbnails need them too.
+Rules for one area sit beside it: `canvas.css`, `run.css`, `workspace.css`.

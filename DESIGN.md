@@ -1,19 +1,22 @@
 # Design direction
 
-- **Status:** chosen by the user. It is at `/design` with `pnpm dev`, and the whole page
-  is being worked out there before the app moves to it.
+- **Status:** chosen by the user and used by the workspace and shared diagrams. The other
+  screens have its colours and are redesigned in Stage 6.
+- Tokens and shared parts are in `docs/design-system.md`.
 
 ## The page
 
 One place for each job, so nothing is said twice and nothing covers the diagram.
 
 - **Left is what you add:** components, templates, groups and notes, and tidying up. The
-  library opens over the canvas and stays, to add several.
+  library opens over the canvas and stays, to add several. This side is as tall as the
+  window, so nothing in it moves when the run opens or closes.
 - **Right is what you selected,** and only then. Closing it moves the diagram back.
 - **The bottom is what happened,** left to right: what broke and what to do, the timeline
   with its totals, and what came close. "More" has where time goes, every number and how
   they are worked out. It closes to one line that keeps play and the headline.
-- **The top** has the project: menu, name, undo, find and share.
+- **The top** has the project: menu, name, undo and share.
+- **The corner of the canvas** is for getting around: find, zoom and show everything.
 - **The diagram gets everything else.** It opens as large as fits, and grows when the
   run closes. Command \ leaves only the canvas.
 - **Edges line up.** The logo, the tools and the answer start together on the left. The
@@ -35,6 +38,8 @@ One place for each job, so nothing is said twice and nothing covers the diagram.
 - **Notes** are coloured paper, so they are never taken for a component. They are as
   tall as their text, and boxes can be ticked without opening them.
 - **Quick actions** sit above a selection and in the right-click menu.
+- **A shared diagram** has no tools and no settings. People can change the traffic and
+  take things down, in their own tab.
 - Zoomed out, a card keeps only its logo and its name or problem, drawn larger.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where

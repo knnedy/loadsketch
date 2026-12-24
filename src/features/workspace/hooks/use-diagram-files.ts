@@ -1,69 +1,76 @@
 "use client";
 
+import { useState } from "react";
 import { useReactFlow } from "@xyflow/react";
-import { FIT_VIEW_ANIMATED } from "@/lib/fit-view";
-import { renderCanvasToPng } from "@/lib/export-image";
+import { useDiagram } from "@/features/diagram/diagram-actions";
+import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
+import { useRunApi } from "@/features/run/run-provider";
+import { settingsOf } from "@/features/run/store/run-store";
 import { downloadText, downloadUrl } from "@/lib/download";
-import {
-  useTopologyStore,
-  useTopologyStoreApi,
-} from "@/features/diagram/store/topology-provider";
-import { useSimulationStoreApi } from "@/features/run/store/simulation-provider";
-import { runSettingsOf } from "@/features/run/store/simulation-store";
+import { renderCanvasToPng } from "@/lib/export-image";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
 
-export function useDiagramFiles() {
-  const { getNodes, getNodesBounds, fitView } = useReactFlow();
-  const storeApi = useTopologyStoreApi();
-  const simulation = useSimulationStoreApi();
-  const replaceTopology = useTopologyStore((s) => s.replaceTopology);
+// Past this many cards, drawing each in full takes the browser too long.
+const MANY = 60;
 
-  async function exportPng() {
-    const nodes = getNodes();
-    if (nodes.length === 0) return;
+// Two frames: one to draw what just appeared, one to measure it.
+const drawn = () =>
+  new Promise((done) =>
+    requestAnimationFrame(() => requestAnimationFrame(done)),
+  );
+
+export function useDiagramFiles(onError: (message: string) => void) {
+  const { getNodes, getNodesBounds } = useReactFlow();
+  const store = useTopologyStoreApi();
+  const run = useRunApi();
+  const { replace } = useDiagram();
+
+  const [saving, setSaving] = useState(false);
+
+  async function saveImage() {
+    setSaving(true);
+    const { nodes } = store.getState();
+    store.setState({ drawAll: nodes.length > MANY ? "simple" : "full" });
     try {
-      const dataUrl = await renderCanvasToPng(getNodesBounds(nodes));
-      downloadUrl(dataUrl, "faultscape-diagram.png");
-    } catch (error) {
-      console.error("PNG export failed", error);
+      await drawn();
+      const image = await renderCanvasToPng(getNodesBounds(getNodes()));
+      downloadUrl(image, "faultscape-diagram.png");
+    } catch {
+      onError("The image couldn't be made. Try again once every logo has loaded.");
+    } finally {
+      store.setState({ drawAll: null });
+      setSaving(false);
     }
   }
 
-  function exportJson() {
-    const { nodes, edges } = storeApi.getState();
-    if (nodes.length === 0) return;
-    downloadText(
-      serializeTopology(nodes, edges, runSettingsOf(simulation.getState())),
-      "faultscape-diagram.json",
-      "application/json",
-    );
+  function saveFile() {
+    const { nodes, edges } = store.getState();
+    const text = serializeTopology(nodes, edges, settingsOf(run.getState()));
+    downloadText(text, "faultscape-diagram.json", "application/json");
   }
 
-  async function importFile(file: File) {
+  async function read(file: File) {
     try {
-      const { nodes, edges, run } = parseTopology(await file.text());
-      simulation.getState().loadSettings(run);
-      replaceTopology(nodes, edges);
-      requestAnimationFrame(() =>
-        fitView(FIT_VIEW_ANIMATED),
-      );
+      const { nodes, edges, run: settings } = parseTopology(await file.text());
+      run.getState().loadSettings(settings);
+      replace(nodes, edges);
     } catch (error) {
-      window.alert(
-        error instanceof Error ? error.message : "Couldn't import that file.",
+      onError(
+        error instanceof Error ? error.message : "That file couldn't be opened.",
       );
     }
   }
 
-  function openImportPicker() {
+  function openFile() {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "application/json,.json";
     input.onchange = () => {
       const file = input.files?.[0];
-      if (file) void importFile(file);
+      if (file) void read(file);
     };
     input.click();
   }
 
-  return { exportPng, exportJson, openImportPicker };
+  return { saving, saveImage, saveFile, openFile };
 }

@@ -1,43 +1,36 @@
 import { toPng } from "html-to-image";
-import { getViewportForBounds, type Rect } from "@xyflow/react";
+import type { Rect } from "@xyflow/react";
 
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 2;
-const PADDING = "4.5%";
+const PADDING = 48;
+// Browsers refuse a canvas much larger than this.
+const MAX_SIDE = 8000;
+const SCALE = 2;
 
-export interface RenderCanvasOptions {
-  width?: number;
-  height?: number;
-}
+// Captures everything inside `bounds` as a PNG data URL, whatever part of the
+// diagram is on screen.
+export async function renderCanvasToPng(bounds: Rect): Promise<string> {
+  const viewport = document.querySelector<HTMLElement>(".react-flow__viewport");
+  const canvas = viewport?.closest(".react-flow");
+  if (!viewport || !canvas) throw new Error("Canvas viewport not found");
 
-// Captures the whole diagram as a PNG data URL, framed to `bounds`
-//  regardless of the user's current pan/zoom.
-export async function renderCanvasToPng(
-  bounds: Rect,
-  { width = 1920, height = 1080 }: RenderCanvasOptions = {},
-): Promise<string> {
-  const viewportEl = document.querySelector<HTMLElement>(
-    ".react-flow__viewport",
-  );
-  if (!viewportEl) throw new Error("Canvas viewport not found");
+  const width = bounds.width + PADDING * 2;
+  const height = bounds.height + PADDING * 2;
+  const scale = Math.min(SCALE, MAX_SIDE / Math.max(width, height));
+  const size = {
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+  };
+  const x = (PADDING - bounds.x) * scale;
+  const y = (PADDING - bounds.y) * scale;
 
-  const viewport = getViewportForBounds(
-    bounds,
-    width,
-    height,
-    MIN_ZOOM,
-    MAX_ZOOM,
-    PADDING,
-  );
-
-  return toPng(viewportEl, {
-    backgroundColor: getComputedStyle(document.body).backgroundColor,
-    width,
-    height,
+  return toPng(viewport, {
+    ...size,
+    pixelRatio: 1,
+    backgroundColor: getComputedStyle(canvas).backgroundColor,
     style: {
-      width: `${width}px`,
-      height: `${height}px`,
-      transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
+      width: `${size.width}px`,
+      height: `${size.height}px`,
+      transform: `translate(${x}px, ${y}px) scale(${scale})`,
     },
   });
 }

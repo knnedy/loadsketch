@@ -1,197 +1,96 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo } from "react";
 import {
   NodeResizer,
   useViewportStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { Check } from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { groupColorPalette } from "@/lib/catalog/group-colors";
-import { formatRateCompact } from "@/lib/simulation/capacity";
-import { useThrottledSimulation } from "@/features/run/hooks/use-throttled-simulation";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { useRun } from "@/features/run/run-provider";
 import type { TopologyGroupData } from "@/lib/topology/types";
-import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
+import { healthOf, perSecond } from "@/lib/simulation/recording";
+import { EditableName } from "../components/editable-name";
 
-type GroupNodeType = Node<TopologyGroupData, "group-container">;
+const words = { hot: "Losing requests", warm: "Close to its limit" };
 
-const RATE_THRESHOLD = 0.5;
-
-// Same point where nodes and edges drop their small text.
-const DETAIL_ZOOM = 0.6;
-
-export function GroupNode({ id, data, selected }: NodeProps<GroupNodeType>) {
-  const renameGroup = useTopologyStore((s) => s.renameGroup);
-  const updateGroupColor = useTopologyStore((s) => s.updateGroupColor);
-  const readOnly = useTopologyStore((s) => s.readOnly);
-
-  // The edges that carry traffic into this group from outside it. Selecting
-  // a joined string keeps the value stable, so the group only re-renders when
-  // this set changes and not on every drag.
-  const inboundKey = useTopologyStore((s) => {
-    const inside = new Set<string>();
-    for (const node of s.nodes) {
-      if (node.parentId === id) inside.add(node.id);
-    }
-    if (inside.size === 0) return "";
-    const ids: string[] = [];
-    for (const edge of s.edges) {
-      if (inside.has(edge.target) && !inside.has(edge.source)) {
-        ids.push(edge.id);
-      }
-    }
-    return ids.join("\n");
+// What is inside, as one line: how much comes in, and the worst state.
+function useGroupState(id: string) {
+  const frame = useRun((s) => s.run.frames[s.second - 1]);
+  // A joined string is stable, so dragging doesn't redraw the group.
+  const key = useTopologyStore((s) => {
+    const inside = new Set(
+      s.nodes.filter((n) => n.parentId === id).map((n) => n.id),
+    );
+    const inbound = s.edges.filter(
+      (edge) => inside.has(edge.target) && !inside.has(edge.source),
+    );
+    return JSON.stringify([[...inside], inbound.map((edge) => edge.id)]);
   });
-  const inboundIds = useMemo(
-    () => (inboundKey ? inboundKey.split("\n") : []),
-    [inboundKey],
+  const [inside, inbound] = useMemo(
+    () => JSON.parse(key) as [string[], string[]],
+    [key],
   );
-
-  const inflow =
-    useThrottledSimulation((s) => {
-      if (!s.frame || inboundIds.length === 0) return null;
-      let total = 0;
-      for (const edgeId of inboundIds) {
-        total += s.frame.edges[edgeId]?.flow ?? 0;
-      }
-      return total;
-    }) ?? null;
-
-  const detailed = useViewportStore((s) => s.transform[2] >= DETAIL_ZOOM);
-
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(data.label);
-  // Enter and blur can both fire; only the first one counts.
-  const settledRef = useRef(false);
-
-  function startEditing() {
-    settledRef.current = false;
-    setDraft(data.label);
-    setEditing(true);
-  }
-
-  function cancel() {
-    settledRef.current = true;
-    setEditing(false);
-  }
-
-  function commit() {
-    if (settledRef.current) return;
-    settledRef.current = true;
-    const trimmed = draft.trim();
-    if (trimmed && trimmed !== data.label) renameGroup(id, trimmed);
-    setEditing(false);
-  }
-
-  const dot = (
-    <span
-      className="size-2 rounded-full"
-      style={{ backgroundColor: data.color }}
-    />
+  if (!frame) return { inflow: 0, worst: null };
+  const inflow = inbound.reduce(
+    (sum, edge) => sum + (frame.edges[edge]?.flow ?? 0),
+    0,
   );
+  const states = inside.map((node) => healthOf(frame.nodes[node]));
+  const worst = (["hot", "warm"] as const).find((h) => states.includes(h));
+  return { inflow, worst: worst ?? null };
+}
 
+export const GroupNode = memo(function GroupNode({
+  id,
+  data,
+  selected,
+}: NodeProps<Node<TopologyGroupData, "group-container">>) {
+  const readOnly = useTopologyStore((s) => s.readOnly);
+  const renameGroup = useTopologyStore((s) => s.renameGroup);
+  const { inflow, worst } = useGroupState(id);
+  const far = useViewportStore((s) => s.transform[2] < 0.45);
   return (
     <>
       <NodeResizer
         minWidth={220}
         minHeight={160}
         isVisible={selected && !readOnly}
-        handleStyle={{ width: 8, height: 8, borderRadius: 2 }}
-        lineStyle={{ borderColor: "var(--primary)" }}
+        handleClassName="resize-handle"
+        lineClassName="resize-line"
       />
       <div
-        className="h-full w-full rounded-2xl border border-dashed"
-        style={{
-          borderColor: `color-mix(in oklch, ${data.color} 50%, transparent)`,
-          backgroundColor: `color-mix(in oklch, ${data.color} 6%, transparent)`,
-        }}
-      />
-      <div
-        className="nodrag absolute -top-3 left-3.5 flex h-6 items-center gap-1.5 rounded-full border pr-2.5 pl-1 text-xs whitespace-nowrap text-foreground"
-        style={{
-          borderColor: `color-mix(in oklch, ${data.color} 55%, transparent)`,
-          backgroundColor: `color-mix(in oklch, ${data.color} 16%, var(--card))`,
-        }}>
-        {readOnly ? (
-          <span className="flex size-4 items-center justify-center">{dot}</span>
-        ) : (
-          <Popover>
-            <PopoverTrigger
-              aria-label="Group color"
-              className="flex size-4 items-center justify-center rounded-full transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-primary/60">
-              {dot}
-            </PopoverTrigger>
-            <PopoverContent
-              side="bottom"
-              align="start"
-              className="flex w-auto gap-1.5 p-2">
-              {groupColorPalette.map((color, index) => (
-                <button
-                  key={color}
-                  aria-label={`Color ${index + 1}`}
-                  onClick={() => updateGroupColor(id, color)}
-                  className="relative flex h-5 w-5 items-center justify-center rounded-full transition-transform hover:scale-110"
-                  style={{
-                    backgroundColor: color,
-                    boxShadow:
-                      color === data.color
-                        ? "0 0 0 2px var(--popover), 0 0 0 3.5px var(--foreground)"
-                        : undefined,
-                  }}>
-                  {color === data.color && (
-                    <Check
-                      size={11}
-                      className="text-neutral-900"
-                      strokeWidth={3}
-                    />
-                  )}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-        )}
-
-        {editing ? (
-          <input
-            autoFocus
-            value={draft}
-            maxLength={MAX_LABEL_LENGTH}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit();
-              if (e.key === "Escape") cancel();
-            }}
-            aria-label="Group name"
-            className="w-32 bg-transparent font-semibold text-foreground outline-none"
+        className={`group-area size-full rounded-[20px] border ${selected ? "is-selected" : ""}`}
+        style={{ "--own": data.color } as React.CSSProperties}>
+        <div
+          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-[13px]"}`}>
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-[3px]"
+            style={{ background: data.color }}
           />
-        ) : (
-          <span
-            onDoubleClick={(e) => {
-              e.stopPropagation();
-              if (!readOnly) startEditing();
-            }}
-            className="font-semibold">
-            {data.label}
-          </span>
-        )}
-
-        {detailed && inflow !== null && inflow >= RATE_THRESHOLD && (
-          <span
-            title="Traffic entering this group"
-            className="font-mono text-[11px] text-muted-foreground tabular-nums">
-            {formatRateCompact(inflow)}/s
-          </span>
-        )}
+          <EditableName
+            value={data.label}
+            readOnly={readOnly}
+            label="Group name"
+            onChange={(label) => renameGroup(id, label)}
+            className="min-w-0 truncate font-semibold"
+          />
+          {!far && (
+            <span
+              data-health={worst ?? "fine"}
+              className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+              {worst && (
+                <span className="font-medium text-(--health-text)">
+                  {words[worst]}
+                </span>
+              )}
+              {inflow >= 0.5 && <span>{perSecond(inflow)} in</span>}
+            </span>
+          )}
+        </div>
       </div>
     </>
   );
-}
+});

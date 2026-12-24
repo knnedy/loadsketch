@@ -49,12 +49,7 @@ export const createEdgesSlice =
     reconnectEdge: (oldEdge, newConnection) =>
       set({ edges: reconnectEdge(oldEdge, newConnection, get().edges) }),
     deleteEdge: (id) =>
-      set({
-        edges: get().edges.filter((e) => e.id !== id),
-        selectedEdgeId:
-          get().selectedEdgeId === id ? null : get().selectedEdgeId,
-        inspected: get().inspected?.id === id ? null : get().inspected,
-      }),
+      set({ edges: get().edges.filter((e) => e.id !== id) }),
     updateEdgeLabel: (id, label) =>
       set({
         edges: get().edges.map((e) =>
@@ -96,19 +91,5 @@ export const createEdgesSlice =
         edges: get().edges.map((e) =>
           e.id === id ? { ...e, data: withEdgeConfig(e.data!, patch) } : e,
         ),
-      }),
-    updateSelectedEdges: (patch) =>
-      set({
-        edges: get().edges.map((edge) => {
-          if (!edge.selected) return edge;
-          const data = {
-            ...edge.data!,
-            ...(patch.style ? { style: patch.style } : {}),
-            ...(patch.direction ? { direction: patch.direction } : {}),
-          };
-          return patch.direction
-            ? { ...edge, data, ...markersForDirection(patch.direction) }
-            : { ...edge, data };
-        }),
       }),
   });

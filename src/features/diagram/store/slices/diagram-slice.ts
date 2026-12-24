@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { TopologyNodeData, AppEdge, AppNode } from "@/lib/topology/types";
 import { buildTemplate } from "@/lib/catalog/templates";
+import { CARD } from "@/lib/topology/kinds";
 import { tidyLayout } from "@/lib/topology/layout";
 import type { IdCounters } from "../id-counters";
 import { markersForDirection } from "@/lib/topology/markers";
@@ -11,7 +12,7 @@ const GAP = 96;
 const widthOf = (node: AppNode) =>
   node.measured?.width ??
   node.width ??
-  (typeof node.style?.width === "number" ? node.style.width : 160);
+  (typeof node.style?.width === "number" ? node.style.width : CARD.width);
 
 // Children are positioned inside their group, so only top-level nodes count.
 function topLeft(nodes: AppNode[]) {
@@ -126,12 +127,6 @@ export const createDiagramSlice =
     },
     replaceTopology: (nodes, edges) => {
       counters.raiseFloor(nodes);
-      set({
-        nodes,
-        edges,
-        selectedNodeId: null,
-        selectedEdgeId: null,
-        inspected: null,
-      });
+      set({ nodes, edges });
     },
   });

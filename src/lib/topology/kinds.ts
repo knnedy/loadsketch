@@ -33,6 +33,8 @@ const kinds: Record<NodeCategory, Kind> = {
   integrations: "traffic",
 };
 
+export const kindOf = (category: NodeCategory) => kinds[category];
+
 const typeNames: Record<PresetKey, string> = {
   client: "Traffic",
   cache: "Cache",
@@ -65,9 +67,6 @@ export function lookOf({
     preset,
   };
 }
-
-// How the whole diagram is shown.
-export const FIT = { minZoom: 0.24, maxZoom: 1.1, padding: "40px" } as const;
 
 export const CARD = { width: 216, height: 132 };
 export const CLIENT = { width: 152, height: 132 };

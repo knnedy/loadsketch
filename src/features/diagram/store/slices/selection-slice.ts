@@ -9,97 +9,29 @@ export const createSelectionSlice: StateCreator<
   [],
   SelectionSlice
 > = (set, get) => ({
-  selectedNodeId: null,
-  selectedEdgeId: null,
-  inspected: null,
-  detailsOpen: false,
-  // Clicking a node never opens the details panel, but a panel that is
-  // already open follows the selection to the new node.
-  selectNode: (id) =>
-    set({
-      selectedNodeId: id,
-      selectedEdgeId: null,
-      inspected: id ? { kind: "node", id } : null,
-      detailsOpen: id !== null && get().detailsOpen && get().inspected !== null,
-    }),
-  selectEdge: (id) =>
-    set({
-      selectedEdgeId: id,
-      selectedNodeId: null,
-      inspected: id ? { kind: "edge", id } : null,
-      detailsOpen: id !== null,
-    }),
-  // Selects one node the way a canvas click would: React Flow's own
-  // `selected` flags (for the node's halo) plus the store id (for the
-  // config panel). Selection-only changes stay out of the undo history.
-  selectOnly: (id) => {
-    const { nodes, edges } = get();
-    get().onNodesChange(
-      new NodeChangeset<AppNode>(
-        nodes.map((n) => ({
+  // React Flow's own `selected` flags are the selection. Changing them is
+  // never an undo step.
+  select: (nodeIds, edgeIds = []) => {
+    const changes = (items: (AppNode | AppEdge)[], ids: string[]) =>
+      items
+        .filter((item) => !!item.selected !== ids.includes(item.id))
+        .map(({ id }) => ({
           type: "select" as const,
-          id: n.id,
-          selected: n.id === id,
-        })),
-      ),
-    );
-    const selectedEdges = edges.filter((e) => e.selected);
-    if (selectedEdges.length > 0) {
-      get().onEdgesChange(
-        new EdgeChangeset<AppEdge>(
-          selectedEdges.map((e) => ({
-            type: "select" as const,
-            id: e.id,
-            selected: false,
-          })),
-        ),
-      );
-    }
-    set({
-      selectedNodeId: id,
-      selectedEdgeId: null,
-      inspected: { kind: "node", id },
-      detailsOpen: get().detailsOpen && get().inspected !== null,
-    });
-  },
-  openDetails: () => set({ detailsOpen: get().inspected !== null }),
-  // React Flow reports selection changes for drags as well as clicks,
-  // so this may close the inspector but never opens it.
-  syncSelection: (nodeIds, edgeIds) => {
-    const nextNodeId =
-      nodeIds.length === 1 && edgeIds.length === 0 ? nodeIds[0] : null;
-    const nextEdgeId =
-      edgeIds.length === 1 && nodeIds.length === 0 ? edgeIds[0] : null;
-    const { selectedNodeId, selectedEdgeId, inspected } = get();
-    const inspectedStillSelected =
-      inspected !== null &&
-      (inspected.kind === "node" ? nodeIds : edgeIds).includes(inspected.id);
-    const nextInspected = inspectedStillSelected ? inspected : null;
-    if (
-      nextNodeId === selectedNodeId &&
-      nextEdgeId === selectedEdgeId &&
-      nextInspected === inspected
-    )
-      return;
-    set({
-      selectedNodeId: nextNodeId,
-      selectedEdgeId: nextEdgeId,
-      inspected: nextInspected,
-      detailsOpen: nextInspected !== null && get().detailsOpen,
-    });
+          id,
+          selected: ids.includes(id),
+        }));
+    const { nodes, edges, onNodesChange, onEdgesChange } = get();
+    onNodesChange(new NodeChangeset<AppNode>(changes(nodes, nodeIds)));
+    onEdgesChange(new EdgeChangeset<AppEdge>(changes(edges, edgeIds)));
   },
   deleteSelection: () => {
-    const { nodes, edges, selectedNodeId, selectedEdgeId } = get();
+    const { nodes, edges } = get();
     const removedNodeIds = new Set(
       nodes.filter((n) => n.selected).map((n) => n.id),
     );
     const removedEdgeIds = new Set(
       edges.filter((e) => e.selected).map((e) => e.id),
     );
-    if (removedNodeIds.size === 0 && removedEdgeIds.size === 0) {
-      if (selectedNodeId) removedNodeIds.add(selectedNodeId);
-      if (selectedEdgeId) removedEdgeIds.add(selectedEdgeId);
-    }
     if (removedNodeIds.size === 0 && removedEdgeIds.size === 0) return;
 
     const removedGroups = new Map(
@@ -132,13 +64,6 @@ export const createSelectionSlice: StateCreator<
         !removedNodeIds.has(e.target),
     );
 
-    set({
-      nodes: nextNodes,
-      edges: nextEdges,
-      selectedNodeId: null,
-      selectedEdgeId: null,
-      inspected: null,
-      detailsOpen: false,
-    });
+    set({ nodes: nextNodes, edges: nextEdges });
   },
 });

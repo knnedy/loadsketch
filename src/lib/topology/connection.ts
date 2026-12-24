@@ -2,6 +2,9 @@ import type { Connection, Edge } from "@xyflow/react";
 import { markersForDirection } from "./markers";
 import type { AppEdge } from "./types";
 
+// Marks a component dragged from the library onto the canvas.
+export const DRAG_TYPE = "application/x-faultscape-component";
+
 export const newEdge = (
   link: Pick<Connection, "source" | "target"> & Partial<Connection>,
 ) =>

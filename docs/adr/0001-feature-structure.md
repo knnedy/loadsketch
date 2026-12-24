@@ -29,8 +29,6 @@ and `server`:
 - `canvas`: `run`, `diagram`
 - `run`: `diagram`
 - `projects`: `auth`
-- `design`: `canvas`, `diagram`. It previews the new workspace and goes once the app
-  has moved to it.
 - `diagram` and `auth`: no other feature
 
 `lib` never imports from a feature. ESLint enforces these rules.

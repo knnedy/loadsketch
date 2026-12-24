@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { memo } from "react";
 import {
   Handle,
   Position,
@@ -9,351 +9,97 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { PowerOff } from "lucide-react";
-import type { TopologyNodeData } from "@/lib/topology/types";
-import {
-  componentCatalog,
-  getCategoryDef,
-  getAnnotation,
-} from "@/lib/catalog/components";
-import { formatRate, formatRateCompact } from "@/lib/simulation/capacity";
-import { presetFor } from "@/lib/simulation/catalog-presets";
+import { Tile } from "@/components/tile";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { LoadChart } from "@/features/run/components/load-chart";
+import { useNow, useRun } from "@/features/run/run-provider";
 import {
   estimateNodeLatency,
   formatLatency,
-  latencyTitle,
 } from "@/lib/simulation/latency-display";
-import { PRESETS } from "@/lib/simulation/presets";
-import type { NodeFrame } from "@/lib/simulation/types";
-import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
-import { useNodeDown } from "@/features/run/hooks/use-node-fault";
-import { useThrottledSimulation } from "@/features/run/hooks/use-throttled-simulation";
-import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { Icon as IconifyIcon } from "@iconify/react";
+import type { TopologyNodeData } from "@/lib/topology/types";
+import { cardOf, lookOf } from "@/lib/topology/kinds";
+import { readingOf } from "@/lib/simulation/recording";
 
-type ComponentNodeType = Node<TopologyNodeData, "component">;
+// Below this zoom small text can't be read, so a card keeps only its logo,
+// name and state, drawn larger.
+const FAR = 0.45;
 
-const RATE_THRESHOLD = 0.5;
-
-// Below this zoom the small text is unreadable, so nodes keep only the name,
-// the utilization and any warnings.
-const DETAIL_ZOOM = 0.6;
-
-// `dropped` includes what the rate limiter turned away and what a killed node
-// refused. Those are policy and fault injection, not overload, so they are
-// shown on their own rows.
-function overloadDrops(frame: NodeFrame) {
-  return Math.max(0, frame.dropped - frame.limited - frame.unavailable);
-}
-
-// Timeouts fail the callers of a service, so they count as shedding there.
-// At a queue they are silent TTL expiries and only warn.
-function sheds(frame: NodeFrame, isQueue: boolean) {
-  return (
-    overloadDrops(frame) >= RATE_THRESHOLD ||
-    (!isQueue && frame.timedOut >= RATE_THRESHOLD)
-  );
-}
-
-function toneFor(frame: NodeFrame, isQueue: boolean) {
-  if (sheds(frame, isQueue) || frame.utilization >= 0.95) {
-    return "bg-destructive";
-  }
-  return frame.utilization >= 0.7 ||
-    frame.timedOut >= RATE_THRESHOLD ||
-    frame.limited >= RATE_THRESHOLD
-    ? "bg-amber-500"
-    : "bg-ok";
-}
-
-function formatLag(seconds: number) {
-  return `${seconds.toFixed(seconds < 10 ? 1 : 0)}s`;
-}
-
-function Row({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone: "destructive" | "warning";
-}) {
-  return (
-    <div className="flex justify-between font-mono text-[11px]">
-      <span className="text-muted-foreground">{label}</span>
-      <span
-        className={
-          tone === "destructive"
-            ? "text-destructive"
-            : "text-amber-600 dark:text-amber-400"
-        }>
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function Gauge({
-  frame,
-  isQueue,
-  detailed,
-}: {
-  frame: NodeFrame;
-  isQueue: boolean;
-  detailed: boolean;
-}) {
-  const percent = Math.round(frame.utilization * 100);
-  const drops = overloadDrops(frame);
-  const dropping = drops >= RATE_THRESHOLD;
-  const limiting = frame.limited >= RATE_THRESHOLD;
-  const expiring = frame.timedOut >= RATE_THRESHOLD;
-  const refusing = frame.unavailable >= RATE_THRESHOLD;
-
-  // Percentiles are estimated on demand from the frame's mean and variance,
-  // and only when this node's numbers change.
-  const { latencyMs, latencyVariance } = frame;
-  const estimate = useMemo(
-    () => estimateNodeLatency({ latencyMs, latencyVariance }),
-    [latencyMs, latencyVariance],
-  );
-
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full rounded-full transition-[width] duration-100 ${toneFor(frame, isQueue)}`}
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-      <div className="flex items-baseline justify-between font-mono">
-        <span className="text-[15px] leading-none font-medium text-foreground tabular-nums">
-          {percent}%
-        </span>
-        {dropping ? (
-          <span className="text-[11px] text-destructive">
-            drop {formatRateCompact(drops)}/s
-          </span>
-        ) : (
-          <span className="text-[11px] text-muted-foreground">
-            {formatRateCompact(frame.offered)} req/s
-          </span>
-        )}
-      </div>
-      {detailed && estimate && (
-        <div
-          title={latencyTitle(estimate)}
-          className="flex justify-between font-mono text-[10px] text-muted-foreground">
-          <span>p50 ≈{formatLatency(estimate.p50)}</span>
-          <span>p99 ≈{formatLatency(estimate.p99)}</span>
-        </div>
-      )}
-      {refusing && (
-        <Row
-          label="unavailable"
-          value={`${formatRateCompact(frame.unavailable)}/s`}
-          tone="destructive"
-        />
-      )}
-      {limiting && (
-        <Row
-          label="rate limited"
-          value={`${formatRateCompact(frame.limited)}/s`}
-          tone="warning"
-        />
-      )}
-      {expiring && (
-        <Row
-          label={isQueue ? "ttl expired" : "timeout"}
-          value={`${formatRateCompact(frame.timedOut)}/s`}
-          tone={isQueue ? "warning" : "destructive"}
-        />
-      )}
-      {detailed && isQueue && (
-        <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
-          <span>depth {formatRateCompact(frame.queue)}</span>
-          <span>lag {formatLag(frame.lagSeconds)}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function ComponentNode({
+export const ComponentNode = memo(function ComponentNode({
   id,
   data,
   selected,
-}: NodeProps<ComponentNodeType>) {
-  const component = componentCatalog.find((c) => c.id === data.componentId);
-  const categoryDef = getCategoryDef(data.category);
-  const annotation = component
-    ? getAnnotation(component)
-    : categoryDef.defaultAnnotation;
-  const isCapsule = categoryDef.shape === "capsule";
-  const catColor = `var(--cat-${data.category})`;
-
-  const preset = PRESETS[presetFor(data.componentId, data.category)];
-  const limitsLoad = Number.isFinite(preset.capacity);
-  const isQueue = preset.role === "queue";
-  const instances = data.instances ?? 1;
-  const perInstance = data.capacity ?? preset.capacity;
-
-  // Selecting a boolean means a node only re-renders when the zoom crosses
-  // the threshold, not on every zoom step.
-  const detailed = useViewportStore((s) => s.transform[2] >= DETAIL_ZOOM);
-
-  const frame =
-    useThrottledSimulation((s) => s.frame?.nodes[id] ?? null) ?? null;
-  const down = useNodeDown(id);
-  const shedding = !down && frame !== null && sheds(frame, isQueue);
-
-  const renameNode = useTopologyStore((s) => s.renameNode);
-  const readOnly = useTopologyStore((s) => s.readOnly);
-
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(data.label);
-  // Enter and blur can both fire; only the first one counts.
-  const settledRef = useRef(false);
-
-  function startEditing() {
-    settledRef.current = false;
-    setDraft(data.label);
-    setEditing(true);
-  }
-
-  function cancel() {
-    settledRef.current = true;
-    setEditing(false);
-  }
-
-  function commit() {
-    if (settledRef.current) return;
-    settledRef.current = true;
-    const trimmed = draft.trim();
-    if (trimmed && trimmed !== data.label) renameNode(id, trimmed);
-    setEditing(false);
-  }
-
-  const handleStyle = {
-    background: "var(--card)",
-    width: 8,
-    height: 8,
-    borderRadius: 2,
-    border: `1.5px solid ${down ? "var(--destructive)" : catColor}`,
-  };
+}: NodeProps<Node<TopologyNodeData, "component">>) {
+  const frames = useRun((s) => s.run.frames);
+  const { config, now } = useNow(id);
+  const drawAll = useTopologyStore((s) => s.drawAll);
+  const zoomedOut = useViewportStore((s) => s.transform[2] < FAR);
+  const far = drawAll ? drawAll === "simple" : zoomedOut;
+  const { icon, kind, type, preset } = lookOf(data);
+  const reading = config ? readingOf(config, now) : null;
+  const health = reading?.health ?? "idle";
+  const alert = health === "hot" || health === "warm";
+  const p99 = now && !now.down ? estimateNodeLatency(now)?.p99 : null;
+  const source = preset === "client";
 
   return (
     <div
-      className={`group relative flex flex-col bg-card transition-shadow ${
-        isCapsule
-          ? "items-center justify-center rounded-full px-5 py-2.5"
-          : "gap-1.5 rounded-xl px-3 py-2.5"
-      }`}
-      style={{
-        border: down
-          ? "2px dashed var(--destructive)"
-          : `2px solid ${catColor}`,
-        boxShadow: selected
-          ? "0 0 0 3px color-mix(in oklch, var(--primary) 45%, transparent)"
-          : shedding
-            ? "0 0 0 3px color-mix(in oklch, var(--destructive) 40%, transparent)"
-            : undefined,
-        width: isCapsule ? undefined : 160,
-        minWidth: isCapsule ? 110 : undefined,
-      }}>
-      {down && (
-        <span className="pointer-events-none absolute -top-2.5 right-3 flex items-center gap-1 rounded-md border border-destructive/40 bg-card px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-destructive uppercase shadow-sm">
-          <PowerOff size={10} />
-          down
-        </span>
-      )}
-
-      <Handle
-        id="in"
-        type="target"
-        position={Position.Left}
-        style={handleStyle}
-      />
-
-      <div className="flex items-center gap-2">
-        {component && (
-          <div className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-md bg-white p-0.5 text-neutral-800">
-            <IconifyIcon icon={component.icon} width={14} height={14} />
-          </div>
-        )}
-        {editing ? (
-          <input
-            autoFocus
-            value={draft}
-            maxLength={MAX_LABEL_LENGTH}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit();
-              if (e.key === "Escape") cancel();
-            }}
-            onClick={(e) => e.stopPropagation()}
-            aria-label="Component name"
-            className="nodrag w-24 rounded border border-border bg-background px-1 py-0.5 text-xs text-foreground outline-none"
-          />
-        ) : (
+      data-health={health}
+      data-down={now?.down || undefined}
+      style={cardOf(preset)}
+      className={`node card flex flex-col rounded-[14px] border bg-card p-3 ${selected ? "is-selected" : ""}`}>
+      {!source && <Handle id="in" type="target" position={Position.Left} />}
+      {far ? (
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <Tile icon={icon} kind={kind} size={52} />
           <span
-            title={data.label}
-            onDoubleClick={(e) => {
-              e.stopPropagation();
-              if (!readOnly) startEditing();
-            }}
-            className={`line-clamp-2 min-w-0 text-[13px] leading-tight font-semibold wrap-break-word ${
-              down ? "text-muted-foreground" : "text-foreground"
-            }`}>
-            {data.label}
+            className={`w-full truncate text-xl leading-6 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
+            {alert ? reading?.value : data.label}
           </span>
-        )}
-      </div>
-
-      {isCapsule && frame && (
-        <div className="font-mono text-[11px] text-muted-foreground">
-          {formatRateCompact(frame.offered)} req/s
         </div>
-      )}
-
-      {!isCapsule && (
+      ) : (
         <>
-          {detailed && (
-            <div className="truncate text-[11px] text-muted-foreground">
-              {annotation}
+          <div className="flex items-center gap-2.5">
+            <Tile icon={icon} kind={kind} />
+            <div className="min-w-0 flex-1">
+              <div title={data.label} className="truncate text-sm leading-4.5 font-semibold">
+                {data.label}
+              </div>
+              <div className="truncate text-xs leading-4 text-muted-foreground">
+                {/* The small traffic card has room for one of the two. */}
+                {[!(source && p99) && type, p99 && `p99 ${formatLatency(p99)}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
             </div>
-          )}
-          {detailed && limitsLoad && (
-            <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
-              <span>cap</span>
-              <span>
-                {instances > 1
-                  ? `${instances} x ${formatRate(perInstance)}`
-                  : formatRate(perInstance)}
+            {config && config.instances > 1 && (
+              <span
+                title={`${config.instances} copies`}
+                className="self-start rounded-md bg-(--track) px-1.5 text-xs leading-5 font-medium">
+                ×{config.instances}
               </span>
-            </div>
-          )}
-          {limitsLoad && frame && (
-            <Gauge frame={frame} isQueue={isQueue} detailed={detailed} />
-          )}
-          {!limitsLoad && frame && (
-            <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
-              <span>calls</span>
-              <span className="text-foreground">
-                {formatRateCompact(frame.offered)}/s
-              </span>
-            </div>
+            )}
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span
+              className={`flex items-center gap-1.5 truncate text-base leading-5 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
+              {now?.down && <PowerOff aria-hidden className="size-3.5" />}
+              {reading?.value ?? "–"}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {reading?.detail}
+            </span>
+          </div>
+          {config && frames.length > 0 && (
+            <LoadChart
+              frames={frames}
+              config={config}
+              className="mt-2 min-h-0 flex-1"
+            />
           )}
         </>
       )}
-
-      <Handle
-        id="out"
-        type="source"
-        position={Position.Right}
-        style={handleStyle}
-      />
+      <Handle id="out" type="source" position={Position.Right} />
     </div>
   );
-}
+});

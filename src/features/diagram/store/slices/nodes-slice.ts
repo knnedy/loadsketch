@@ -132,7 +132,7 @@ export const createNodesSlice =
       }),
     duplicateNode: (id) => {
       const original = get().nodes.find((n) => n.id === id);
-      if (!original || original.type === "group-container") return;
+      if (!original || original.type === "group-container") return null;
 
       let newId: string;
       if (original.type === "note") {
@@ -150,50 +150,8 @@ export const createNodesSlice =
         },
         selected: false,
       } as AppNode;
-      set({
-        nodes: [...get().nodes, newNode],
-        selectedNodeId: newId,
-        inspected: { kind: "node", id: newId },
-      });
-    },
-    deleteNode: (id) => {
-      const node = get().nodes.find((n) => n.id === id);
-      if (!node) return;
-      if (node.type === "group-container") {
-        const nodes = get()
-          .nodes.filter((n) => n.id !== id)
-          .map((n) =>
-            n.parentId === id
-              ? {
-                  ...(() => {
-                    const { parentId, extent, ...rest } = n as typeof n & {
-                      parentId?: string;
-                      extent?: string;
-                    };
-                    return rest;
-                  })(),
-                  position: {
-                    x: n.position.x + node.position.x,
-                    y: n.position.y + node.position.y,
-                  },
-                }
-              : n,
-          );
-        set({
-          nodes,
-          selectedNodeId:
-            get().selectedNodeId === id ? null : get().selectedNodeId,
-          inspected: get().inspected?.id === id ? null : get().inspected,
-        });
-        return;
-      }
-      set({
-        nodes: get().nodes.filter((n) => n.id !== id),
-        edges: get().edges.filter((e) => e.source !== id && e.target !== id),
-        selectedNodeId:
-          get().selectedNodeId === id ? null : get().selectedNodeId,
-        inspected: get().inspected?.id === id ? null : get().inspected,
-      });
+      set({ nodes: [...get().nodes, newNode] });
+      return newId;
     },
     reparentNode: (nodeId, targetGroupId, positionAbsolute) => {
       const nodes = get().nodes;

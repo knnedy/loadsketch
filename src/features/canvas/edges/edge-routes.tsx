@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { Position } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { CARD } from "@/lib/topology/kinds";
 import type { AppNode } from "@/lib/topology/types";
 import { routeEdge, type Rect, type Side } from "@/lib/edge-routing/route-edge";
 import {
@@ -12,8 +13,6 @@ import {
   type RoutedPath,
 } from "@/lib/edge-routing/route-path";
 
-const FALLBACK_WIDTH = 160;
-const FALLBACK_HEIGHT = 70;
 const MAX_PARENT_DEPTH = 16;
 
 const SIDE: Record<Position, Side> = {
@@ -29,15 +28,14 @@ function sizeOf(node: AppNode) {
   const styleHeight =
     typeof node.style?.height === "number" ? node.style.height : undefined;
   return {
-    width: node.measured?.width ?? node.width ?? styleWidth ?? FALLBACK_WIDTH,
+    width: node.measured?.width ?? node.width ?? styleWidth ?? CARD.width,
     height:
-      node.measured?.height ?? node.height ?? styleHeight ?? FALLBACK_HEIGHT,
+      node.measured?.height ?? node.height ?? styleHeight ?? CARD.height,
   };
 }
 
-// Edges route around components and notes. Groups are containers that edges
-// legitimately cross, so they are not obstacles. The result is a string so
-// the store selector only changes when a box actually moves or resizes.
+// Edges go around components and notes, but may cross groups. As text, this
+// only changes when a box moves or resizes.
 function obstacleSignature(nodes: AppNode[]): string {
   const byId = new Map(nodes.map((node) => [node.id, node]));
 

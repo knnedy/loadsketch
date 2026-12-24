@@ -1,122 +1,89 @@
 "use client";
 
-import { useState } from "react";
-import { NodeResizer, type Node, type NodeProps } from "@xyflow/react";
-import { Check } from "lucide-react";
+import { memo, type CSSProperties, type MouseEvent } from "react";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { groupColorPalette } from "@/lib/catalog/group-colors";
+  NodeResizeControl,
+  ResizeControlVariant,
+  useViewportStore,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { TopologyNoteData } from "@/lib/topology/types";
 import { NoteEditor } from "./note-editor";
+import { titleOf, toggleTask } from "./note-tasks";
+import { NoteToolbar } from "./note-toolbar";
 
-type NoteNodeType = Node<TopologyNoteData, "note">;
+const FAR = 0.45;
+const SIDES = ["left", "right"] as const;
 
-export function NoteNode({ id, data, selected }: NodeProps<NoteNodeType>) {
+// A piece of paper that is as tall as what is written on it. Only its width is
+// set by hand.
+export const NoteNode = memo(function NoteNode({
+  id,
+  data,
+  selected,
+}: NodeProps<Node<TopologyNoteData, "note">>) {
   const updateNoteText = useTopologyStore((s) => s.updateNoteText);
-  const updateNoteColor = useTopologyStore((s) => s.updateNoteColor);
+  const editing = useTopologyStore((s) => s.writing === id);
+  const write = useTopologyStore((s) => s.write);
   const readOnly = useTopologyStore((s) => s.readOnly);
-  const justAdded = useTopologyStore((s) => s.selectedNodeId === id);
+  const far = useViewportStore((s) => s.transform[2] < FAR);
+  const empty = !data.text.trim();
 
-  // A note that was just added is empty and selected, so it opens ready to
-  // type. Notes loaded from a saved diagram never start in edit mode.
-  const [editing, setEditing] = useState(
-    () => !readOnly && data.text === "" && justAdded,
-  );
-  const editable = editing && !readOnly;
-  const empty = data.text.trim() === "";
+  const tick = (event: MouseEvent<HTMLElement>) => {
+    const box = event.target;
+    if (editing || readOnly || !(box instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const boxes = event.currentTarget.querySelectorAll("input[type=checkbox]");
+    const next = toggleTask(data.text, [...boxes].indexOf(box));
+    // A cancelled click puts the box back afterwards, so the change waits.
+    setTimeout(() => updateNoteText(id, next));
+  };
 
   return (
     <>
-      <NodeResizer
-        minWidth={180}
-        minHeight={100}
-        isVisible={selected && !readOnly}
-        handleStyle={{ width: 8, height: 8, borderRadius: 2 }}
-        lineStyle={{ borderColor: "var(--primary)" }}
-      />
+      {selected &&
+        !readOnly &&
+        !editing &&
+        SIDES.map((side) => (
+          <NodeResizeControl
+            key={side}
+            position={side}
+            variant={ResizeControlVariant.Line}
+            minWidth={180}
+            maxWidth={640}
+            className="resize-side"
+          />
+        ))}
       <div
-        onDoubleClick={() => {
-          if (!readOnly) setEditing(true);
-        }}
-        className="group/note nopan relative flex h-full w-full flex-col overflow-hidden rounded-xl px-5 py-4 shadow-sm transition-shadow"
-        style={{
-          border: `1px solid color-mix(in oklch, ${data.color} 40%, transparent)`,
-          borderLeft: `3px solid ${data.color}`,
-          backgroundColor: `color-mix(in oklch, ${data.color} 6%, var(--card))`,
-          boxShadow: editable
-            ? "0 0 0 3px color-mix(in oklch, var(--primary) 45%, transparent)"
-            : undefined,
-        }}>
-        {!readOnly && (
-          <div
-            className={`nodrag absolute top-3 right-3 z-10 transition-opacity group-hover/note:opacity-100 focus-within:opacity-100 ${
-              selected || editable ? "opacity-100" : "opacity-0"
-            }`}>
-            <Popover>
-              <PopoverTrigger
-                aria-label="Note color"
-                className="block size-3 rounded-full ring-2 ring-card"
-                style={{ backgroundColor: data.color }}
-              />
-              <PopoverContent
-                side="top"
-                align="end"
-                className="flex w-auto gap-1.5 p-2">
-                {groupColorPalette.map((color, index) => (
-                  <button
-                    key={color}
-                    aria-label={`Color ${index + 1}`}
-                    onClick={() => updateNoteColor(id, color)}
-                    className="relative flex h-5 w-5 items-center justify-center rounded-full transition-transform hover:scale-110"
-                    style={{
-                      backgroundColor: color,
-                      boxShadow:
-                        color === data.color
-                          ? "0 0 0 2px var(--popover), 0 0 0 3.5px var(--foreground)"
-                          : undefined,
-                    }}>
-                    {color === data.color && (
-                      <Check
-                        size={11}
-                        className="text-neutral-900"
-                        strokeWidth={3}
-                      />
-                    )}
-                  </button>
-                ))}
-              </PopoverContent>
-            </Popover>
-          </div>
-        )}
-
+        onClickCapture={tick}
+        onDoubleClick={() => !readOnly && write(id)}
+        data-far={(far && !editing && !empty) || undefined}
+        className={`note relative min-h-24 rounded-[10px] px-4.5 py-4 ${selected || editing ? "is-selected" : ""} ${editing ? "nopan" : ""}`}
+        style={{ "--own": data.color } as CSSProperties}>
         <NoteEditor
           text={data.text}
           color={data.color}
-          editable={editable}
-          onCommit={(markdown) => updateNoteText(id, markdown)}
-          onFinish={() => setEditing(false)}
+          editable={editing}
+          tools={(editor) => (
+            <NoteToolbar id={id} editor={editor} onDone={() => write(null)} />
+          )}
+          onCommit={(text) => updateNoteText(id, text)}
+          onFinish={() => write(null)}
         />
-
-        {!readOnly && !editable && empty && (
-          <p className="pointer-events-none absolute inset-x-5 top-4 text-[13px] text-muted-foreground">
-            Double-click to write...
+        {empty && !editing && !readOnly && (
+          <p className="pointer-events-none absolute top-4 left-4.5 text-[13px] opacity-70">
+            Double-click to write
           </p>
         )}
-        {!readOnly && !editable && !empty && (
-          <p className="pointer-events-none absolute right-3 bottom-2 font-mono text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover/note:opacity-70">
-            Double-click to edit
-          </p>
-        )}
-        {editable && (
-          <p className="mt-2 shrink-0 font-mono text-[11px] text-muted-foreground">
-            Esc to finish · / for blocks · select text to format
+        {far && !editing && !empty && (
+          <p aria-hidden className="note-title">
+            {titleOf(data.text)}
           </p>
         )}
       </div>
     </>
   );
-}
+});

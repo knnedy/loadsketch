@@ -710,23 +710,6 @@ export const componentCatalog: ComponentDef[] = [
   },
 ];
 
-export function componentsByCategory(category: NodeCategory): ComponentDef[] {
-  return componentCatalog.filter((c) => c.category === category);
-}
-
-export function groupedComponentsByCategory(
-  category: NodeCategory,
-): Map<string, ComponentDef[]> {
-  const items = componentsByCategory(category);
-  const groups = new Map<string, ComponentDef[]>();
-  for (const item of items) {
-    const key = item.group ?? "";
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(item);
-  }
-  return groups;
-}
-
 export function getCategoryDef(category: NodeCategory): CategoryDef {
   const def = categories.find((c) => c.category === category);
   if (!def) throw new Error(`Unknown category: ${category}`);

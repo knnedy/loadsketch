@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useEffectEvent } from "react";
+import { useDiagram } from "@/features/diagram/diagram-actions";
+import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
+import { useRunApi } from "@/features/run/run-provider";
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && target.type !== "range"));
+
+// The keys listed in `src/lib/shortcuts.ts`.
+export function useShortcuts() {
+  const diagram = useDiagram();
+  const topology = useTopologyStoreApi();
+  const run = useRunApi();
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const { library, openLibrary, activePanel, openPanel } = topology.getState();
+    // A dialog has its own keys.
+    if (activePanel) return;
+    const command = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    const does = (action: () => void) => {
+      event.preventDefault();
+      action();
+    };
+    if (command && key === "k") {
+      does(() => openLibrary(library ? null : { tab: "components", once: true }));
+      return;
+    }
+    if (isTyping(event.target)) return;
+    if (command) {
+      if (key === "z") does(event.shiftKey ? diagram.redo : diagram.undo);
+      else if (key === "d") does(diagram.duplicate);
+      else if (key === "g") does(diagram.addGroup);
+      else if (key === "0") does(diagram.showAll);
+      else if (key === "a") does(diagram.selectAll);
+      else if (key === "\\") does(diagram.toggleFocus);
+      return;
+    }
+    const button = event.target instanceof HTMLButtonElement;
+    if (key === "escape") {
+      if (library) openLibrary(null);
+      else diagram.select([]);
+    } else if (key === "delete" || key === "backspace") {
+      does(diagram.remove);
+    } else if (key === "/") {
+      does(() => openPanel("search"));
+    } else if (key === "?") {
+      does(() => openPanel("shortcuts"));
+    } else if (key === " " && !button) {
+      does(run.getState().toggle);
+    }
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event);
+    addEventListener("keydown", listen);
+    return () => removeEventListener("keydown", listen);
+  }, []);
+}

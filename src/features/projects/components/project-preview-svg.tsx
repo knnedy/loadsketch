@@ -1,3 +1,4 @@
+import { kindOf } from "@/lib/topology/kinds";
 import type { PreviewEdge, ProjectPreview } from "@/lib/topology/preview";
 
 const PADDING_RATIO = 0.1;
@@ -13,9 +14,6 @@ function curve({ x1, y1, x2, y2, axis }: PreviewEdge) {
   const mid = (y1 + y2) / 2;
   return `M ${x1} ${y1} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${y2}`;
 }
-
-const colorOf = (category?: string) =>
-  category ? `var(--cat-${category})` : "var(--muted-foreground)";
 
 export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
   const { bounds, nodes, edges } = preview;
@@ -63,31 +61,26 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
           strokeWidth={1.5}
           strokeDasharray={e.dashed ? "4 3" : undefined}
           vectorEffect="non-scaling-stroke"
-          style={{ stroke: colorOf(e.category), strokeOpacity: 0.7 }}
+          style={{ stroke: "var(--line)" }}
         />
       ))}
 
       {nodes
         .filter((n) => n.kind === "component")
-        .map((n, i) => {
-          const color = colorOf(n.category);
-          return (
-            <rect
-              key={`node-${i}`}
-              x={n.x}
-              y={n.y}
-              width={n.width}
-              height={n.height}
-              rx={n.category === "client" ? n.height / 2 : 12}
-              strokeWidth={1.5}
-              vectorEffect="non-scaling-stroke"
-              style={{
-                fill: `color-mix(in oklch, ${color} 18%, var(--card))`,
-                stroke: color,
-              }}
-            />
-          );
-        })}
+        .map((n, i) => (
+          <rect
+            key={`node-${i}`}
+            data-kind={n.category && kindOf(n.category)}
+            x={n.x}
+            y={n.y}
+            width={n.width}
+            height={n.height}
+            rx={16}
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
+            style={{ fill: "var(--tint)", stroke: "var(--tint-line)" }}
+          />
+        ))}
 
       {edges.map((e, i) => (
         <circle
@@ -95,7 +88,7 @@ export function ProjectPreviewSvg({ preview }: { preview: ProjectPreview }) {
           cx={e.x2}
           cy={e.y2}
           r={MARKER_RADIUS}
-          style={{ fill: colorOf(e.category) }}
+          style={{ fill: "var(--line)" }}
         />
       ))}
     </svg>

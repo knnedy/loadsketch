@@ -1,0 +1,62 @@
+import type { Run, SizeKey } from "@/lib/simulation/recording";
+import type { Frame } from "@/lib/simulation/types";
+import type { Answer, Job, Setup } from "./jobs";
+
+export type Recorder = ReturnType<typeof createRecorder>;
+
+type Request = Job extends infer One ? (One extends Job ? Omit<One, "id"> : never) : never;
+
+// Runs the engine away from the page, so editing and dragging never wait for
+// it. The worker starts with the first job and again after `close`.
+export function createRecorder() {
+  let worker: Worker | null = null;
+  let lastId = 0;
+  const waiting = new Map<number, (answer: Answer) => void>();
+
+  const drop = () => {
+    for (const [id, answer] of waiting) answer({ id, kind: "dropped" });
+    waiting.clear();
+  };
+
+  function ask(request: Request, onAnswer: (answer: Answer) => void) {
+    if (!worker) {
+      worker = new Worker(new URL("./recorder.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+        const answer = waiting.get(data.id);
+        if (data.kind !== "frames") waiting.delete(data.id);
+        answer?.(data);
+      };
+      worker.onerror = drop;
+    }
+    const id = ++lastId;
+    waiting.set(id, onAnswer);
+    worker.postMessage({ ...request, id });
+  }
+
+  return {
+    // Null when a newer recording replaced this one.
+    record: (setup: Setup) =>
+      new Promise<Run | null>((resolve) => {
+        const frames: Frame[] = [];
+        ask({ kind: "record", ...setup }, (answer) => {
+          if (answer.kind === "frames") frames.push(...answer.frames);
+          else if (answer.kind !== "run") resolve(null);
+          else resolve({ graph: setup.graph, frames, ...answer.run });
+        });
+      }),
+    // Undefined when the diagram changed before the search was over.
+    findSize: (key: SizeKey, node: string, setup: Setup) =>
+      new Promise<number | null | undefined>((resolve) => {
+        ask({ kind: "size", key, node, ...setup }, (answer) =>
+          resolve(answer.kind === "size" ? answer.size : undefined),
+        );
+      }),
+    close: () => {
+      worker?.terminate();
+      worker = null;
+      drop();
+    },
+  };
+}

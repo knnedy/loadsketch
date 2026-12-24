@@ -21,8 +21,6 @@ import type {
 // Every slice needs the whole state type, so the types live apart from the
 // slices. That keeps the store files from importing each other in a loop.
 
-export type InspectedTarget = { kind: "node" | "edge"; id: string };
-
 export type NodeConfigPatch = Partial<
   Pick<
     TopologyNodeData,
@@ -58,8 +56,8 @@ export interface NodesSlice {
     appliesTo?: (data: TopologyNodeData) => boolean,
   ) => void;
   renameNode: (id: string, label: string) => void;
-  duplicateNode: (id: string) => void;
-  deleteNode: (id: string) => void;
+  // The id of the copy. Groups are not copied.
+  duplicateNode: (id: string) => string | null;
   reparentNode: (
     nodeId: string,
     targetGroupId: string | null,
@@ -90,22 +88,10 @@ export interface EdgesSlice {
   updateEdgeShare: (id: string, share: number | undefined) => void;
   updateEdgeRetry: (id: string, patch: EdgeRetryPatch) => void;
   updateEdgeBreaker: (id: string, patch: EdgeBreakerPatch) => void;
-  updateSelectedEdges: (patch: {
-    style?: EdgeStyle;
-    direction?: EdgeDirection;
-  }) => void;
 }
 
 export interface SelectionSlice {
-  selectedNodeId: string | null;
-  selectedEdgeId: string | null;
-  inspected: InspectedTarget | null;
-  detailsOpen: boolean;
-  selectNode: (id: string | null) => void;
-  selectEdge: (id: string | null) => void;
-  selectOnly: (id: string) => void;
-  openDetails: () => void;
-  syncSelection: (nodeIds: string[], edgeIds: string[]) => void;
+  select: (nodeIds: string[], edgeIds?: string[]) => void;
   deleteSelection: () => void;
 }
 
@@ -134,19 +120,35 @@ export interface ViewSlice {
 }
 
 export type ActivePanel =
-  | "palette"
-  | "templates"
   | "search"
   | "shortcuts"
   | "history"
   | "save-template"
   | "share";
 
+export interface Library {
+  tab: "components" | "templates";
+  // Where the next component goes, when a link was dropped on empty canvas.
+  at?: Point;
+  after?: string;
+  // Closes after one pick. Opened from the rail it stays, to add several.
+  once?: boolean;
+}
+
 export interface UiSlice {
   activePanel: ActivePanel | null;
   openPanel: (panel: ActivePanel) => void;
   closePanel: () => void;
-  togglePanel: (panel: ActivePanel) => void;
+  library: Library | null;
+  openLibrary: (library: Library | null) => void;
+  // The note being written in.
+  writing: string | null;
+  write: (id: string | null) => void;
+  // Whether the run is open, or closed to one line.
+  showRun: boolean;
+  setShowRun: (show: boolean) => void;
+  // How every card is drawn while the diagram is being saved as an image.
+  drawAll: "full" | "simple" | null;
 }
 
 export type TopologyState = NodesSlice &
