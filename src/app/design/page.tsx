@@ -1,5 +1,5 @@
-import { MachinesScreen } from "@/features/design/screens/machines-screen";
+import { CompareScreen } from "@/features/design/screens/compare-screen";
 
 export default function Page() {
-  return <MachinesScreen />;
+  return <CompareScreen />;
 }

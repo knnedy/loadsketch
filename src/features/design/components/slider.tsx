@@ -1,6 +1,6 @@
 "use client";
 
-export function Fader({
+export function Slider({
   value,
   min,
   max,
@@ -30,7 +30,7 @@ export function Fader({
       max={max}
       step={step}
       onChange={(event) => onChange(Number(event.target.value))}
-      className={`fader ${className}`}
+      className={`slider nodrag nopan ${className}`}
       style={{ "--fill": fill } as React.CSSProperties}
     />
   );

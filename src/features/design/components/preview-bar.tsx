@@ -3,34 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { designIds, designs } from "../designs";
 
-const rounds = {
-  design: [
-    ["/design", "Machines"],
-    ["/design/workspace", "Workspace"],
-    ["/design/landing", "Landing"],
-    ["/design2", "Round 2"],
-  ],
-  design2: [
-    ["/design2", "Compare"],
-    ["/design2/reservoir", "Reservoir"],
-    ["/design2/swarm", "Swarm"],
-    ["/design2/model", "Scale model"],
-    ["/design", "Round 1"],
-  ],
-};
-
-// Preview chrome only. It is not part of the design.
-export function PreviewBar({ round }: { round: keyof typeof rounds }) {
+// Preview chrome only. It is not part of any design.
+export function PreviewBar() {
   const path = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const item =
-    "press rounded-full px-2.5 py-1 text-muted-foreground hover:text-foreground aria-[current=page]:bg-[var(--hover)] aria-[current=page]:text-foreground";
+    "shrink-0 rounded-md px-2.5 py-1 text-neutral-400 hover:text-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-white";
+  const links = [
+    ["/design", "All five"],
+    ...designIds.map((id) => [`/design/${id}`, designs[id].name]),
+  ];
   return (
     <nav
       aria-label="Design preview"
-      className="floating fixed top-2 left-1/2 z-50 flex -translate-x-1/2 items-center rounded-full p-1 text-xs max-sm:static max-sm:h-11 max-sm:translate-x-0 max-sm:justify-center max-sm:rounded-none">
-      {rounds[round].map(([href, label]) => (
+      className="flex h-11 items-center gap-1 overflow-x-auto bg-neutral-900 px-3 font-sans text-xs">
+      {links.map(([href, label]) => (
         <Link
           key={href}
           href={href}
@@ -39,14 +28,12 @@ export function PreviewBar({ round }: { round: keyof typeof rounds }) {
           {label}
         </Link>
       ))}
-      {round === "design" && (
-        <button
-          type="button"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          className={item}>
-          Theme
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+        className={`${item} ml-auto`}>
+        Light / dark
+      </button>
     </nav>
   );
 }

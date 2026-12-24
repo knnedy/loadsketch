@@ -58,14 +58,15 @@ Stage 4, the full UI overhaul. The user asked for a new look and UX, not only to
 
 - [x] `PRODUCT.md`, `DESIGN.md` and new tokens, scoped to `/design`
 - [x] First direction (cracks and contour lines) rejected by the user and removed
-- [x] Second direction: every component is a small working machine you can look inside.
-  `/design` has machines, workspace and landing, on the real engine. Development only.
-  Menu, Share, Group, Note, Templates, Undo and Redo do nothing there, and Add only
-  previews
+- [x] Second direction, every component as a small machine, removed as well
 - [x] The user wants better node animations and more directions to compare
-- [x] `/design2`: three concepts on the same run. Reservoir (water in glasses), Swarm
-  (particles, no boxes) and Scale model (a small town). Development only
-- [ ] **The user picks a concept, or parts of several**
+- [x] Three more concepts (Reservoir, Swarm, Scale model). The user found all of these
+  too conceptual: the drawings distracted from the purpose. Removed, see `da9c6fb`
+- [x] `/design`: five simple designs (Clean, Meter, Icons, Sidebar, Colour), light and
+  dark, on the real engine and React Flow. You can drag, connect, add, delete and
+  resize. Share does nothing there. Development only
+- [ ] **The user picks one of the five, or parts of several**
+- [ ] Test the chosen design with hundreds of components before moving the app
 - [ ] Move the app to the new tokens and components, then `docs/design-system.md`
 
 ## Open issues by stage

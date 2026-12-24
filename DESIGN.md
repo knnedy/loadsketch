@@ -1,62 +1,40 @@
 # Design direction
 
-- **Status:** proposed, round 1. See it at `/design` with `pnpm dev`. Three other
-  concepts are at `/design2`. This file is rewritten once one is chosen.
+- **Status:** proposed. Five designs are at `/design` with `pnpm dev`. This file is
+  rewritten once one is chosen.
 
-## The idea
+## What we learned
 
-**Every component is a small working machine you can look inside.** A diagram tool draws
-a database as a box with a logo. Here you see its slots, which are busy, and the line of
-requests waiting in front. People learn why a system slows down by watching it happen.
+The first rounds drew each component as a machine, a glass, a swarm or a building. They
+competed with the diagram, so they were removed. The purpose is to see what breaks, and
+the interface should not need explaining.
 
-The interface around the machines stays quiet. It has no accent colour of its own.
+## Rules all five share
 
-## Machines
+1. **Ordinary cards and lines.** A component is a logo, a name and one value.
+2. **One way to show load** in each design: a bar, a filled card, a ring, a list or a
+   solid card.
+3. **Colour is for health.** Green or soft is fine, amber is 85% load or requests
+   waiting, red is requests lost. Amber and red always come with words. Only Colour also
+   uses colour for the kind of component, and none of those are red or amber.
+4. **The answer is one sentence** near the top: what breaks and when. Click it to go
+   there.
+5. **One setting first.** Selecting a component shows what arrives, its status and how
+   much it can handle. "Find the right size" runs the engine to find a capacity that
+   loses nothing.
+6. **Few controls.** Add, play, time, spike, share. Connection points appear on hover.
+7. **Little motion.** Dots on the lines while playing, or line width in Meter. Reduced
+   motion turns it off.
 
-| Machine | Shows |
-|---|---|
-| Workers (servers, databases) | One square per request it can work on at once, and the waiting line |
-| Cache | Hits lighting up, and the share it answers itself |
-| Load balancer | Requests dealt out to each lane |
-| Queue | Messages stacking up |
-| Outside service | Calls going out. It has no limit in the model |
-| Traffic | Recent traffic as bars |
+## The five
 
-Slots, load, waiting, hit share and loss come from the engine. Which square lights up
-and how fast is decoration. Above 45 slots the drawing shows a sample. Every fact a
-machine shows is also written as text.
+| Design | Shows load as | Controls | Type |
+|---|---|---|---|
+| Clean | Thin bar on the card | One bar at the bottom | Geist |
+| Meter | The card fills up | One toolbar on top, settings under the component | Hanken Grotesk |
+| Icons | Ring around a logo | Dock and a video-style time bar | Figtree |
+| Sidebar | A list beside the diagram | One column on the left | Instrument Sans |
+| Colour | Soft colour per kind, solid when in trouble | Palette on the left, small player | Onest |
 
-## Colour
-
-Colour means heat, never category. Components are told apart by icon and name.
-
-| Colour | Meaning |
-|---|---|
-| Pale light | Working normally |
-| Amber | 85% load or more, or requests are waiting |
-| Red | Requests are being lost |
-| Graphite or porcelain | Everything else |
-
-Dark is the default. In light mode the machine screens stay dark, so heat reads the same.
-Amber and red always come with words, such as "Losing 180/s".
-
-## Type
-
-Host Grotesk, one family, with tabular figures. Medium weight for headings and values,
-regular for the rest. Monospace is only for code.
-
-## Layout
-
-- The canvas is the page. Tools float on it: add and edit on the left, the run at the
-  bottom, settings on the right only when something is selected.
-- The answer comes first, as a sentence at the top left: what breaks and when. Next to it
-  are the two useful actions, "Show me" and "Find a fix".
-- The run is a timeline you can drag. Losses are visible on it before you press play.
-
-## Motion
-
-- Requests move along the links while a run plays. Refused ones turn red and fall away.
-- Presses respond in 140 ms. Panels open from their trigger. Keyboard actions never
-  animate.
-- Machines draw at 30 frames a second, and stop when paused or off screen.
-- With reduced motion, everything stands still and only values change.
+Each has light and dark. Tokens are in `src/features/design/designs.css`, and
+`tokens.test.ts` checks that text is readable.

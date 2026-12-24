@@ -1,30 +1,30 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { designIds } from "./designs";
 
-const css = ["./studio.css", "./concepts/concepts.css"]
-  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
-  .join("\n");
+type Color = [number, number, number];
 
-function tokensOf(selector: string) {
-  const start = css.indexOf(`${selector} {`);
-  const block = css.slice(start, css.indexOf("\n}", start));
-  const tokens = new Map<string, [number, number, number]>();
-  for (const match of block.matchAll(
-    /--([\w-]+): oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/g,
-  )) {
-    tokens.set(match[1], [+match[2], +match[3], +match[4]]);
-  }
-  // Tokens that point at another token take its colour.
-  for (const [, name, source] of block.matchAll(
-    /--([\w-]+): var\(--([\w-]+)\)/g,
-  )) {
-    const color = tokens.get(source);
-    if (color) tokens.set(name, color);
-  }
-  return tokens;
+const css = readFileSync(new URL("./designs.css", import.meta.url), "utf8");
+
+function blockOf(selector: string) {
+  const start = css.indexOf(`\n${selector} {`);
+  if (start < 0) throw new Error(`No rule for ${selector}`);
+  return css.slice(start, css.indexOf("\n}", start));
 }
 
-function luminance([l, c, h]: [number, number, number]) {
+// Reads `--name: oklch(l c h)`. A hue of `var(--hue)` takes the one given.
+function colorsOf(selector: string, hue = 0) {
+  const colors = new Map<string, Color>();
+  for (const match of blockOf(selector).matchAll(
+    /--([\w-]+): oklch\(([\d.]+) ([\d.]+) ([\d.]+|var\(--hue\))\)/g,
+  )) {
+    const own = Number(match[4]);
+    colors.set(match[1], [+match[2], +match[3], Number.isNaN(own) ? hue : own]);
+  }
+  return colors;
+}
+
+function luminance([l, c, h]: Color) {
   const a = c * Math.cos((h * Math.PI) / 180);
   const b = c * Math.sin((h * Math.PI) / 180);
   const L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -38,36 +38,60 @@ function luminance([l, c, h]: [number, number, number]) {
   );
 }
 
-const light = tokensOf(".studio");
-const dark = new Map([...light, ...tokensOf(".dark .studio")]);
+function contrast(one: Color, two: Color) {
+  const [a, b] = [luminance(one), luminance(two)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
 
-const conceptOf = (id: string): [string, typeof light] => [
-  id,
-  new Map([...light, ...tokensOf(`.studio .concept[data-concept="${id}"]`)]),
-];
+const themes = designIds.flatMap((id) => {
+  const selector = `.design[data-design="${id}"]`;
+  return [
+    [`${id} light`, colorsOf(selector)],
+    [`${id} dark`, colorsOf(`.dark ${selector}`)],
+  ] as [string, Map<string, Color>][];
+});
 
-describe.each([
-  conceptOf("reservoir"),
-  conceptOf("swarm"),
-  conceptOf("model"),
-  ["light", light],
-  ["dark", dark],
-])("%s text contrast", (_, tokens) => {
+describe.each(themes)("%s", (_, colors) => {
   it.each([
     ["foreground", "canvas"],
     ["foreground", "card"],
+    ["foreground", "ok-tint"],
+    ["foreground", "warm-tint"],
+    ["foreground", "hot-tint"],
     ["muted-foreground", "background"],
     ["muted-foreground", "canvas"],
     ["muted-foreground", "card"],
-    ["muted-foreground", "raised"],
     ["primary-foreground", "primary"],
+    ["primary", "card"],
+    ["warm", "canvas"],
     ["warm", "card"],
+    ["hot", "canvas"],
     ["hot", "card"],
-    ["hot", "raised"],
-  ])("%s on %s is at least 4.5:1", (text, surface) => {
-    const [a, b] = [tokens.get(text)!, tokens.get(surface)!].map(luminance);
+  ])("%s is readable on %s", (text, surface) => {
     expect(
-      (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+      contrast(colors.get(text)!, colors.get(surface)!),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("colour", () => {
+  const hues = [240, 295, 160, 205, 345, 262];
+  it.each(hues)("names are readable on a tint of hue %i", (hue) => {
+    for (const theme of ["", ".dark "]) {
+      const colors = colorsOf(`${theme}.design [data-kind]`, hue);
+      expect(
+        contrast(colors.get("tint-text")!, colors.get("tint")!),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("names are readable on a card that is waiting or losing requests", () => {
+    for (const [name, colors] of themes) {
+      if (!name.startsWith("colour")) continue;
+      expect(contrast([1, 0, 0], colors.get("hot-fill")!)).toBeGreaterThan(4.5);
+      expect(
+        contrast([0.26, 0.03, 60], colors.get("warm-fill")!),
+      ).toBeGreaterThan(4.5);
+    }
   });
 });

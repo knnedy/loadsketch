@@ -1,3 +1,5 @@
+import type { Edge, Node } from "@xyflow/react";
+import { formatRateCompact } from "@/lib/simulation/capacity";
 import { orderGraph } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
 import {
@@ -6,136 +8,222 @@ import {
   type PresetKey,
 } from "@/lib/simulation/presets";
 import { createState, step } from "@/lib/simulation/step";
-import { summarizeRun } from "@/lib/simulation/summary";
-import type {
-  Frame,
-  NodeFrame,
-  SimGraph,
-  SimNode,
-} from "@/lib/simulation/types";
+import { summarizeRun, type RunSummary } from "@/lib/simulation/summary";
+import type { Frame, NodeFrame, SimNode } from "@/lib/simulation/types";
 
-export const NODE = { width: 204, height: 142 };
-export const SCENE = { width: 1268, height: 420 };
 export const SECONDS = 300;
 
-export interface SceneNode {
-  id: string;
+export type Kind =
+  | "traffic"
+  | "network"
+  | "compute"
+  | "data"
+  | "cache"
+  | "queue";
+
+export type Part = {
   label: string;
   icon: string;
+  kind: Kind;
   preset: PresetKey;
-  x: number;
-  y: number;
   config: NodeOverrides;
-}
+};
+export type PartNode = Node<Part, "part">;
+export type LinkEdge = Edge<{ share: number }, "link">;
 
-const node = (
-  id: string,
+const part = (
   label: string,
   icon: string,
+  kind: Kind,
   preset: PresetKey,
-  [x, y]: [number, number],
   config: NodeOverrides = {},
-): SceneNode => ({ id, label, icon, preset, x, y, config });
+): Part => ({ label, icon, kind, preset, config });
 
-// The built-in "Three-tier web app" template, laid out for the preview.
-export const sceneNodes: SceneNode[] = [
-  node("client", "Clients", "lucide:users", "client", [0, 139], { rps: 2000 }),
-  node("cdn", "Cloudflare CDN", "logos:cloudflare-icon", "cache", [266, 139], {
-    capacity: 20000,
-    hitRatio: 0.6,
-  }),
-  node("lb", "Nginx", "logos:nginx", "loadBalancer", [532, 139]),
-  node("api-1", "API server 1", "logos:nodejs-icon", "compute", [798, 0], {
-    capacity: 1500,
-  }),
-  node("api-2", "API server 2", "logos:nodejs-icon", "compute", [798, 278], {
-    capacity: 1500,
-  }),
-  node("redis", "Redis", "logos:redis", "cache", [1064, 0]),
-  node("db", "PostgreSQL", "logos:postgresql", "database", [1064, 278], {
-    capacity: 300,
-    buffer: 1000,
-  }),
+// What the preview can add. The real app keeps its full catalog.
+export const palette: Part[] = [
+  part("Clients", "lucide:users", "traffic", "client", { rps: 500 }),
+  part("Nginx", "logos:nginx", "network", "loadBalancer"),
+  part("Node.js server", "logos:nodejs-icon", "compute", "compute"),
+  part("PostgreSQL", "logos:postgresql", "data", "database"),
+  part("Redis", "logos:redis", "cache", "cache"),
+  part("RabbitMQ", "logos:rabbitmq-icon", "queue", "queue"),
 ];
 
-export const nodeById = new Map(sceneNodes.map((item) => [item.id, item]));
+// Column and row of each component. Rows are half steps from the top.
+export const sceneParts: { id: string; at: [number, number]; part: Part }[] = [
+  {
+    id: "client",
+    at: [0, 0.5],
+    part: part("Clients", "lucide:users", "traffic", "client", { rps: 2500 }),
+  },
+  {
+    id: "cdn",
+    at: [1, 0.5],
+    part: part("Cloudflare", "logos:cloudflare-icon", "network", "cache", {
+      capacity: 20000,
+      hitRatio: 0.6,
+    }),
+  },
+  {
+    id: "api",
+    at: [2, 0.5],
+    part: part("API server", "logos:nodejs-icon", "compute", "compute", {
+      capacity: 3400,
+    }),
+  },
+  {
+    id: "redis",
+    at: [3, 0],
+    part: part("Redis", "logos:redis", "cache", "cache"),
+  },
+  {
+    id: "db",
+    at: [4, 0],
+    part: part("PostgreSQL", "logos:postgresql", "data", "database", {
+      capacity: 300,
+      buffer: 1000,
+    }),
+  },
+  {
+    id: "orders",
+    at: [3, 1],
+    part: part("RabbitMQ", "logos:rabbitmq-icon", "queue", "queue", {
+      capacity: 250,
+    }),
+  },
+  {
+    id: "worker",
+    at: [4, 1],
+    part: part("Order worker", "logos:nodejs-icon", "compute", "compute", {
+      capacity: 300,
+    }),
+  },
+];
 
-export const sceneEdges = [
-  ["client", "cdn"],
-  ["cdn", "lb"],
-  ["lb", "api-1"],
-  ["lb", "api-2"],
-  ["api-1", "redis"],
-  ["api-2", "redis"],
-  ["redis", "db"],
-].map(([source, target]) => ({ id: `${source}>${target}`, source, target }));
+const link = (source: string, target: string, share = 1): LinkEdge => ({
+  id: `${source}>${target}`,
+  type: "link",
+  source,
+  target,
+  data: { share },
+});
 
-export type Overrides = Record<string, NodeOverrides>;
+export const sceneLinks: LinkEdge[] = [
+  link("client", "cdn"),
+  link("cdn", "api"),
+  link("api", "redis"),
+  link("redis", "db"),
+  // One request in ten places an order.
+  link("api", "orders", 0.1),
+  link("orders", "worker"),
+];
 
-export function buildScene(overrides: Overrides = {}): {
-  graph: SimGraph;
-  order: string[];
-} {
-  const graph = resolveGraph({
-    nodes: sceneNodes.map(({ id, preset, config }) => ({
-      id,
-      preset,
-      overrides: { ...config, ...overrides[id] },
-    })),
-    edges: sceneEdges.map((edge) => ({ ...edge, mode: "sync" })),
-  });
-  const ordered = orderGraph(graph);
-  if (!ordered.ok) throw new Error(ordered.error);
-  return { graph, order: ordered.order };
+export interface RunInput {
+  parts: { id: string; preset: PresetKey; config: NodeOverrides }[];
+  links: { id: string; source: string; target: string; share: number }[];
+}
+
+export const inputOf = (nodes: PartNode[], edges: LinkEdge[]): RunInput => ({
+  parts: nodes.map(({ id, data: { preset, config } }) => ({
+    id,
+    preset,
+    config,
+  })),
+  links: edges.map(({ id, source, target, data }) => ({
+    id,
+    source,
+    target,
+    share: data?.share ?? 1,
+  })),
+});
+
+export interface Run {
+  configs: SimNode[];
+  frames: Frame[];
+  summary: RunSummary | null;
+  // Why the engine can't run this diagram.
+  problem: string | null;
 }
 
 // The whole run, one frame per simulated second.
-export function recordRun(overrides: Overrides, profile: LoadProfile) {
-  const { graph, order } = buildScene(overrides);
+export function recordRun(input: RunInput, profile: LoadProfile): Run {
+  const isQueue = new Set(
+    input.parts.filter((p) => p.preset === "queue").map((p) => p.id),
+  );
+  const graph = resolveGraph({
+    nodes: input.parts.map(({ id, preset, config }) => ({
+      id,
+      preset,
+      overrides: config,
+    })),
+    edges: input.links.map((edge) => ({
+      ...edge,
+      mode: isQueue.has(edge.target) ? "async" : "sync",
+    })),
+  });
+  const ordered = orderGraph(graph);
+  if (!ordered.ok) {
+    return {
+      configs: graph.nodes,
+      frames: [],
+      summary: null,
+      problem: ordered.error,
+    };
+  }
   let state = createState();
   const frames: Frame[] = [];
   while (frames.length < SECONDS) {
     const load = loadFactorAt(profile, state.tick);
-    const result = step(graph, order, state, load);
+    const result = step(graph, ordered.order, state, load);
     state = result.state;
     if (state.tick % 10 === 0) frames.push(result.frame);
   }
-  return { graph, frames, summary: summarizeRun(frames, graph)! };
+  return {
+    configs: graph.nodes,
+    frames,
+    summary: summarizeRun(frames, graph),
+    problem: null,
+  };
 }
 
-const lossOf = (overrides: Overrides, profile: LoadProfile) => {
-  const { summary } = recordRun(overrides, profile);
-  return summary.dropped + summary.lost;
-};
+// Rounds up to a value people would type: 612 becomes 650.
+export function roundUp(value: number) {
+  const unit = 10 ** Math.floor(Math.log10(value)) / 2;
+  return Math.max(10, Math.ceil(value / unit) * unit);
+}
 
-const CAPACITY_STEP = 10;
-
-// The smallest capacity for one component that loses nothing, found by
-// running the engine again. Null when capacity alone does not fix it.
+// A capacity at which this component stops losing requests, checked by
+// running the engine again. Null when no capacity in range does it.
 export function findCapacity(
   id: string,
-  overrides: Overrides,
+  input: RunInput,
   profile: LoadProfile,
 ): number | null {
-  const current = buildScene(overrides).graph.nodes.find((n) => n.id === id)!;
-  const loses = (steps: number) =>
-    lossOf(
+  const works = (capacity: number) => {
+    const { summary } = recordRun(
       {
-        ...overrides,
-        [id]: { ...overrides[id], capacity: steps * CAPACITY_STEP },
+        ...input,
+        parts: input.parts.map((p) =>
+          p.id === id ? { ...p, config: { ...p.config, capacity } } : p,
+        ),
       },
       profile,
-    ) >= 1;
-
-  let low = Math.ceil(current.capacity / CAPACITY_STEP);
-  let high = low * 8;
-  if (loses(high)) return null;
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2);
-    if (loses(middle)) low = middle;
-    else high = middle;
+    );
+    return summary?.nodes.find((n) => n.id === id)?.firstRefusedAt === null;
+  };
+  const { configs } = recordRun(input, profile);
+  const start = configs.find((n) => n.id === id)!.capacity;
+  let low = start;
+  let high = start;
+  do high *= 2;
+  while (!works(high) && high < start * 64);
+  if (high >= start * 64) return null;
+  while (high - low > start * 0.02) {
+    const middle = (low + high) / 2;
+    if (works(middle)) high = middle;
+    else low = middle;
   }
-  return high * CAPACITY_STEP;
+  return roundUp(high);
 }
 
 export type Health = "idle" | "fine" | "warm" | "hot";
@@ -146,13 +234,71 @@ export function healthOf(frame: NodeFrame | undefined): Health {
   return frame.queue >= 1 || frame.utilization >= 0.85 ? "warm" : "fine";
 }
 
-// Requests a component works on at the same time (Little's law).
-export function slotsOf(config: SimNode) {
-  const total = config.capacity * config.instances;
-  return Number.isFinite(total)
-    ? Math.max(1, Math.round((total * config.latencyMs) / 1000))
-    : 0;
+export interface Reading {
+  health: Health;
+  // Share of capacity in use. Traffic sources have none.
+  load: number | null;
+  rate: string;
+  // The one thing worth saying about this component right now.
+  value: string;
 }
+
+export function readingOf(
+  preset: PresetKey,
+  now: NodeFrame | undefined,
+): Reading {
+  const health = healthOf(now);
+  const rate = `${formatRateCompact(now?.offered ?? 0)}/s`;
+  if (preset === "client") return { health, load: null, rate, value: rate };
+  const load = Math.min(1, now?.utilization ?? 0);
+  const value = !now
+    ? ""
+    : health === "hot"
+      ? `Losing ${formatRateCompact(now.dropped + now.timedOut)}/s`
+      : now.queue >= 1
+        ? `${formatRateCompact(now.queue)} waiting`
+        : `${Math.round(load * 100)}%`;
+  return { health, load, rate, value };
+}
+
+export interface Verdict {
+  tone: "good" | "bad" | "none";
+  text: string;
+  detail: string;
+  at: { id: string; second: number } | null;
+}
+
+export function verdictOf(run: Run, labels: Map<string, string>): Verdict {
+  if (!run.summary) {
+    const text = run.problem ?? "Nothing to run yet.";
+    return { tone: "none", text, detail: "", at: null };
+  }
+  const first = run.summary.nodes
+    .filter((node) => node.firstRefusedAt !== null)
+    .sort((a, b) => a.firstRefusedAt! - b.firstRefusedAt!)[0];
+  if (!first) {
+    return {
+      tone: "good",
+      text: "Everything keeps up",
+      detail: "No requests lost",
+      at: null,
+    };
+  }
+  const second = Math.max(1, Math.ceil(first.firstRefusedAt!));
+  return {
+    tone: "bad",
+    text: `${labels.get(first.id)} runs out of room at ${clock(second)}`,
+    detail: `${formatRateCompact(run.summary.dropped + run.summary.lost)} requests lost`,
+    at: { id: first.id, second },
+  };
+}
+
+export const spikeOf = (factor: number): LoadProfile => ({
+  kind: "spike",
+  startS: 60,
+  durationS: 120,
+  factor,
+});
 
 export const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
