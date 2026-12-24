@@ -8,6 +8,7 @@ import {
   withRetries,
   type Moments,
 } from "./latency-estimate";
+import { isAsyncEdge, isLooped } from "./graph";
 import type {
   BreakerState,
   EdgeFrame,
@@ -27,6 +28,10 @@ const MIN_HEADROOM = 0.05;
 const MIN_RETRY_VOLUME = 1e-9;
 const MIN_COHORT_VOLUME = 1e-12;
 const MIN_ATTEMPTS = 1e-9;
+
+// Loops through components with no capacity limit can multiply forever. This
+// keeps the volume finite, far above any rate a real component accepts.
+const MAX_LOOP_VOLUME = 1e12;
 
 // A closed breaker watches a smoothed failure share, about a 0.5 s time
 // constant. A half-open one lets a tenth of the calls through for one
@@ -77,6 +82,7 @@ export function createState(): SimState {
     waiting: {},
     breakers: {},
     tokens: {},
+    looped: {},
   };
 }
 
@@ -294,12 +300,14 @@ export function step(
     outgoing.get(edge.source)?.push(edge);
   }
 
+  const position = new Map(order.map((id, index) => [id, index]));
+
   const isDown = (id: string) => {
     const node = nodes.get(id);
     return node !== undefined && node.role !== "source" && faults.has(id);
   };
   const isAsync = (edge: SimEdge) =>
-    edge.mode === "async" || nodes.get(edge.source)?.role === "queue";
+    isAsyncEdge(edge, nodes.get(edge.source));
   const retried = (edge: SimEdge) => edge.retries > 0 && !isAsync(edge);
   const breakable = (edge: SimEdge) =>
     edge.breakerThreshold > 0 && !isAsync(edge);
@@ -333,6 +341,7 @@ export function step(
   const waiting = new Map<string, RetryEntry[]>();
   const waitingNext: Record<string, WaitingCohort[]> = {};
   const tokensNext: Record<string, number> = {};
+  const loopedNext: Record<string, number> = {};
   const passes = new Map<string, Pass>();
 
   // Retries due this tick come out of per-edge state, so they are known
@@ -361,6 +370,16 @@ export function step(
       edge.target,
       (inflow.get(edge.target) ?? 0) + volume * gateOf(edge),
     );
+  }
+
+  // Work that went round a loop last tick arrives now, before any node is
+  // processed. Only async edges close loops, so no result travels back.
+  for (const edge of graph.edges) {
+    const volume = state.looped[edge.id] ?? 0;
+    if (volume <= 0) continue;
+    edgeFlow.set(edge.id, volume);
+    inflow.set(edge.target, (inflow.get(edge.target) ?? 0) + volume);
+    asyncInflow.set(edge.target, (asyncInflow.get(edge.target) ?? 0) + volume);
   }
 
   for (const id of order) {
@@ -446,8 +465,12 @@ export function step(
             : 0
           : edge.share;
       const flow = emitted * portion;
+      if (isLooped(edge, position)) {
+        if (flow > 0) loopedNext[edge.id] = Math.min(flow, MAX_LOOP_VOLUME);
+        continue;
+      }
       const reaching = flow * gateOf(edge);
-      edgeFlow.set(edge.id, flow);
+      edgeFlow.set(edge.id, (edgeFlow.get(edge.id) ?? 0) + flow);
       inflow.set(edge.target, (inflow.get(edge.target) ?? 0) + reaching);
       if (isAsync(edge)) {
         asyncInflow.set(
@@ -675,6 +698,7 @@ export function step(
       waiting: waitingNext,
       breakers: breakersNext,
       tokens: tokensNext,
+      looped: loopedNext,
     },
     frame: {
       t: nextTick * DT,

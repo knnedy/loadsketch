@@ -30,6 +30,8 @@ export interface SimulationState {
   down: ReadonlySet<string>;
   graph: SimGraph | null;
   order: string[] | null;
+  // Whether the diagram has a loop, whose work arrives one tick later.
+  looped: boolean;
   signature: string;
   sim: SimState;
   frame: Frame | null;
@@ -70,12 +72,23 @@ export function createSimulationStore() {
     down: new Set<string>(),
     graph: null,
     order: null,
+    looped: false,
     signature: "",
     ...fresh(),
     configure: (graph) => {
       const signature = signatureOf(graph);
-      if (signature === get().signature) {
-        set({ graph });
+      const ordered = orderGraph(graph);
+      const order = ordered.ok ? ordered.order : null;
+      const looped = ordered.ok && ordered.looped.length > 0;
+
+      // Settings can change mid-run. Making a call sync or async can also
+      // change whether a loop may run, which is handled like a new shape.
+      const runnable = order !== null;
+      if (
+        signature === get().signature &&
+        runnable === (get().order !== null)
+      ) {
+        set({ graph, order, looped });
         return;
       }
 
@@ -87,15 +100,15 @@ export function createSimulationStore() {
       const previous = get().down;
       const kept = [...previous].filter((id) => killable.has(id));
 
-      const ordered = orderGraph(graph);
       const { status } = get();
       const inProgress = status === "running" || status === "paused";
       set({
         graph,
         signature,
         down: kept.length === previous.size ? previous : new Set(kept),
-        order: ordered.ok ? ordered.order : null,
-        status: ordered.ok && inProgress ? status : "idle",
+        order,
+        looped,
+        status: runnable && inProgress ? status : "idle",
         ...fresh(),
       });
     },

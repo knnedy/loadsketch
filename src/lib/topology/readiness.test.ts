@@ -67,7 +67,7 @@ describe("analyzeReadiness", () => {
     expect(result.issues.some((i) => i.id.startsWith("capacity-"))).toBe(false);
   });
 
-  it("blocks Run on a cycle with the engine's message", () => {
+  it("blocks Run on a synchronous loop and names its components", () => {
     const result = analyzeReadiness(
       [client(), api("a"), api("b")],
       [edge("client", "a"), edge("a", "b"), edge("b", "a")],
@@ -76,7 +76,21 @@ describe("analyzeReadiness", () => {
     expect(result.canRun).toBe(false);
     const issue = result.issues.find((i) => i.id === "graph");
     expect(issue?.severity).toBe("error");
-    expect(issue?.message).toContain("cycle");
+    expect(issue?.message).toMatch(/loop: .+ → .+ → .+\. Make one/);
+    expect(["a", "b"]).toContain(issue?.nodeId);
+  });
+
+  it("allows a loop closed by an async call", () => {
+    const back = edge("b", "a");
+    const result = analyzeReadiness(
+      [client(), api("a"), api("b")],
+      [
+        edge("client", "a"),
+        edge("a", "b"),
+        { ...back, data: { ...back.data!, style: "async" } },
+      ],
+    );
+    expect(result.canRun).toBe(true);
   });
 
   it("reports only the missing client when there is also a cycle", () => {

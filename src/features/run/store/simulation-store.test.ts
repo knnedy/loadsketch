@@ -131,6 +131,44 @@ describe("run store", () => {
     expect(store.getState().status).toBe("idle");
   });
 
+  it("stops a run when a loop's async call is made synchronous, and back", () => {
+    const loop = (mode: "sync" | "async") =>
+      resolveGraph({
+        ...cycle,
+        edges: cycle.edges.map((edge) =>
+          edge.id === "b-a" ? { ...edge, mode } : edge,
+        ),
+      });
+    const store = createSimulationStore();
+    store.getState().configure(loop("async"));
+    expect(store.getState().looped).toBe(true);
+    store.getState().play();
+    store.getState().advance(5);
+    expect(store.getState().sim.tick).toBe(5);
+
+    store.getState().configure(loop("sync"));
+    expect(store.getState()).toMatchObject({ status: "idle", order: null });
+
+    store.getState().configure(loop("async"));
+    store.getState().play();
+    expect(store.getState().status).toBe("running");
+  });
+
+  it("keeps a run going when an edit leaves the shape alone", () => {
+    const input = chain();
+    const store = started(input);
+    store.getState().play();
+    store.getState().advance(5);
+    store.getState().configure(
+      resolveGraph({
+        ...input,
+        edges: input.edges.map((edge) => ({ ...edge, mode: "async" })),
+      }),
+    );
+    expect(store.getState().status).toBe("running");
+    expect(store.getState().sim.tick).toBe(5);
+  });
+
   it("steps one tick at a time and pauses a running run", () => {
     const store = started();
     store.getState().play();

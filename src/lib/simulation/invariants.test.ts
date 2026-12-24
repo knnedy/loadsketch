@@ -98,8 +98,10 @@ const scenarioArb = fc
       const a = edge.from % nodeInputs.length;
       const b = edge.to % nodeInputs.length;
       if (a === b) continue;
-      const source = Math.min(a, b);
-      const target = Math.max(a, b);
+      // An async edge may point backwards, which is what makes loops.
+      const forward = edge.mode === "sync" || a < b;
+      const source = forward ? Math.min(a, b) : a;
+      const target = forward ? Math.max(a, b) : b;
       const id = `n${source}-n${target}`;
       if (edgeInputs.has(id)) continue;
       edgeInputs.set(id, {
@@ -420,6 +422,8 @@ describe("engine invariants", () => {
       const sources = new Map(
         graph.edges.map((edge) => [edge.id, edge.source]),
       );
+      const ordered = orderGraph(graph);
+      const looped = new Set(ordered.ok ? ordered.looped : []);
 
       frames.forEach((frame, index) => {
         const tick = index + 1;
@@ -448,6 +452,8 @@ describe("engine invariants", () => {
         for (const [id, edge] of Object.entries(frame.edges)) {
           const source = frame.nodes[sources.get(id) ?? ""];
           if (!source?.down) continue;
+          // Work sent round a loop just before the outage still arrives.
+          if (looped.has(id) && tick === outage.from) continue;
           expectClose(edge.flow, 0);
           expectClose(edge.retry, 0);
           expectClose(edge.blocked, 0);

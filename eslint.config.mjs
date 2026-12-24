@@ -66,14 +66,10 @@ const eslintConfig = defineConfig([
     folders(["app", "features", "components"], "The server may not use UI."),
   ),
   restrict(["src/lib/**"], LIB_RULE),
-  {
-    ...restrict(["src/lib/simulation/**"], LIB_RULE, {
-      regex: "^(react|react-dom|next|zustand|@xyflow/react)(/|$)",
-      message: "The engine stays pure: no React, no I/O.",
-    }),
-    // Sample diagram data, which needs React Flow's node and edge types.
-    ignores: ["src/lib/simulation/fixtures.ts"],
-  },
+  restrict(["src/lib/simulation/**"], LIB_RULE, {
+    regex: "^(react|react-dom|next|zustand|@xyflow/react)(/|$)",
+    message: "The engine stays pure: no React, no I/O.",
+  }),
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -11,8 +11,12 @@ function node(id: string, preset: NodeInput["preset"] = "compute"): NodeInput {
   return { id, preset };
 }
 
-function edge(source: string, target: string): EdgeInput {
-  return { id: `${source}-${target}`, source, target, mode: "sync" };
+function edge(
+  source: string,
+  target: string,
+  mode: EdgeInput["mode"] = "sync",
+): EdgeInput {
+  return { id: `${source}-${target}`, source, target, mode };
 }
 
 function order(input: GraphInput): OrderResult {
@@ -43,14 +47,16 @@ describe("refusals", () => {
     if (!result.ok) expect(result.error).toContain("client");
   });
 
-  it("refuses a cycle", () => {
+  it("refuses a loop of synchronous calls and names its members in order", () => {
     const result = order({
       nodes: [node("client", "client"), node("a"), node("b")],
       edges: [edge("client", "a"), edge("a", "b"), edge("b", "a")],
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("cycle");
+    if (result.ok) return;
+    expect(result.error).toContain("cycle");
+    expect([["a", "b"], ["b", "a"]]).toContainEqual(result.cycle);
   });
 
   it("refuses a node that calls itself", () => {
@@ -91,6 +97,73 @@ describe("refusals", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toContain("client");
+  });
+});
+
+describe("loops", () => {
+  it("names only the loop, not what hangs off it", () => {
+    const result = order({
+      nodes: ["client", "a", "b", "c", "after"].map((id) =>
+        node(id, id === "client" ? "client" : "compute"),
+      ),
+      edges: [
+        edge("client", "a"),
+        edge("a", "b"),
+        edge("b", "c"),
+        edge("c", "a"),
+        edge("c", "after"),
+      ],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const cycle = result.cycle ?? [];
+    const start = cycle.indexOf("a");
+    expect([...cycle.slice(start), ...cycle.slice(0, start)]).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("allows a loop closed by an async call", () => {
+    const result = order({
+      nodes: [node("client", "client"), node("a"), node("b")],
+      edges: [edge("client", "a"), edge("a", "b"), edge("b", "a", "async")],
+    });
+    expect(result).toEqual({
+      ok: true,
+      order: ["client", "a", "b"],
+      looped: ["b-a"],
+    });
+  });
+
+  it("allows a loop through a queue, whose deliveries are always async", () => {
+    const result = order({
+      nodes: [node("client", "client"), node("worker"), node("q", "queue")],
+      edges: [edge("client", "worker"), edge("worker", "q"), edge("q", "worker")],
+    });
+    expect(result).toMatchObject({ ok: true, looped: ["q-worker"] });
+  });
+
+  it("still refuses a synchronous loop next to an async one", () => {
+    const result = order({
+      nodes: [node("client", "client"), node("a"), node("b")],
+      edges: [
+        edge("client", "a"),
+        edge("a", "b"),
+        edge("b", "a"),
+        { ...edge("b", "a", "async"), id: "other" },
+      ],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("marks nothing as looped when there is no loop", () => {
+    const result = order({
+      nodes: [node("client", "client"), node("a"), node("b")],
+      edges: [edge("client", "a", "async"), edge("a", "b", "async")],
+    });
+    expect(result).toMatchObject({ ok: true, looped: [] });
   });
 });
 

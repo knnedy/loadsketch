@@ -74,6 +74,8 @@ export interface SimState {
   breakers: Record<string, BreakerState>;
   // Tokens left in each rate limiter's bucket, in requests.
   tokens: Record<string, number>;
+  // Requests on their way round a loop, by edge. They arrive next tick.
+  looped: Record<string, number>;
 }
 
 // `latencyMs` is the mean latency from this node down, in milliseconds, and

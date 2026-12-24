@@ -39,7 +39,7 @@ The inspector, run summary and canvas were compared in a browser with commit
 
 - [x] Strict input checks: only known fields are stored, text is limited (finding 9)
 - [x] Saves that can't succeed stop and say why
-- [ ] Diagrams with loops can run (finding 6)
+- [x] Diagrams with loops can run (finding 6)
 - [ ] Migration for `version` and `run_settings`. **The user runs it themselves.**
 - [ ] Two tabs no longer overwrite each other (finding 8)
 - [ ] Run settings are saved and shared (finding 7)

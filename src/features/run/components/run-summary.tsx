@@ -41,6 +41,7 @@ function SummaryCard() {
   const [open, setOpen] = useState(true);
   const history = useSimulationStore((s) => s.history);
   const graph = useSimulationStore((s) => s.graph);
+  const looped = useSimulationStore((s) => s.looped);
   const nodes = useTopologyStore((s) => s.nodes);
   const focusNode = useFocusNode();
 
@@ -383,6 +384,8 @@ function SummaryCard() {
         Illustrative only. Capacities are assumptions: read this as the shape of
         a failure, not a forecast. Latency percentiles are estimates that assume
         exponential service times and independent nodes.
+        {looped &&
+          " Work that goes round a loop arrives one 0.1 s step later."}
       </p>
     </div>
   );

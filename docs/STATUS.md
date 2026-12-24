@@ -51,7 +51,8 @@ stage comes up.
    email provider.
 5. **Open:** 75 components share 8 presets (`src/lib/simulation/presets.ts`), so
    PostgreSQL, DynamoDB and Cassandra simulate identically.
-6. **Open:** any cycle stops a run (`src/lib/simulation/graph.ts`).
+6. **Fixed:** a loop runs if an async call or a queue closes it, and its work
+   arrives one tick later. Fully synchronous loops are refused by name.
 7. **Open:** load profile and killed nodes are not saved or shared
    (`src/features/run/store/simulation-store.ts`).
 8. **Open:** two tabs overwrite each other; saves have no version check
