@@ -14,8 +14,8 @@ import {
   createNoteExtensions,
   loadNoteMarkdown,
   readNoteMarkdown,
-} from "@/lib/note-editor";
-import type { SlashHandlers, SlashState } from "@/lib/note-slash";
+} from "./note-markdown";
+import type { SlashHandlers, SlashState } from "./note-slash";
 import { cn } from "@/lib/utils";
 import { NoteToolbar } from "./note-toolbar";
 import { SlashMenu } from "./note-slash-menu";

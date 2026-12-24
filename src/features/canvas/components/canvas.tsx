@@ -20,13 +20,13 @@ import {
   type OnSelectionChangeFunc,
 } from "@xyflow/react";
 import { FIT_VIEW } from "@/lib/fit-view";
-import { ComponentNode } from "@/components/nodes/component-node";
-import { GroupNode } from "@/components/nodes/group-node";
-import { NoteNode } from "@/components/nodes/note-node";
-import { ComponentEdge } from "@/components/edges/component-edge";
-import { ConnectionLine } from "@/components/edges/connection-line";
-import { EdgeGeometryProvider } from "@/components/edges/edge-geometry";
-import { EdgeRoutesProvider } from "@/components/edges/edge-routes";
+import { ComponentNode } from "../nodes/component-node";
+import { GroupNode } from "../nodes/group-node";
+import { NoteNode } from "../notes/note-node";
+import { ComponentEdge } from "../edges/component-edge";
+import { ConnectionLine } from "../edges/connection-line";
+import { EdgeGeometryProvider } from "../edges/edge-geometry";
+import { EdgeRoutesProvider } from "../edges/edge-routes";
 import { isConnectionValid } from "@/lib/topology/connection";
 import {
   useTopologyStore,
@@ -34,7 +34,7 @@ import {
 } from "@/features/diagram/store/topology-provider";
 import type { AppNode, AppEdge } from "@/lib/topology/types";
 import { HISTORY_LIMIT } from "@/features/diagram/store/topology-store";
-import { useAlignmentGuides } from "../../_hooks/use-alignment-guides";
+import { useAlignmentGuides } from "../hooks/use-alignment-guides";
 import { AlignmentGuides } from "./alignment-guides";
 import {
   CanvasContextMenu,

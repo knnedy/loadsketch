@@ -5,7 +5,7 @@ import {
   createNoteExtensions,
   loadNoteMarkdown,
   readNoteMarkdown,
-} from "./note-editor";
+} from "./note-markdown";
 
 function load(markdown: string) {
   const editor = new Editor({ extensions: createNoteExtensions() });

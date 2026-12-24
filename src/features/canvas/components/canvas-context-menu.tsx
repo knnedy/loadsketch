@@ -24,7 +24,7 @@ import type {
 } from "@/lib/topology/types";
 import { cn } from "@/lib/utils";
 import { useNodeFault } from "@/features/run/hooks/use-node-fault";
-import { formatKey } from "../../_lib/shortcuts";
+import { formatKey } from "@/lib/shortcuts";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 export interface ContextMenuTarget {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
-import { createNoteExtensions, readNoteMarkdown } from "./note-editor";
+import { createNoteExtensions, readNoteMarkdown } from "./note-markdown";
 import {
   SLASH_ITEMS,
   filterSlashItems,

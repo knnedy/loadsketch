@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useReactFlowStoreApi } from "@xyflow/react";
-import { useEdgeGeometry } from "@/components/edges/edge-geometry";
+import { useEdgeGeometry } from "../edges/edge-geometry";
 import { pointAt } from "@/lib/edge-routing/sample-path";
 import { DOWNSTREAM_FAILURE } from "@/lib/simulation/flow-visuals";
 import {

@@ -24,7 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useDiagramFiles } from "@/features/diagram/hooks/use-diagram-files";
-import { formatKey } from "../../_lib/shortcuts";
+import { formatKey } from "@/lib/shortcuts";
 import {
   useTopologyStore,
   useTopologyTemporalStore,

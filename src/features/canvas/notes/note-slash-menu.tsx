@@ -11,7 +11,7 @@ import {
   Minus,
   type LucideIcon,
 } from "lucide-react";
-import type { SlashItem, SlashItemId, SlashState } from "@/lib/note-slash";
+import type { SlashItem, SlashItemId, SlashState } from "./note-slash";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<SlashItemId, LucideIcon> = {
