@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Faultscape
 
 Design a system on a canvas, run traffic through it, and see where it breaks.

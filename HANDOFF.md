@@ -5,7 +5,8 @@ Update this file with each commit.
 ## Now
 
 - **Stage 0 is done.** The research is in `docs/STATUS.md`.
-- Branch: `rebuild/foundation`. Nothing has been pushed.
+- Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
+  on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests (381) and build all pass.
 
 ## Next
@@ -31,4 +32,3 @@ Stage 1, rename and foundations. It needs its own approved plan first:
 - Should tickets live in public GitHub Issues or in local markdown?
 - `/grill-with-docs` needs the `grilling` and `domain-modeling` skills, which are
   not in `.claude/skills`.
-- Should `CLAUDE.md` start with `@AGENTS.md`, so the Next.js notes keep loading?
