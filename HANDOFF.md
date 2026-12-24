@@ -17,7 +17,7 @@ Update this file with each commit.
 - [x] Keep saved browser settings when the `loadscape:` keys change
 - [x] Rename Loadscape to Faultscape everywhere except the database
 - [x] Replace the boilerplate README
-- [ ] CI workflow
+- [x] CI workflow (not run on GitHub until the branch is pushed)
 - [ ] Move to `@xyflow/react` 13
 
 ## Decisions
