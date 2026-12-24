@@ -4,8 +4,8 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0, 1 and 2 are done, Stage 3 is in progress.** The research is in
-  `docs/STATUS.md`.
+- **Stages 0 to 3 are done, except one decision:** ADR 2, on the simulation
+  approach. The research is in `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -47,11 +47,16 @@ The inspector, run summary and canvas were compared in a browser with commit
 - [x] Run settings are saved and shared (finding 7)
 - [x] Runs stay responsive on large diagrams (finding 11)
 - [x] Repeated templates land in free space
-- [ ] ADR comparing simulation approaches, for the user to decide
+- [x] ADR comparing simulation approaches (`docs/adr/0002-simulation-approach.md`)
+
+Saving, conflicts, run settings and share links were tested in a browser against a
+throwaway Postgres.
 
 ## Next
 
-The next unticked step above.
+1. The user picks an option in ADR 2. The recommendation is B, a corrected latency
+   formula.
+2. Stage 4, the new design system. It needs its own approved plan.
 
 ## Decisions
 

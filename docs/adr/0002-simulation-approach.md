@@ -1,0 +1,79 @@
+# 2. Average flow or individual requests
+
+- **Status:** proposed, the user decides
+- **Date:** 2026-12-24
+
+## Context
+
+The engine moves average flow through the diagram in 0.1 s ticks. Some
+competitors simulate every request instead and measure latency directly. This
+compares the two on accuracy, speed and effort.
+
+The comparison uses a small request-by-request simulator in
+`src/lib/simulation/reference`, used only by tests. It matches textbook queueing
+formulas. It assumes a component runs capacity x latency requests at once
+(Little's law), and it leaves out breakers, rate limits and killed nodes.
+
+## Accuracy
+
+**Success rate** agrees within 2 points when a component has a buffer, including
+under overload, timeouts and retry storms.
+
+With **no buffer**, the default for most components, random bursts lose requests
+that averages do not show. At 80% load on ten workers the engine reports 100%
+success and the reference 87%.
+
+**Latency** agrees for a component that handles one request at a time. For one
+that handles several, which is nearly all of them, the engine is far too high.
+It applies the one-worker formula, latency / (1 - load), to every component.
+"Corrected" is a prototype that counts the workers:
+
+| p95, ms | Engine today | Corrected | Reference |
+|---|---|---|---|
+| One worker, 80% load | 150 | 150 | 159 |
+| Ten workers, 50% load | 599 | 302 | 304 |
+| Ten workers, 80% load | 1498 | 336 | 342 |
+| Ten workers, 95% load | 5991 | 700 | 622 |
+| Four-step chain, 90% load | 766 | 129 | 141 |
+| Timeouts, 130% load | 6424 | 773 | 746 |
+| Retry storm, 120% load | 13605 | 2220 | 964 |
+
+The corrected version is still weak in a retry storm, because the averages count
+the full wait for attempts that are refused at once.
+
+## Speed
+
+Time to simulate ten minutes of a four-step chain in Node. The reference was
+timed over 30 s and scaled up.
+
+| Client load | Average flow | Individual requests |
+|---|---|---|
+| 100 req/s | 0.1 s | 0.2 s |
+| 1,000 req/s | 0.1 s | 3 s |
+| 5,000 req/s | 0.1 s | 13 s |
+| 20,000 req/s | 0.1 s | 42 s |
+
+Average flow costs the same at any load. Individual requests at 100x speed only
+work up to roughly 2,000 req/s on this diagram.
+
+## Options
+
+- **A. Keep the engine as it is.** No effort. Latency stays 2-10 times too high for
+  most components under load.
+- **B. Keep average flow and correct the latency formula.** Small: one formula,
+  its tests and the wording of the assumptions. Every latency figure changes.
+- **C. Replace the engine with individual requests.** Large: every policy, the
+  summary, the particles and most engine tests are rewritten. Runs with the same
+  settings differ by seed, and high loads become slow.
+- **D. B now, and individual requests later as an optional "detailed run".** Medium
+  to large, and two engines must then agree.
+
+## Recommendation
+
+**B.** It removes nearly all of the latency error and keeps runs instant at any load.
+The effect of bursts on components with no buffer should be handled when
+components get realistic defaults in Stage 5, since real servers do have a queue.
+
+## Decision
+
+Pending.

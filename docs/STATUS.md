@@ -1,6 +1,6 @@
 # Project status
 
-Stage 0 research, 2026-12-24, updated at the end of Stage 2. Faultscape is a working product with a well-tested
+Stage 0 research, 2026-12-24, updated at the end of Stage 3. Faultscape is a working product with a well-tested
 engine. It is not ready to launch.
 
 Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
@@ -72,6 +72,8 @@ stage comes up.
 - **Fixed: large saves retried forever.** Server actions stop at 1 MB, and autosave
   treated that as a network error. It now stops and says why.
 - **Fixed: repeated built-in templates overlapped.** Each lands in free space.
+- **Open: latency is 2-10 times too high under load (high confidence)** for
+  components that handle several requests at once. See ADR 2.
 - **Open: huge diagrams freeze while opening (high confidence).** 500 nodes and
   1000 connections block the page for about 4 s, mostly drawing connections.
 - **Tests cover logic only:** no component, server action or browser tests.
