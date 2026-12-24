@@ -23,6 +23,8 @@ const RUN_LENGTH_TICKS = RUN_LENGTH_SECONDS * TICKS_PER_SECOND;
 export interface SimulationState {
   status: RunStatus;
   speed: Speed;
+  // The measured speed, set only while the device can't keep up with `speed`.
+  reachedSpeed: number | null;
   // Saved with the project, and kept through Reset and edits to the diagram.
   profile: LoadProfile;
   // Ids of killed nodes. Replaced, never mutated, so selectors can compare
@@ -48,7 +50,10 @@ export interface SimulationState {
   toggleDown: (id: string) => void;
   reviveAll: () => void;
   loadSettings: (settings: RunSettings) => void;
-  advance: (ticks: number) => void;
+  // Runs up to `ticks`, stopping early once `budgetMs` of real time is used,
+  // and returns how many it ran.
+  advance: (ticks: number, budgetMs?: number) => number;
+  setReachedSpeed: (speed: number | null) => void;
 }
 
 export type SimulationStore = ReturnType<typeof createSimulationStore>;
@@ -77,6 +82,7 @@ export function createSimulationStore(
   return createStore<SimulationState>()((set, get) => ({
     status: "idle",
     speed: 1,
+    reachedSpeed: null,
     profile: settings.profile,
     down: new Set(settings.down),
     graph: null,
@@ -137,7 +143,10 @@ export function createSimulationStore(
       get().advance(1);
     },
     reset: () => set({ status: "idle", ...fresh() }),
-    setSpeed: (speed) => set({ speed }),
+    setSpeed: (speed) => set({ speed, reachedSpeed: null }),
+    setReachedSpeed: (reachedSpeed) => {
+      if (get().reachedSpeed !== reachedSpeed) set({ reachedSpeed });
+    },
     setProfile: (profile) => set({ profile: normalizeProfile(profile) }),
     kill: (id) => {
       const { graph, down } = get();
@@ -163,25 +172,29 @@ export function createSimulationStore(
     // Faults on nodes that are missing are dropped when the diagram that comes
     // with these settings is configured.
     loadSettings: ({ profile, down }) => set({ profile, down: new Set(down) }),
-    advance: (ticks) => {
+    advance: (ticks, budgetMs = Infinity) => {
       const { graph, order, status, profile, down } = get();
-      if (!graph || !order || status === "finished") return;
+      if (!graph || !order || status === "finished") return 0;
 
+      const deadline = performance.now() + budgetMs;
+      let done = 0;
       let sim = get().sim;
       let frame = get().frame;
       let finished = false;
       const recorded: Frame[] = [];
 
-      for (let i = 0; i < ticks; i++) {
+      while (done < ticks) {
         const load = loadFactorAt(profile, sim.tick);
         const result = step(graph, order, sim, load, down);
         sim = result.state;
         frame = result.frame;
+        done += 1;
         if (sim.tick % TICKS_PER_SECOND === 0) recorded.push(frame);
         if (sim.tick >= RUN_LENGTH_TICKS) {
           finished = true;
           break;
         }
+        if (performance.now() >= deadline) break;
       }
 
       set({
@@ -192,6 +205,7 @@ export function createSimulationStore(
           ? { history: [...get().history, ...recorded] }
           : {}),
       });
+      return done;
     },
   }));
 }

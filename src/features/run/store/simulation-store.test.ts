@@ -169,6 +169,15 @@ describe("run store", () => {
     expect(store.getState().sim.tick).toBe(5);
   });
 
+  it("stops early when the time budget is used, but always moves", () => {
+    const store = started();
+    store.getState().play();
+    expect(store.getState().advance(50, 0)).toBe(1);
+    expect(store.getState().sim.tick).toBe(1);
+    expect(store.getState().advance(50)).toBe(50);
+    expect(store.getState().sim.tick).toBe(51);
+  });
+
   it("steps one tick at a time and pauses a running run", () => {
     const store = started();
     store.getState().play();

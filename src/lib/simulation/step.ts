@@ -278,6 +278,73 @@ function settleCohorts(
   };
 }
 
+// Everything a tick needs that only depends on the diagram.
+interface Plan {
+  order: string[];
+  nodes: Map<string, SimNode>;
+  outgoing: Map<string, SimEdge[]>;
+  weights: Map<string, number>;
+  async: Set<string>;
+  looped: Set<string>;
+  retried: SimEdge[];
+  breakable: SimEdge[];
+  retryDelaysMs: Map<string, number[]>;
+}
+
+// Graphs are replaced, never changed, so a plan stays right for its graph.
+const plans = new WeakMap<SimGraph, Plan>();
+
+function planFor(graph: SimGraph, order: string[]): Plan {
+  const known = plans.get(graph);
+  if (known && known.order === order) return known;
+
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const position = new Map(order.map((id, index) => [id, index]));
+  const outgoing = new Map<string, SimEdge[]>(
+    graph.nodes.map((node) => [node.id, []]),
+  );
+  const plan: Plan = {
+    order,
+    nodes,
+    outgoing,
+    weights: new Map(),
+    async: new Set(),
+    looped: new Set(),
+    retried: [],
+    breakable: [],
+    retryDelaysMs: new Map(),
+  };
+
+  for (const edge of graph.edges) {
+    outgoing.get(edge.source)?.push(edge);
+    if (isLooped(edge, position)) plan.looped.add(edge.id);
+    if (isAsyncEdge(edge, nodes.get(edge.source))) {
+      plan.async.add(edge.id);
+      continue;
+    }
+    if (edge.breakerThreshold > 0) plan.breakable.push(edge);
+    if (edge.retries > 0) {
+      plan.retried.push(edge);
+      plan.retryDelaysMs.set(
+        edge.id,
+        Array.from(
+          { length: edge.retries },
+          (_, i) => retryDelayTicks(edge.backoffMs, i + 1) * DT * 1000,
+        ),
+      );
+    }
+  }
+  for (const [id, edges] of outgoing) {
+    plan.weights.set(
+      id,
+      edges.reduce((sum, edge) => sum + edge.share, 0),
+    );
+  }
+
+  plans.set(graph, plan);
+  return plan;
+}
+
 // `faults` holds the ids of killed nodes. A client cannot be killed: a demand
 // outage is a load factor of 0.
 export function step(
@@ -289,36 +356,21 @@ export function step(
 ): StepResult {
   const factor = Math.max(0, loadFactor);
   const nextTick = state.tick + 1;
-  const nodes = new Map<string, SimNode>();
-  const outgoing = new Map<string, SimEdge[]>();
-
-  for (const node of graph.nodes) {
-    nodes.set(node.id, node);
-    outgoing.set(node.id, []);
-  }
-  for (const edge of graph.edges) {
-    outgoing.get(edge.source)?.push(edge);
-  }
-
-  const position = new Map(order.map((id, index) => [id, index]));
+  const plan = planFor(graph, order);
+  const { nodes, outgoing } = plan;
 
   const isDown = (id: string) => {
     const node = nodes.get(id);
     return node !== undefined && node.role !== "source" && faults.has(id);
   };
-  const isAsync = (edge: SimEdge) =>
-    isAsyncEdge(edge, nodes.get(edge.source));
-  const retried = (edge: SimEdge) => edge.retries > 0 && !isAsync(edge);
-  const breakable = (edge: SimEdge) =>
-    edge.breakerThreshold > 0 && !isAsync(edge);
+  const isAsync = (edge: SimEdge) => plan.async.has(edge.id);
 
   // Each breaker is a gate on its edge: closed passes everything, open
   // blocks everything, half-open passes a probing share. Its mode is known
   // at the start of the tick, so the pass stays acyclic.
   const breakerNow = new Map<string, BreakerState>();
   const gate = new Map<string, number>();
-  for (const edge of graph.edges) {
-    if (!breakable(edge)) continue;
+  for (const edge of plan.breakable) {
     let current = state.breakers[edge.id]
       ? { ...state.breakers[edge.id] }
       : freshBreaker();
@@ -348,8 +400,7 @@ export function step(
   // before any node is processed. That keeps the pass acyclic. They pass
   // through the edge's breaker like any other attempt. A killed caller loses
   // the retries it was holding.
-  for (const edge of graph.edges) {
-    if (!retried(edge)) continue;
+  for (const edge of plan.retried) {
     if (isDown(edge.source)) {
       released.set(edge.id, []);
       waiting.set(edge.id, []);
@@ -454,7 +505,7 @@ export function step(
     });
 
     const edges = outgoing.get(id) ?? [];
-    const weight = edges.reduce((sum, edge) => sum + edge.share, 0);
+    const weight = plan.weights.get(id) ?? 0;
     const emitted = settled.served * (1 - node.hitRatio);
 
     for (const edge of edges) {
@@ -465,7 +516,7 @@ export function step(
             : 0
           : edge.share;
       const flow = emitted * portion;
-      if (isLooped(edge, position)) {
+      if (plan.looped.has(edge.id)) {
         if (flow > 0) loopedNext[edge.id] = Math.min(flow, MAX_LOOP_VOLUME);
         continue;
       }
@@ -503,11 +554,11 @@ export function step(
     if (edge.retries <= 0) return attempt;
 
     const single = gateOf(edge) * (success.get(edge.target) ?? 1);
-    const delays = Array.from(
-      { length: edge.retries },
-      (_, i) => retryDelayTicks(edge.backoffMs, i + 1) * DT * 1000,
+    return withRetries(
+      attempt,
+      1 - single,
+      plan.retryDelaysMs.get(edge.id) ?? [],
     );
-    return withRetries(attempt, 1 - single, delays);
   };
 
   for (let i = order.length - 1; i >= 0; i--) {
@@ -521,7 +572,7 @@ export function step(
     let call: Moments = ZERO;
 
     if (node.fanout === "split") {
-      const weight = edges.reduce((sum, edge) => sum + edge.share, 0);
+      const weight = plan.weights.get(id) ?? 0;
       if (weight > 0) {
         calls = 0;
         const parts: { weight: number; moments: Moments }[] = [];

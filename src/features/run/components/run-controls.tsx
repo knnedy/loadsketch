@@ -46,10 +46,15 @@ function IconButton({
   );
 }
 
+function formatSpeed(speed: number) {
+  return `${speed < 10 ? speed.toFixed(1) : Math.round(speed)}×`;
+}
+
 export function RunControls() {
   const runnable = useSimulationStore((s) => s.order !== null);
   const status = useSimulationStore((s) => s.status);
   const speed = useSimulationStore((s) => s.speed);
+  const reachedSpeed = useSimulationStore((s) => s.reachedSpeed);
   const seconds = useSimulationStore((s) =>
     Math.floor(s.sim.tick / TICKS_PER_SECOND),
   );
@@ -89,6 +94,13 @@ export function RunControls() {
             {option}×
           </button>
         ))}
+        {reachedSpeed !== null && (
+          <span
+            title="This diagram is too large for your device to run at the chosen speed."
+            className="px-1.5 text-xs text-amber-600 tabular-nums dark:text-amber-400">
+            running at {formatSpeed(reachedSpeed)}
+          </span>
+        )}
       </div>
       <div className="mx-1 h-4 w-px bg-border" />
       <LoadControl />

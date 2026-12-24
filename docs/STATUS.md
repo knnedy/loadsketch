@@ -62,7 +62,8 @@ stage comes up.
    limits text (`src/lib/topology/io.ts`, `limits.ts`).
 10. **Fixed:** Better Auth is past the 1.7.16 security release, `shadcn` is a dev
     dependency, and every file uses `cn` from `src/lib/utils`.
-11. **Open:** see engine timing below.
+11. **Fixed:** engine work is limited to 8 ms per frame, and the controls show the
+    speed actually reached. See engine timing below.
 12. **Open, except CI:** none of the listed features exist. `instances` only multiplies
     capacity.
 
@@ -72,18 +73,25 @@ stage comes up.
   treated that as a network error. It now stops and says why.
 - **Repeated built-in templates overlap (high confidence):** they always land at
   the same spot (`src/features/diagram/store/slices/diagram-slice.ts`).
+- **Open: huge diagrams freeze while opening (high confidence).** 500 nodes and
+  1000 connections block the page for about 4 s, mostly drawing connections.
 - **Tests cover logic only:** no component, server action or browser tests.
 
 ## Engine timing
 
-Median time for 17 ticks, about one 60 fps frame at 100x speed. Measured on a
-synthetic diagram in Node on a 4-core machine, not in a browser.
+Measured at the end of Stage 3 on a 4-core machine.
 
-- 50 nodes, 80 edges: 2.1 ms plain, 4.6 ms with every policy on
-- 200 nodes, 400 edges: 9.0 ms plain, 20.8 ms with every policy on
-- 500 nodes, 1000 edges: 24.2 ms plain, 57.1 ms with every policy on
+Median time per tick in Node, with every policy on:
 
-At 500 nodes, 100x needs 1.4-3.4 s of work per real second, so it cannot keep up.
+- 50 nodes, 80 edges: 0.3 ms
+- 200 nodes, 400 edges: 0.9 ms
+- 500 nodes, 1000 edges: 3 ms
+
+100x needs 1000 ticks a second. In a browser, 500 nodes at 100x used to run at
+about 2 frames a second. It now runs at about 30, but reaches only 8-9x.
+
+A Web Worker could give the engine a whole core, at best about 30x at that size.
+It is not worth the extra complexity until people run diagrams that large.
 
 ## Packages
 
