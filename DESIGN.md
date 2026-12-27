@@ -1,7 +1,7 @@
 # Design direction
 
-- **Status:** chosen by the user and used by the workspace, shared diagrams and the
-  projects page. Sign-in, home, empty, loading and error screens come next.
+- **Status:** chosen by the user and used by the workspace, shared diagrams, the
+  projects page and sign-in. Home, empty, loading and error screens come next.
 - Tokens and shared parts are in `docs/design-system.md`.
 
 ## The page
@@ -59,6 +59,12 @@ and **Stop** goes back to the design.
 - The traffic there is decoration, so it never comes with a number.
 - An even grid was tried first. It was tidy and underwhelming: a page needs one thing that
   leads, and each part its own shape.
+
+## Sign-in and sign-up
+
+- **The form leads.** It has a plain side to itself, with one title and one button.
+- The picture beside it says nothing, and small screens leave it out. A failing system with
+  its verdict was tried there, and nobody could tell it was a sign-in page.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.

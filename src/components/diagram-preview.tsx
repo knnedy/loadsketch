@@ -4,6 +4,7 @@ import type {
   PreviewNode,
   ProjectPreview,
 } from "@/lib/topology/preview";
+import { CARD } from "@/lib/topology/kinds";
 import { Logo, LogoAt } from "./logo";
 import { Tile } from "./tile";
 
@@ -69,6 +70,7 @@ function Card({
   names?: Names;
 }) {
   const { x, y, width, height, icon, tint, name, type } = part;
+  const narrow = width < CARD.width;
   return (
     <g data-kind={tint} className="text-(--tint-text)">
       <rect
@@ -94,10 +96,10 @@ function Card({
       )}
       {icon && names === "beside" && (
         <foreignObject {...{ x, y, width, height }} className="max-lg:hidden">
-          <div className="flex h-full items-center gap-2.5 px-3 text-foreground">
-            <Tile icon={icon} kind={tint!} size={36} />
+          <div className={`flex h-full items-center text-foreground ${narrow ? "gap-2 px-2.5" : "gap-2.5 px-3"}`}>
+            <Tile icon={icon} kind={tint!} size={narrow ? 32 : 36} />
             <div className="min-w-0 flex-1">
-              <div className="line-clamp-2 text-[14px] leading-4.5 font-semibold break-words">
+              <div className={`line-clamp-2 leading-4.5 font-semibold break-words ${narrow ? "text-[13px]" : "text-[14px]"}`}>
                 {name}
               </div>
               <div className="truncate text-[12px] leading-4 text-muted-foreground">
@@ -115,17 +117,20 @@ function Card({
 export function Drawing({
   preview,
   names,
+  tight = false,
   className = "",
 }: {
   preview: ProjectPreview;
   names?: Names;
+  // Fills its space, however small the diagram is.
+  tight?: boolean;
   className?: string;
 }) {
   const { bounds, nodes, edges, componentCount } = preview;
   const live = !!names;
   const padding = live ? 8 : 56;
   // A small diagram isn't blown up to fill the space.
-  const width = Math.max(bounds.width + padding * 2, live ? 1100 : MIN_WIDTH);
+  const width = Math.max(bounds.width + padding * 2, tight ? 0 : live ? 1100 : MIN_WIDTH);
   const height = Math.max(bounds.height + padding * 2, live ? 0 : MIN_HEIGHT);
   const x = bounds.x + (bounds.width - width) / 2;
   const y = bounds.y + (bounds.height - height) / 2;
