@@ -239,9 +239,6 @@ importers:
       elkjs:
         specifier: ^0.12.2
         version: 0.12.2
-      html-to-image:
-        specifier: 1.11.11
-        version: 1.11.11
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -3262,9 +3259,6 @@ packages:
   html-encoding-sniffer@7.0.0:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
     engines: {node: ^22.13.0 || >=24.0.0}
-
-  html-to-image@1.11.11:
-    resolution: {integrity: sha512-9gux8QhvjRO/erSnDPv28noDZcPZmYE7e1vFsBLKLlRlKDSqNJYebj6Qz1TGd5lsRV+X+xYyjCKjuZdABinWjA==}
 
   human-signals@2.1.0:
     resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
@@ -7398,8 +7392,6 @@ snapshots:
       '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
-
-  html-to-image@1.11.11: {}
 
   human-signals@2.1.0: {}
 

@@ -4,17 +4,16 @@ import { memo, type CSSProperties, type MouseEvent } from "react";
 import {
   NodeResizeControl,
   ResizeControlVariant,
-  useViewportStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { TopologyNoteData } from "@/lib/topology/types";
+import { useFar } from "../hooks/use-far";
 import { NoteEditor } from "./note-editor";
 import { titleOf, toggleTask } from "./note-tasks";
 import { NoteToolbar } from "./note-toolbar";
 
-const FAR = 0.45;
 const SIDES = ["left", "right"] as const;
 
 // A piece of paper that is as tall as what is written on it. Only its width is
@@ -28,7 +27,7 @@ export const NoteNode = memo(function NoteNode({
   const editing = useTopologyStore((s) => s.writing === id);
   const write = useTopologyStore((s) => s.write);
   const readOnly = useTopologyStore((s) => s.readOnly);
-  const far = useViewportStore((s) => s.transform[2] < FAR);
+  const far = useFar();
   const empty = !data.text.trim();
 
   const tick = (event: MouseEvent<HTMLElement>) => {

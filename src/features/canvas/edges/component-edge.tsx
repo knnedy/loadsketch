@@ -4,19 +4,18 @@ import { memo, useState } from "react";
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  useViewportStore,
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
 import type { TopologyEdgeData } from "@/lib/topology/types";
 import { perSecond } from "@/lib/simulation/recording";
 import { useRun, useShare } from "@/features/run/run-provider";
+import { useFar } from "../hooks/use-far";
 import { useEdgeRoute } from "./edge-routes";
 
 type LinkEdge = Edge<TopologyEdgeData, "component">;
 
 const VISIBLE_RATE = 0.5;
-const FAR = 0.45;
 const ANGLE = { left: 0, right: 180, top: 90, bottom: 270 };
 
 function Arrow({
@@ -55,7 +54,7 @@ export const ComponentEdge = memo(function ComponentEdge({
   const now = useRun((s) => s.run.frames[s.second - 1]?.edges[id]);
   const queued = useRun((s) => s.parts.get(source)?.role === "queue");
   const playing = useRun((s) => s.playing);
-  const far = useViewportStore((s) => s.transform[2] < FAR);
+  const far = useFar();
   const [hover, setHover] = useState(false);
   const { share } = useShare(id);
   const { path, labelX, labelY } = useEdgeRoute({

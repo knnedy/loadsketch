@@ -83,9 +83,12 @@ The stage that fixes each open one is in `HANDOFF.md`.
 - **Fixed: latency in retry storms was about 2.5 times too high at p95.**
 - **Open: huge diagrams open slowly (high confidence).** 500 components and 450 links
   take about 2 to 4 s to appear.
-- **Open: saving a large diagram as an image freezes the page (high confidence).**
-  `html-to-image` copies every style of every element, about 0.2 s for a full card.
-  Past 60 cards the simple ones are drawn, which still takes long at 500.
+- **Fixed: saving a large diagram as an image froze the page.** `src/lib/export-image.ts`
+  puts the page's styles in the picture once instead of on every element. 120 components
+  went from 18 s to 1.6 s, and the largest design takes 2.8 s. Checked in Chromium only:
+  try Firefox and Safari before launch.
+- **Open: a long link label hides behind the cards** when they are close, as in the
+  Resilient API template during a run.
 - **Tests cover logic only:** no component, server action or browser tests.
 
 ## Engine timing
@@ -112,7 +115,6 @@ Matched to what `create-next-app` 16.5.3 ships: React 19.3.1, ESLint 10,
 
 Held back on purpose:
 
-- **`html-to-image` 1.11.11:** newer versions have bugs with React Flow.
 - **TypeScript 5:** `eslint-config-next` 16.5.3 supports versions below 6.1 only.
 - **`postgres` 3:** version 4 changes how dates are sent, and Drizzle support is
   unconfirmed.

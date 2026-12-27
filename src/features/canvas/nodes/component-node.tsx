@@ -4,7 +4,6 @@ import { memo } from "react";
 import {
   Handle,
   Position,
-  useViewportStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
@@ -22,11 +21,9 @@ import type { TopologyNodeData } from "@/lib/topology/types";
 import { cardOf, lookOf } from "@/lib/topology/kinds";
 import { readingOf } from "@/lib/simulation/recording";
 import { setupOf } from "@/lib/simulation/setup";
+import { useFar } from "../hooks/use-far";
 
-// Below this zoom small text can't be read, so a card keeps only its logo,
-// name and state, drawn larger.
-const FAR = 0.45;
-
+// From far away a card keeps only its logo, name and state, drawn larger.
 export const ComponentNode = memo(function ComponentNode({
   id,
   data,
@@ -34,9 +31,7 @@ export const ComponentNode = memo(function ComponentNode({
 }: NodeProps<Node<TopologyNodeData, "component">>) {
   const frames = useRun((s) => s.run.frames);
   const { config, now } = useNow(id);
-  const drawAll = useTopologyStore((s) => s.drawAll);
-  const zoomedOut = useViewportStore((s) => s.transform[2] < FAR);
-  const far = drawAll ? drawAll === "simple" : zoomedOut;
+  const far = useFar();
   const { icon, kind, type, preset } = lookOf(data);
   const running = useTopologyStore((s) => s.running);
   const part = useRun((s) => s.parts.get(id));

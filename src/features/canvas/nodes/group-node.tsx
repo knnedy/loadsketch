@@ -3,7 +3,6 @@
 import { memo, useMemo } from "react";
 import {
   NodeResizer,
-  useViewportStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
@@ -11,6 +10,7 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRun } from "@/features/run/run-provider";
 import type { TopologyGroupData } from "@/lib/topology/types";
 import { healthOf, perSecond } from "@/lib/simulation/recording";
+import { useFar } from "../hooks/use-far";
 import { EditableName } from "../components/editable-name";
 
 const words = { hot: "Losing requests", warm: "Close to its limit" };
@@ -50,7 +50,7 @@ export const GroupNode = memo(function GroupNode({
   const readOnly = useTopologyStore((s) => s.readOnly);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
   const { inflow, worst } = useGroupState(id);
-  const far = useViewportStore((s) => s.transform[2] < 0.45);
+  const far = useFar();
   return (
     <>
       <NodeResizer

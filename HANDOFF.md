@@ -134,7 +134,7 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] A message whose worker fails is not put back in the queue
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components
-- [ ] Saving a large diagram as an image freezes the page: do it with the capacity report
+- [x] Saving a large diagram as an image froze the page. It is now drawn by our own code
 - [ ] Projects saved before Stage 4 have smaller cards, so they look cramped until Tidy up
 - [ ] The listed features do not exist yet (finding 12)
 
@@ -147,6 +147,9 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] A missing project answers 200 instead of 404, because its loading screen is sent
   first. Only people who are signed in can get there
 - [ ] No security headers in `next.config.ts`
+- [ ] Try saving an image in Firefox and Safari. It draws from a `data:` picture, which the
+  security headers have to allow
+- [ ] A long link label hides behind the cards when they are close
 - [ ] No component, server action or browser tests in the repo
 - [ ] CI has not run on GitHub, because the branch is not pushed
 
@@ -157,7 +160,6 @@ Every issue found goes in the stage that will fix it. Details are in
 ## Decisions
 
 - Password reset and email verification come last, after Stage 6.
-- `html-to-image` stays at 1.11.11. Newer versions have bugs with React Flow.
 - `postgres` stays on 3 until Drizzle confirms support for version 4.
 - TypeScript stays on 5, the version Next.js 16.5.3 ships with.
 - Finished features may be improved, not only the unfinished ones.
