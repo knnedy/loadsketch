@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
 import { LayoutGrid, LogOut } from "lucide-react";
 import { Divider, Item, popup } from "@/components/menu";
-import { ThemeChoices } from "@/components/theme-button";
 import { authClient } from "@/lib/auth-client";
 
 export interface AppUser {
@@ -12,8 +11,7 @@ export interface AppUser {
   email: string;
 }
 
-// `named` is for the home page: it writes the name beside the initial, and
-// leaves out the theme, which has its own button there.
+// `named` is for the home page, where nothing else says who is signed in.
 export function UserMenu({ user, named }: { user: AppUser; named?: boolean }) {
   const router = useRouter();
   const inProjects = usePathname().startsWith("/projects");
@@ -49,13 +47,6 @@ export function UserMenu({ user, named }: { user: AppUser; named?: boolean }) {
             <Divider />
             {!inProjects && (
               <Item icon={<LayoutGrid />} onSelect={() => router.push("/projects")}>Your projects</Item>
-            )}
-            {!named && (
-              <>
-                {!inProjects && <Divider />}
-                <ThemeChoices />
-                <Divider />
-              </>
             )}
             <Item icon={<LogOut />} onSelect={signOut}>Sign out</Item>
           </Menu.Popup>

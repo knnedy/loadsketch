@@ -50,7 +50,7 @@ export function ShareViewer({
   projectName: string;
   initialRun: RunSettings;
   initialTopology: InitialTopology;
-  // The account menu, for someone who is signed in. It has the theme too.
+  // The account menu, for someone who is signed in.
   account?: ReactNode;
   // Makes a project of it. Without an account the copy stays in the browser.
   saveCopy?: SaveCopy;
@@ -79,7 +79,8 @@ export function ShareViewer({
                   <CopyButton name={projectName} saveCopy={saveCopy} />
                   <span className="ml-1 flex"><RunButton /></span>
                   <span aria-hidden className="mx-2 h-6 w-px bg-border max-sm:hidden" />
-                  {account ?? <ThemeButton />}
+                  <ThemeButton className={account ? "max-sm:hidden" : ""} />
+                  {account && <span className="flex sm:ml-1">{account}</span>}
                 </div>
               </header>
               <main className="relative min-h-0 flex-1 bg-(--canvas)">

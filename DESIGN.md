@@ -128,8 +128,8 @@ and **Stop** goes back to the design.
 - **The logo always goes home,** on every page and while one is loading. It is never a menu.
 - **The top right says who you are.** The home page writes the name, because nothing else
   there does. Signed out, it offers to sign in.
-- **The theme is in the account menu.** The home page, and pages without that menu, have a
-  button for it instead. It is never in both.
+- **The theme follows the device** until someone switches. One button goes between light and
+  dark, beside the account. On a phone the project menu has it. Sign-in pages have none.
 - **The project's name and whether it is saved are one block** beside the logo. The project
   menu is part of it, because everything in there is about that project.
 - **Run is the only solid button at the top.** Export and Share are quiet, and the account

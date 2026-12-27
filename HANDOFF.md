@@ -147,6 +147,7 @@ component out moves it off the group as well (`spotOutside`).
 The top bar has the name and whether it is saved as one block, and Run as its only solid button. On a
 phone, signing in is in the project menu. In a run the view fits between the results and the settings
 (`fitBetween` in `diagram-actions.tsx`), unless cards would get smaller than 55%.
+The theme follows the device, with one button between light and dark (`src/components/theme-button.tsx`).
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

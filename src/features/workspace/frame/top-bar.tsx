@@ -23,7 +23,7 @@ import {
 import { Brand } from "@/components/brand";
 import { quiet, secondary } from "@/components/buttons";
 import { CheckItem, Divider, Item, popup } from "@/components/menu";
-import { ThemeButton, ThemeChoices } from "@/components/theme-button";
+import { ThemeButton, ThemeItem } from "@/components/theme-button";
 import { UserMenu, type AppUser } from "@/features/auth/components/user-menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
@@ -80,14 +80,15 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
               <Item icon={<FileUp />} onSelect={files.openFile}>Open a file</Item>
               <Divider />
               <Item icon={<Keyboard />} keys={["?"]} onSelect={() => openPanel("shortcuts")}>Keyboard shortcuts</Item>
-              {guest && (
-                <div className="sm:hidden">
-                  <Divider />
-                  <Item icon={<LogIn />} onSelect={() => router.push(SIGN_IN)}>Sign in</Item>
-                  <Divider />
-                  <ThemeChoices />
-                </div>
-              )}
+              <div className="sm:hidden">
+                <ThemeItem />
+                {guest && (
+                  <>
+                    <Divider />
+                    <Item icon={<LogIn />} onSelect={() => router.push(SIGN_IN)}>Sign in</Item>
+                  </>
+                )}
+              </div>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
@@ -149,13 +150,11 @@ export function TopBar({
         </button>
         <span className="ml-1 flex"><RunButton /></span>
         <span aria-hidden className={`mx-2 h-6 w-px bg-border ${user ? "" : "max-sm:hidden"}`} />
+        <ThemeButton className="max-sm:hidden" />
         {user ? (
-          <UserMenu user={user} />
+          <span className="flex sm:ml-1"><UserMenu user={user} /></span>
         ) : (
-          <span className="flex items-center gap-1 max-sm:hidden">
-            <ThemeButton />
-            <NextLink href={SIGN_IN} className={`${secondary} shrink-0`}>Sign in</NextLink>
-          </span>
+          <NextLink href={SIGN_IN} className={`${secondary} shrink-0 max-sm:hidden`}>Sign in</NextLink>
         )}
       </div>
       <ExportDialog files={files} />
