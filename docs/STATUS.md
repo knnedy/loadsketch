@@ -33,7 +33,7 @@ stage comes up.
 - **Sharing:** a random 43-character token shows the live diagram read-only.
   Viewers can run it in their own tab.
 - **Snapshots and templates:** full copies, limited to 30 per project and 50 per
-  user. Three templates are built in.
+  user. Twelve templates are built in.
 
 ## Keep
 

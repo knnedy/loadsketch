@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import { findingsOf } from "@/lib/simulation/findings";
+import { fromTopology } from "@/lib/simulation/from-topology";
+import type { LoadProfile } from "@/lib/simulation/load-profile";
+import { resolveGraph } from "@/lib/simulation/presets";
+import { recordRun } from "@/lib/simulation/recording";
+import type { NodeFrame } from "@/lib/simulation/types";
+import type { TopologyNodeData } from "@/lib/topology/types";
+import { buildTemplate, templates, type TemplateConfig } from "./templates";
+
+const STEADY: LoadProfile = { kind: "constant" };
+const SPIKE: LoadProfile = { kind: "spike", startS: 60, durationS: 120, factor: 3 };
+
+interface Options {
+  down?: string;
+  change?: Record<string, TemplateConfig>;
+}
+
+const done = new Map<string, ReturnType<typeof play>>();
+
+// Each different run is played once and shared.
+function run(...args: Parameters<typeof play>) {
+  const key = JSON.stringify(args);
+  if (!done.has(key)) done.set(key, play(...args));
+  return done.get(key)!;
+}
+
+// Runs a template the way the app does. Components go by the name on the card.
+function play(id: string, load: LoadProfile, { down, change = {} }: Options = {}) {
+  const template = templates.find((item) => item.id === id)!;
+  let next = 0;
+  const built = buildTemplate(template, () => ++next, { x: 0, y: 0 });
+  const parts = built.nodes.filter((node) => node.type === "component");
+  const names = new Map(
+    parts.map((node) => [node.id, (node.data as TopologyNodeData).label]),
+  );
+  const idOf = (name: string) => {
+    const found = [...names].find(([, label]) => label === name);
+    if (!found) throw new Error(`No ${name} in ${id}`);
+    return found[0];
+  };
+  for (const [name, config] of Object.entries(change)) {
+    Object.assign(parts.find((node) => node.id === idOf(name))!.data, config);
+  }
+  const graph = resolveGraph(fromTopology(built.nodes, built.edges));
+  const outages = down ? [{ id: idOf(down), from: 60, until: 120 }] : [];
+  const result = recordRun(graph, load, outages);
+  const at = (name: string, second: number): NodeFrame =>
+    result.frames[second - 1].nodes[idOf(name)];
+  const peak = (name: string, pick: (frame: NodeFrame) => number) =>
+    Math.max(...result.frames.map((frame) => pick(frame.nodes[idOf(name)])));
+  const answered = (second: number) => {
+    const { goodput, generated } = result.frames[second - 1].totals;
+    return goodput / generated;
+  };
+  const { problem } = findingsOf(result, names);
+  return {
+    ...result,
+    at,
+    peak,
+    answered,
+    breaks: problem && names.get(problem.id),
+    cause: problem?.cause,
+  };
+}
+
+const waiting = (frame: NodeFrame) => frame.queue;
+const refused = (frame: NodeFrame) => frame.dropped;
+
+describe("what the template notes promise", () => {
+  it.each([
+    ["three-tier-web-app", "PostgreSQL", "full"],
+    ["saas-starter", "Supabase", "full"],
+    ["ai-assistant", "Claude", "limit"],
+    ["url-shortener", "PostgreSQL", "full"],
+    ["chat-app", "WebSocket server", "full"],
+    ["social-feed", "Posts", "full"],
+    ["video-streaming", "Catalog API", "full"],
+    ["mpesa-checkout", "Callback API", "full"],
+    ["order-pipeline", "API gateway", "limit"],
+    ["ride-hailing", "Matching service", "full"],
+    ["iot-telemetry", null, undefined],
+    ["resilient-api", "PostgreSQL", "timeout"],
+  ])("%s: a 3× spike breaks %s first", (id, name, cause) => {
+    expect(run(id, SPIKE)).toMatchObject({ breaks: name, cause });
+  });
+
+  it.each(templates.map((item) => item.id))("%s answers everyone at first", (id) => {
+    const { summary } = run(id, STEADY);
+    expect(summary!.successRate).toBeGreaterThan(0.999);
+  });
+
+  it("three-tier: Redis hides most of the reads from PostgreSQL", () => {
+    const normal = run("three-tier-web-app", STEADY);
+    expect(normal.at("PostgreSQL", 50).offered / 2000).toBeLessThan(0.1);
+    const less = run("three-tier-web-app", STEADY, {
+      change: { Redis: { hitRatio: 0.4 } },
+    });
+    expect(less.breaks).toBe("PostgreSQL");
+  });
+
+  it("saas: everything stops without Clerk", () => {
+    expect(run("saas-starter", STEADY, { down: "Clerk" }).answered(100)).toBe(0);
+  });
+
+  it("ai: the model takes almost all of the time", () => {
+    const total = run("ai-assistant", STEADY).at("People", 50).latencyMs;
+    expect(2500 / total).toBeGreaterThan(0.9);
+  });
+
+  it("url: clicks wait, and redirects survive without the counter", () => {
+    const spike = run("url-shortener", SPIKE);
+    expect(spike.peak("Kafka", waiting)).toBeGreaterThan(100_000);
+    expect(spike.peak("Kafka", refused)).toBe(0);
+    const down = run("url-shortener", STEADY, { down: "Click counter" });
+    expect(down.answered(100)).toBeCloseTo(1, 6);
+  });
+
+  it("chat: with more copies, only Kafka falls behind", () => {
+    const more = run("chat-app", SPIKE, {
+      change: { "WebSocket server": { instances: 6 } },
+    });
+    expect(more.breaks).toBeNull();
+    expect(more.peak("Kafka", waiting)).toBeGreaterThan(100_000);
+  });
+
+  it("social: posting fails in a spike, reading without the timelines", () => {
+    const spike = run("social-feed", SPIKE);
+    expect(spike.peak("Timelines", refused)).toBe(0);
+    expect(spike.peak("Older posts", refused)).toBe(0);
+    const down = run("social-feed", STEADY, { down: "Timelines" });
+    expect(down.answered(100)).toBeCloseTo(0.1, 2);
+  });
+
+  it("video: the CDN copes, and shields the files", () => {
+    expect(run("video-streaming", SPIKE).peak("Cloudflare CDN", refused)).toBe(0);
+    const files = (options?: Options) =>
+      run("video-streaming", STEADY, options).at("Video files", 50).offered;
+    const less = files({ change: { "Cloudflare CDN": { hitRatio: 0.8 } } });
+    expect(Math.round(less / files())).toBe(4);
+  });
+
+  it("m-pesa: the breaker stops calls while M-Pesa is down", () => {
+    const { frames } = run("mpesa-checkout", STEADY, { down: "M-Pesa (Daraja)" });
+    const stopped = frames.map((frame) => frame.totals.shortCircuited);
+    expect(Math.max(...stopped)).toBeGreaterThan(50);
+  });
+
+  it("ride: new trips fail without Google Maps", () => {
+    const down = run("ride-hailing", STEADY, { down: "Google Maps" });
+    expect(down.breaks).toBe("Google Maps");
+    expect(down.answered(100)).toBeLessThan(0.95);
+  });
+
+  it("iot: a spike waits in Kafka, and readings are stored without PagerDuty", () => {
+    const spike = run("iot-telemetry", SPIKE);
+    expect(spike.peak("Kafka", waiting)).toBeGreaterThan(1_000_000);
+    const down = run("iot-telemetry", STEADY, { down: "PagerDuty" });
+    expect(down.at("PagerDuty", 100).unavailable).toBeGreaterThan(0);
+    expect(down.peak("TimescaleDB", refused)).toBe(0);
+  });
+
+  it("resilient: at 80% errors, retries almost triple the calls", () => {
+    const { peak } = run("resilient-api", STEADY, {
+      change: { Twilio: { failRate: 0.8 } },
+    });
+    const calls = peak("Twilio", (frame) => frame.offered) / 40;
+    expect(calls).toBeGreaterThan(2.5);
+    expect(calls).toBeLessThan(3.2);
+  });
+});

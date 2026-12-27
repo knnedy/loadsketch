@@ -74,6 +74,9 @@ export const CLIENT = { width: 136, height: 104 };
 export const cardOf = (preset: PresetKey) =>
   preset === "client" ? CLIENT : CARD;
 
+export const isTraffic = (componentId: string) =>
+  known.get(componentId)?.category === "client";
+
 type Of<Data> = AppNode & { data: Data };
 export const isPart = (node: AppNode): node is Of<TopologyNodeData> =>
   node.type === "component";

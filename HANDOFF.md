@@ -81,7 +81,8 @@ Agreed with the user, in this order:
 
 1. ~~Components~~ Done: 193, each with a logo that ships with the app, a type and other
    words to search for. Typing a name that isn't there offers to add it as your own
-2. Templates: good examples, once the components are done
+2. ~~Templates~~ Done: 12 (`src/lib/catalog/template-list.ts`). `template-notes.test.ts`
+   runs each one and checks the main claims in its note
 3. The other pages: home, sign-in, projects, empty, loading and error
 4. Stage 5, features. It starts with a plan
 
@@ -97,6 +98,8 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Most components have no buffer, so bursts lose nothing and latency stays flat
   until 100% load. Fix first, with realistic component defaults
 - [ ] 193 components share 8 presets (finding 5)
+- [ ] A queue keeps sending to a worker that is down, so messages are lost. Real ones
+  (SQS, Kafka) keep them. The order pipeline's note says so until this is fixed
 - [ ] Latency in retry storms is about 2.5 times too high at p95
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components

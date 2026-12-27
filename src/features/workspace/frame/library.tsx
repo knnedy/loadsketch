@@ -188,7 +188,7 @@ function TemplateCard({ template }: { template: Template }) {
         addTemplate(template);
         openLibrary(null);
       }}
-      className="press block w-full rounded-[12px] border bg-(--raised) p-3.5 text-left hover:border-(--line)">
+      className="press flex w-full flex-col rounded-[12px] border bg-(--raised) p-3.5 text-left hover:border-(--line)">
       <span className="flex gap-2">
         {icons.slice(0, 6).map((icon) => icon && <Logo key={icon} icon={icon} size={18} />)}
       </span>
@@ -228,7 +228,7 @@ export function Library({ userTemplates }: { userTemplates: TemplateSummary[] })
         event.stopPropagation();
         if (event.key === "Escape") openLibrary(null);
       }}
-      className={`panel absolute bottom-20 left-1/2 z-30 flex h-[min(480px,calc(100%-6rem))] w-80 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col overflow-hidden text-[13px] ${dragging ? "invisible" : ""}`}>
+      className={`panel absolute bottom-20 left-1/2 z-30 flex h-[min(480px,calc(100%-6rem))] ${tab === "templates" ? "w-160" : "w-80"} max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col overflow-hidden text-[13px] ${dragging ? "invisible" : ""}`}>
       <div className="flex h-12 shrink-0 items-center justify-between pr-2 pl-4 text-sm font-semibold">
         {tab === "components" ? "Add a component" : "Templates"}
         <button
@@ -247,9 +247,11 @@ export function Library({ userTemplates }: { userTemplates: TemplateSummary[] })
             A template goes beside what is already there.
           </p>
           <OwnTemplates templates={userTemplates} />
-          {templates.map((template) => (
-            <TemplateCard key={template.id} template={template} />
-          ))}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {templates.map((template) => (
+              <TemplateCard key={template.id} template={template} />
+            ))}
+          </div>
         </div></Scroll>
       )}
     </aside>
