@@ -63,7 +63,8 @@ and **Stop** goes back to the design.
   about a third so it isn't left at its limit.
 - **While designing, a card** has its logo, name and how it is set up.
 - **While running, a card shows its whole run:** traffic against its limit as a dashed
-  line, red above it. A queue shows how much is waiting. The future is dimmed.
+  line, red above it. A queue shows how much is waiting. The future is dimmed. The time of
+  the slowest 1% takes the place of the type, in the words the results use, and is never cut.
 - **A component that adds copies** says so above its card as the run plays, with one block per
   copy, at a size that can be read at any zoom. The results tell the same story as timed
   steps that follow the player. A small +2 on the card was tried first, and nobody saw it.

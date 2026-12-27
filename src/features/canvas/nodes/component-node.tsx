@@ -7,7 +7,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { PowerOff } from "lucide-react";
+import { Clock, PowerOff } from "lucide-react";
 import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { CopiesCaption, LimitCaption } from "@/features/run/components/captions";
@@ -93,12 +93,19 @@ export const ComponentNode = memo(function ComponentNode({
                   </span>
                 )}
               </div>
-              <div className="truncate text-[11px] leading-4 text-muted-foreground">
-                {/* The small traffic card has room for one of the two. */}
-                {[!(source && p99) && type, p99 && `p99 ${formatLatency(p99)}`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </div>
+              {/* The name says what it is, so the line is for the time. */}
+              {p99 ? (
+                <div
+                  title={`The slowest 1% of answers take ${formatLatency(p99)} or more from here, with everything they wait for`}
+                  className="flex items-center gap-1 text-[11px] leading-4 text-muted-foreground">
+                  <Clock aria-hidden className="size-3 shrink-0" />
+                  <span className="shrink-0">{formatLatency(p99)}</span>
+                  {/* The small traffic card has no room for it. */}
+                  <span className={source ? "sr-only" : "truncate"}>slowest 1%</span>
+                </div>
+              ) : (
+                <div className="truncate text-[11px] leading-4 text-muted-foreground">{type}</div>
+              )}
             </div>
           </div>
           <div className="mt-1 flex items-baseline justify-between gap-2">

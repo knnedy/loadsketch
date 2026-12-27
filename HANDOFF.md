@@ -151,6 +151,7 @@ The theme follows the device, with one button between light and dark (`src/compo
 Sign-in and sign-up are one centred column on soft folds, with no diagram (`src/app/(auth)/layout.tsx`).
 Notes and groups share ten colours and eight for text (`src/lib/catalog/colors.ts`, `colour-picker.tsx`). `color` is still a
 hex in what is saved, so older designs open as they were, and `ink` is only there when it was chosen.
+In a run, cards say "24ms slowest 1%" instead of their type and a p99 that was cut off.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 
