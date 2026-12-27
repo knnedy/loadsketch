@@ -83,7 +83,7 @@ export function Dock() {
     <nav
       data-dock
       aria-label="Tools"
-      className="panel absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 p-1.5">
+      className="panel absolute bottom-4 left-1/2 z-20 flex w-max -translate-x-1/2 items-center gap-0.5 p-1.5">
       <button
         type="button"
         aria-pressed={library?.tab === "components"}
