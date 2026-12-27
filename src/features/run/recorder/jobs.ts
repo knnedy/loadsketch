@@ -1,3 +1,4 @@
+import { atMost, climbOf, climbTo, findLimits, type Climb } from "@/lib/simulation/limits";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import {
   record,
@@ -17,13 +18,15 @@ export interface Setup {
 
 export type Job = Setup & { id: number } & (
     | { kind: "record" }
+    // Finds the limits, then records traffic climbing past the first.
+    | { kind: "climb" }
     | { kind: "size"; key: SizeKey; node: string; watch?: string }
   );
 
 // Frames are sent as they are ready, so a long run never arrives as one lump.
 export type Answer = { id: number } & (
   | { kind: "frames"; frames: Frame[] }
-  | { kind: "run"; run: Omit<Run, "graph" | "frames"> }
+  | { kind: "run"; run: Omit<Run, "graph" | "frames">; climb: Climb | null }
   | { kind: "size"; size: number | null }
   | { kind: "dropped" }
 );
@@ -70,16 +73,23 @@ export function createJobs(send: (answer: Answer) => void) {
       send(done ? { id, kind: "size", size: done.value } : { id, kind: "dropped" });
       return;
     }
-    const done = await finish(record(graph, load, outages), current, (frames) =>
+    const climbs = job.kind === "climb";
+    const found = climbs ? await finish(findLimits(graph), current) : null;
+    if (climbs && !found) return send({ id, kind: "dropped" });
+    const work = found
+      ? record(atMost(graph), climbTo(found.value))
+      : record(graph, load, outages);
+    const done = await finish(work, current, (frames) =>
       send({ id, kind: "frames", frames }),
     );
     if (!done) return send({ id, kind: "dropped" });
     const { summary, looped } = done.value;
-    send({ id, kind: "run", run: { summary, looped } });
+    const climb = found && climbOf(found.value, climbTo(found.value), done.value);
+    send({ id, kind: "run", run: { summary, looped }, climb });
   }
 
   return (job: Job) => {
-    if (job.kind === "record") latest = job.id;
+    if (job.kind !== "size") latest = job.id;
     const asked = latest;
     queue = queue.then(() => handle(job, asked));
     return queue;

@@ -33,6 +33,11 @@ The **Run** from before the latest changes, which the one on screen is compared 
 Those changes are all to the **Design**, or all to the traffic and outages that test it.
 _Avoid_: Baseline, snapshot
 
+**Limit**:
+The most traffic a design keeps up with for as long as it lasts, and the component that
+stops it there.
+_Avoid_: Breaking point, bottleneck in anything people read
+
 **Copies**:
 How many of one component run side by side. The number is fixed, or automatic
 between a least and a most. Nothing to do with a **Copy**.

@@ -56,8 +56,11 @@ function Fit() {
 
 // Says what broke once it has, and offers to fix it.
 function Verdict() {
-  const { tone, title, why, next } = useAnswer();
+  const answer = useAnswer();
+  const { tone, title, why } = answer;
   const problem = useRun((s) => s.findings.problem);
+  // The limit has a list of its own, which this small card has no room for.
+  const next = problem?.fix ? answer.next : null;
   const second = useRun((s) => s.second);
   const load = useRun((s) => s.load);
   const { undo } = useDiagram();

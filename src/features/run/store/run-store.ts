@@ -6,6 +6,7 @@ import {
   STEADY,
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
+import type { Climb } from "@/lib/simulation/limits";
 import { emptyRun, type Run } from "@/lib/simulation/recording";
 import {
   SECONDS,
@@ -57,6 +58,11 @@ export interface RunState extends Subject {
   // The traffic and outages of the run on screen.
   tested: RunSettings;
   before: Before | null;
+  // Looking for the most traffic it can take. `climb` is set once the run on
+  // screen is that climb, and `resting` is the run from before it.
+  climbing: boolean;
+  climb: Climb | null;
+  resting: Before | null;
   // The components of that run, and those of the diagram as it is now.
   configs: Map<string, SimNode>;
   parts: Map<string, SimNode>;
@@ -69,7 +75,9 @@ export interface RunState extends Subject {
   speed: Speed;
 
   setSubject: (subject: Subject) => void;
-  finishRun: (run: Run) => void;
+  finishRun: (run: Run, climb?: Climb | null) => void;
+  findLimit: () => void;
+  leaveLimit: () => void;
   // Forgets the run, not the traffic and outages it was for.
   clearRun: () => void;
   setLoad: (load: LoadProfile) => void;
@@ -122,6 +130,10 @@ const asBefore = (state: RunState): Before => ({
   lost: state.findings.lost,
 });
 
+// A climb is never compared with, so the run from before it stands in.
+const lastOf = (state: RunState) =>
+  state.climb ? state.resting : state.run.summary ? asBefore(state) : null;
+
 export const settingsOf = ({
   load,
   outages,
@@ -145,6 +157,9 @@ export function createRunStore(
     findings: findingsOf(emptyRun(EMPTY), new Map()),
     tested: settings,
     before: null,
+    climbing: false,
+    climb: null,
+    resting: null,
     configs: new Map(),
     parts: new Map(),
     message: null,
@@ -174,10 +189,25 @@ export function createRunStore(
         outages: kept.length === outages.length ? outages : kept,
       });
     },
-    finishRun: (run) => {
-      const last = get().run.summary ? asBefore(get()) : null;
+    finishRun: (run, climb = null) => {
+      const last = lastOf(get());
+      if (climb) {
+        set({
+          run,
+          climb,
+          resting: last,
+          pending: false,
+          findings: findingsOf(run, get().names),
+          configs: byId(run.graph),
+          second: 1,
+          playing: true,
+        });
+        return;
+      }
       set({
         run,
+        climb: null,
+        resting: null,
         pending: false,
         findings: findingsOf(run, get().names),
         tested: settingsOf(get()),
@@ -196,24 +226,31 @@ export function createRunStore(
     clearRun: () => {
       // The next run is compared with how this one ended.
       const state = get();
-      if (!state.pending && state.run.summary) set({ before: asBefore(state) });
+      const last = lastOf(state);
+      if (last && (!state.pending || state.climb)) set({ before: last });
       const run = emptyRun(EMPTY);
       set({
         run,
         pending: true,
         findings: findingsOf(run, new Map()),
         configs: new Map(),
+        climbing: false,
+        climb: null,
+        resting: null,
         message: null,
         second: startOf(get().load),
         playing: true,
       });
     },
+    findLimit: () => set({ climbing: true, message: null }),
+    leaveLimit: () =>
+      set({ climbing: false, message: null, second: startOf(get().load), playing: true }),
     // What a fix said was about the traffic and outages there were then.
     setLoad: (next) => {
       const load = normalizeProfile(next);
       // Another kind of traffic plays from where it starts to matter.
-      const replay = load.kind !== get().load.kind && { second: startOf(load), playing: true };
-      set({ load, message: null, ...replay });
+      const replay = (load.kind !== get().load.kind || get().climbing) && { second: startOf(load), playing: true };
+      set({ load, message: null, climbing: false, ...replay });
     },
     takeDown: (id) => {
       const { outages, second } = get();
@@ -221,6 +258,7 @@ export function createRunStore(
       const from = Math.min(second - 1, SECONDS - OUTAGE_SECONDS);
       set({
         message: null,
+        climbing: false,
         outages: [
           ...outages.filter((outage) => outage.id !== id),
           { id, from, until: from + OUTAGE_SECONDS },
@@ -228,25 +266,35 @@ export function createRunStore(
       });
     },
     bringBack: (id) =>
-      set({ message: null, outages: get().outages.filter((outage) => outage.id !== id) }),
+      set({ message: null, climbing: false, outages: get().outages.filter((outage) => outage.id !== id) }),
     changeOutage: (next) =>
       set({
         message: null,
+        climbing: false,
         outages: get().outages.map((outage) =>
           outage.id === next.id ? next : outage,
         ),
       }),
     loadSettings: ({ profile, outages }) =>
-      set({ load: profile, outages, second: startOf(profile) }),
+      set({ load: profile, outages, climbing: false, second: startOf(profile) }),
     setMessage: (message) => set({ message }),
     setFixing: (fixing) => set({ fixing }),
 
-    toggle: () => set({ playing: !get().playing }),
+    toggle: () => {
+      const { playing, climb, second } = get();
+      // A climb that has played out starts again.
+      const again = !playing && climb?.stop === second && { second: 1 };
+      set({ playing: !playing, ...again });
+    },
     seek: (second) =>
       set({ second: Math.min(SECONDS, Math.max(1, second)), playing: false }),
     setSpeed: (speed) => set({ speed }),
     tick: () => {
-      const { second } = get();
+      const { second, climb } = get();
+      if (second + 1 === climb?.stop) {
+        set({ second: climb.stop, playing: false });
+        return;
+      }
       set({ second: second >= SECONDS ? 1 : second + 1 });
     },
   }));

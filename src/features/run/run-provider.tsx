@@ -16,6 +16,8 @@ import type { AppNode } from "@/lib/topology/types";
 import { createRecorder, type Recorder } from "./recorder/recorder";
 import { comparisonOf, createRunStore, type RunState, type RunStore } from "./store/run-store";
 
+const CLIMB_SPEED = 20;
+
 interface Run {
   store: RunStore;
   recorder: Recorder;
@@ -58,16 +60,17 @@ function followDiagram(topology: TopologyStore, store: RunStore) {
 // Records again when the diagram, the traffic or an outage changes.
 function followSettings(store: RunStore, recorder: Recorder) {
   const start = async () => {
-    const { graph, load, outages } = store.getState();
+    const { graph, load, outages, climbing } = store.getState();
     store.setState({ pending: true });
-    const run = await recorder.record({ graph, load, outages });
-    if (run) store.getState().finishRun(run);
+    const done = await recorder.record({ graph, load, outages }, climbing);
+    if (done) store.getState().finishRun(done.run, done.climb);
   };
   void start();
   return store.subscribe((now, before) => {
     if (
       now.input !== before.input ||
       now.load !== before.load ||
+      now.climbing !== before.climbing ||
       now.outages !== before.outages
     ) {
       void start();
@@ -89,7 +92,8 @@ export function RunProvider({
   }));
   const { store, recorder } = value;
   const playing = useStore(store, (s) => s.playing && s.run.frames.length > 0);
-  const speed = useStore(store, (s) => s.speed);
+  // A climb is one long wait for the end, so it always plays fast.
+  const speed = useStore(store, (s) => (s.climb ? CLIMB_SPEED : s.speed));
 
   const running = useTopologyStore((s) => s.running);
 
@@ -113,6 +117,14 @@ export function RunProvider({
     }, 1000 / speed);
     return () => clearInterval(timer);
   }, [store, playing, speed]);
+
+  // Without motion a climb opens at its end.
+  const climb = useStore(store, (s) => s.climb);
+  useEffect(() => {
+    if (climb && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      store.getState().seek(climb.stop);
+    }
+  }, [store, climb]);
 
   // Every chart marks the present, so its place is one CSS variable.
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -184,10 +196,19 @@ export function useComparison() {
   const run = useRun((s) => s.run);
   const names = useRun((s) => s.names);
   const tested = useRun((s) => s.tested);
+  const climb = useRun((s) => s.climb);
   return useMemo(
-    () => (run.summary ? comparisonOf({ before, run, names, tested }) : null),
-    [before, run, names, tested],
+    () => (run.summary && !climb ? comparisonOf({ before, run, names, tested }) : null),
+    [before, run, names, tested, climb],
   );
+}
+
+// The climb to the limit, once it is on screen. Until the limit is reached the
+// answer stays open.
+export function useClimb() {
+  const climb = useRun((s) => s.climb);
+  const rising = useRun((s) => !!s.climb && s.playing && s.second < s.climb.at);
+  return { climb, rising };
 }
 
 export const useReadOnly = () => useTopologyStore((s) => s.readOnly);

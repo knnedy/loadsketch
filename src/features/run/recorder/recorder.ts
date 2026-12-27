@@ -1,3 +1,4 @@
+import { atMost, type Climb } from "@/lib/simulation/limits";
 import type { Run, SizeKey } from "@/lib/simulation/recording";
 import type { Frame } from "@/lib/simulation/types";
 import type { Answer, Job, Setup } from "./jobs";
@@ -37,13 +38,14 @@ export function createRecorder() {
 
   return {
     // Null when a newer recording replaced this one.
-    record: (setup: Setup) =>
-      new Promise<Run | null>((resolve) => {
+    record: (setup: Setup, climbing = false) =>
+      new Promise<{ run: Run; climb: Climb | null } | null>((resolve) => {
         const frames: Frame[] = [];
-        ask({ kind: "record", ...setup }, (answer) => {
+        const graph = climbing ? atMost(setup.graph) : setup.graph;
+        ask({ kind: climbing ? "climb" : "record", ...setup }, (answer) => {
           if (answer.kind === "frames") frames.push(...answer.frames);
           else if (answer.kind !== "run") resolve(null);
-          else resolve({ graph: setup.graph, frames, ...answer.run });
+          else resolve({ run: { graph, frames, ...answer.run }, climb: answer.climb });
         });
       }),
     // Undefined when the diagram changed before the search was over.

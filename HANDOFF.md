@@ -109,7 +109,8 @@ Agreed with the user, in this order:
 - [x] The settings say where the numbers come from. The templates and the home page demo use
   the new numbers, and a test checks that they lose nothing at first and one fix is enough
 
-**Part C, new features.** Suggested order: slow or cut links, capacity report. Choose with `/grill-with-docs`.
+**Part C, new features.** Slow or cut links were dropped: taking down or slowing the next
+component shows the same. Design what people see first, then build.
 
 - [x] Anyone with a share link can make their own copy, with the traffic and outages on
   their screen. It says nothing about the original or its owner (`copy-button.tsx`)
@@ -118,6 +119,8 @@ Agreed with the user, in this order:
   design is never mixed with one to the traffic or outages. No button, and nothing is saved
 - [x] Servers and workers can add and remove copies by themselves, with the timing Kubernetes
   uses (`autoscale.ts`, ADR 4). Off by default, and on in the Chat app template
+- [x] "Find its limit" raises the traffic until something is full, and lists what runs out
+  first, second and third (`limits.ts`, ADR 5). "Make room for more" enlarges the first
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

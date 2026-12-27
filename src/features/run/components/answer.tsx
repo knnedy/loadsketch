@@ -1,12 +1,15 @@
 "use client";
 
-import { Check, CircleAlert, LoaderCircle, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Gauge, LoaderCircle, TriangleAlert } from "lucide-react";
 import { primary, secondary } from "@/components/controls";
 import { useDiagram } from "@/features/diagram/diagram-actions";
-import { useMessage, useReadOnly, useRun } from "../run-provider";
-import { useFix, useGoTo } from "../use-run-actions";
+import { formatRateCompact } from "@/lib/simulation/capacity";
+import { reached, type Limit } from "@/lib/simulation/limits";
+import { useClimb, useMessage, useReadOnly, useRun } from "../run-provider";
+import { useFix, useGoTo, useMakeRoom } from "../use-run-actions";
 
-const signs = { ok: Check, warm: CircleAlert, hot: TriangleAlert, busy: LoaderCircle };
+const signs = { ok: Check, warm: CircleAlert, hot: TriangleAlert, busy: LoaderCircle, limit: Gauge };
+const inks = { ok: "var(--ok)", warm: "var(--warm)", hot: "var(--hot)", busy: undefined, limit: "var(--primary)" };
 
 interface Action {
   label: string;
@@ -20,6 +23,28 @@ interface Reply {
   why: string;
   next: Action | null;
   other: Action | null;
+}
+
+// Rounded down, so it never promises more than there is.
+export function timesNow(factor: number) {
+  const shown = factor < 10 ? Math.floor(factor * 10) / 10 : Math.floor(factor);
+  return `${shown.toLocaleString("en")}×`;
+}
+
+function limitText(limits: Limit[], nameOf: (id: string) => string) {
+  const [limit] = limits;
+  const names = [...new Set(reached(limits).map(({ id }) => nameOf(id)))];
+  const name = names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(" and ");
+  const now = limit.rate / limit.factor;
+  const against =
+    limit.factor < 0.95
+      ? `That is less than the ${formatRateCompact(now)} you send now.`
+      : limit.factor < 1.05
+        ? "That is what you send now."
+        : `That is ${timesNow(limit.factor)} what you send now.`;
+  const after =
+    limit.kind === "rate" ? `${name} turn${names.length > 1 ? "" : "s"} the rest away` : `${name} can't keep up`;
+  return `${against} After that, ${after}.`;
 }
 
 // What the run shows, in one sentence, and the next step.
@@ -36,7 +61,12 @@ export function useAnswer(): Reply {
   const { undo } = useDiagram();
   const goTo = useGoTo();
   const fix = useFix();
-  if (!summary && pending) {
+  const makeRoom = useMakeRoom();
+  const { climb, rising } = useClimb();
+  const climbing = useRun((s) => s.climbing);
+  const names = useRun((s) => s.names);
+  const findLimit = useRun((s) => s.findLimit);
+  if ((!summary && pending) || (climb && !climbing)) {
     return {
       tone: "busy",
       title: "Working out the run",
@@ -56,6 +86,35 @@ export function useAnswer(): Reply {
       other: null,
     };
   }
+  const undoIt = message?.changed ? { label: "Undo", run: undo } : null;
+  if (climb) {
+    const [first] = climb.limits;
+    if (rising) {
+      return {
+        tone: "limit",
+        title: "Raising the traffic",
+        why: "Until something can't keep up.",
+        next: null,
+        other: null,
+      };
+    }
+    if (!first) {
+      return {
+        tone: "limit",
+        title: "Nothing here has a limit",
+        why: "No component gets any traffic that could fill it up.",
+        next: null,
+        other: undoIt,
+      };
+    }
+    return {
+      tone: "limit",
+      title: `Handles up to ${formatRateCompact(first.rate)} requests a second`,
+      why: [message?.text, limitText(climb.limits, (id) => names.get(id) ?? "")].filter(Boolean).join(" "),
+      next: readOnly ? null : { label: "Make room for more", run: makeRoom, busy: pending },
+      other: undoIt,
+    };
+  }
   let next: Action | null = null;
   const change = problem?.fix;
   if (problem && change?.kind === "grow" && !readOnly) {
@@ -71,10 +130,16 @@ export function useAnswer(): Reply {
     label: "Show me",
     run: () => goTo({ kind: "node", id: problem.id }, problem.second),
   };
+  // A set error rate is not something more room would change.
+  if (!next && (!problem || problem.cause === "errors")) {
+    next = {
+      label: climbing ? "Finding its limit" : "Find its limit",
+      run: findLimit,
+      busy: climbing,
+    };
+  }
   if (message) {
-    other = message.changed
-      ? { label: "Undo", run: undo }
-      : { label: "OK", run: () => setMessage(null) };
+    other = undoIt ?? { label: "OK", run: () => setMessage(null) };
     if (!message.changed) next = null;
   }
   return {
@@ -83,7 +148,7 @@ export function useAnswer(): Reply {
     why:
       message?.text ??
       problem?.why ??
-      "Every request was answered or safely queued. Try a bigger spike, or take something down.",
+      "Every request was answered or safely queued.",
     next,
     other,
   };
@@ -95,7 +160,7 @@ export function Sign({ tone, className = "" }: { tone: keyof typeof signs; class
     <Icon
       aria-hidden
       className={`size-4.5 shrink-0 ${tone === "busy" ? "animate-spin text-muted-foreground motion-reduce:animate-none" : ""} ${className}`}
-      style={tone === "busy" ? undefined : { color: `var(--${tone})` }}
+      style={{ color: inks[tone] }}
     />
   );
 }

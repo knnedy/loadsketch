@@ -32,6 +32,21 @@ it("gives the same run as recording it in one go", async () => {
   });
 });
 
+it("climbs past the first limit, whatever the traffic and outages were", async () => {
+  const { answers, work } = start();
+  const outages = [{ id: DB, from: 0, until: SECONDS }];
+  await work({ ...setup, outages, id: 1, kind: "climb" });
+  const last = answers.at(-1)!;
+  if (last.kind !== "run" || !last.climb) throw new Error("It didn't climb.");
+  const { limits, at, stop } = last.climb;
+  const frames = answers.flatMap((a) => (a.kind === "frames" ? a.frames : []));
+  expect(frames).toHaveLength(SECONDS);
+  expect(frames[at - 1].totals.generated).toBeGreaterThanOrEqual(limits[0].rate);
+  expect(frames[at - 2].totals.generated).toBeLessThan(limits[0].rate);
+  expect(frames[stop - 1].nodes[limits[0].id].utilization).toBeGreaterThan(0.999);
+  expect(frames.some(({ nodes }) => nodes[DB].down)).toBe(false);
+});
+
 it("drops older work when the diagram changes, and nothing newer", async () => {
   const { work, kindsOf } = start();
   void work({ ...setup, id: 1, kind: "record" });

@@ -37,7 +37,7 @@ export function finish<T>(work: Work<T>): T {
   return next.value;
 }
 
-function* framesOf(
+export function* framesOf(
   graph: SimGraph,
   order: string[],
   profile: LoadProfile,

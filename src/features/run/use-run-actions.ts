@@ -4,6 +4,8 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import type { Target } from "@/lib/simulation/findings";
 import { sizesToTry, type SizeKey } from "@/lib/simulation/recording";
+import type { SimNode } from "@/lib/simulation/types";
+import { reached, roomFor, type Roomier } from "@/lib/simulation/limits";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { isPart, lookOf } from "@/lib/topology/kinds";
 import { inputTextOf, useRecorder, useRunApi } from "./run-provider";
@@ -16,6 +18,49 @@ export function useGoTo() {
     if (second) run.getState().seek(second);
     goTo(target);
   };
+}
+
+// Gives whatever runs out first enough room for the next one to be the limit,
+// and climbs again.
+export function useMakeRoom() {
+  const { edit } = useDiagram();
+  const topology = useTopologyStoreApi();
+  const store = useRunApi();
+  return () => {
+    const { climb, graph, pending, setMessage } = store.getState();
+    if (!climb?.limits.length || pending) return;
+    const parts = topology.getState().nodes.filter(isPart);
+    const grown = reached(climb.limits).flatMap((limit) => {
+      const node = parts.find(({ id }) => id === limit.id);
+      if (!node) return [];
+      const copies = lookOf(node.data).preset === "compute";
+      const patch = roomFor(graph, climb.limits, limit, copies);
+      const config = graph.nodes.find(({ id }) => id === limit.id)!;
+      return [{ node, patch, says: roomText(node.data.label, config, patch) }];
+    });
+    edit("room", () => {
+      for (const { node, patch } of grown) topology.getState().updateNodeConfig(node.id, patch);
+    });
+    setMessage({
+      changed: true,
+      input: inputTextOf(topology),
+      text: grown.map(({ says }) => says).join(" "),
+    });
+  };
+}
+
+function roomText(name: string, config: SimNode, patch: Roomier) {
+  const [[key, size]] = Object.entries(patch) as [keyof Roomier, number][];
+  const [old, now] = [key === "maxInstances" ? mostCopies(config) : config[key], size].map(
+    (value) => value.toLocaleString("en"),
+  );
+  const does = {
+    instances: `runs ${now} copies, was ${old}`,
+    maxInstances: `grows to ${now} copies at most, was ${old}`,
+    capacity: `handles ${now}/s, was ${old}/s`,
+    rateLimit: `lets ${now}/s through, was ${old}/s`,
+  }[key];
+  return `${name} now ${does}.`;
 }
 
 // Finds the size at which a component keeps up, and sets it: more copies for

@@ -43,6 +43,9 @@ and **Stop** goes back to the design.
 - **A component that adds copies** says so above its card as the run plays, with one block per
   copy, at a size that can be read at any zoom. The results tell the same story as timed
   steps that follow the player. A small +2 on the card was tried first, and nobody saw it.
+- **When everything keeps up,** the next question is how much more it can take. "Find its
+  limit" plays traffic climbing until something is full, stops there, and only then gives
+  the answer. The list says what would run out next, and how much traffic reaches it.
 - **Another kind of traffic plays at once,** from just before it changes.
 - **Groups** say how much comes in and the worst state inside. **Links** say their
   protocol, share, retries and breaker. Dashed means the sender doesn't wait.

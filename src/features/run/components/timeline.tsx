@@ -5,7 +5,7 @@ import { Pause, Play } from "lucide-react";
 import type { Frame } from "@/lib/simulation/types";
 import { clock, perSecond } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
-import { useComparison, useRun } from "../run-provider";
+import { useClimb, useComparison, useRun } from "../run-provider";
 import { useGoTo } from "../use-run-actions";
 import { linePath, peaksOf } from "./load-chart";
 
@@ -17,7 +17,13 @@ export function Scrubber({ compare }: { compare: boolean }) {
   const frames = useRun((s) => s.run.frames);
   const outages = useRun((s) => s.outages);
   const names = useRun((s) => s.names);
-  const { problem } = useRun((s) => s.findings);
+  const found = useRun((s) => s.findings.problem);
+  const { climb } = useClimb();
+  const [first] = climb?.limits ?? [];
+  // During a climb the limit is what matters, not what breaks after it.
+  const problem = climb
+    ? first && { id: first.id, second: climb.at, title: "The limit is reached here" }
+    : found;
   const goTo = useGoTo();
   const second = useRun((s) => s.second);
   const seek = useRun((s) => s.seek);

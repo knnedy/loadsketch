@@ -203,3 +203,50 @@ it("saves the traffic and the outages", () => {
   const { outages } = store.getState();
   expect(settingsOf(store.getState())).toEqual({ profile: SPIKE, outages });
 });
+
+describe("looking for the limit", () => {
+  const LIMIT = { id: DB, kind: "size", factor: 2, rate: 400, demand: 10 } as const;
+  const CLIMB = { limits: [LIMIT], load: STEADY, at: 60, stop: 68 };
+  const steady = () => recordRun(store.getState().graph, STEADY);
+  const climb = () => {
+    store.getState().findLimit();
+    store.getState().finishRun(steady(), CLIMB);
+  };
+
+  it("plays the climb from the start, stops at its end, and can play again", () => {
+    climb();
+    expect(store.getState()).toMatchObject({ second: 1, playing: true, climb: CLIMB });
+    for (let i = 0; i < 100; i++) if (store.getState().playing) store.getState().tick();
+    expect(store.getState()).toMatchObject({ second: 68, playing: false });
+    store.getState().toggle();
+    expect(store.getState()).toMatchObject({ second: 1, playing: true });
+  });
+
+  it("leaves the traffic and outages alone, and goes back to them", () => {
+    store.getState().takeDown(DB);
+    const { load, outages } = store.getState();
+    climb();
+    store.getState().leaveLimit();
+    store.getState().finishRun(steady());
+    expect(store.getState()).toMatchObject({ load, outages, climbing: false, climb: null });
+  });
+
+  it("ends when someone picks traffic or takes something down", () => {
+    climb();
+    store.getState().setLoad(SPIKE);
+    expect(store.getState()).toMatchObject({ climbing: false, playing: true, second: 45 });
+    climb();
+    store.getState().takeDown(DB);
+    expect(store.getState().climbing).toBe(false);
+  });
+
+  it("is never what a later run is compared with", () => {
+    store.getState().finishRun(steady());
+    const first = store.getState().before!.run;
+    climb();
+    climb();
+    store.getState().clearRun();
+    expect(store.getState().climbing).toBe(false);
+    expect(store.getState().before!.run).toBe(first);
+  });
+});

@@ -1,17 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Undo2, X } from "lucide-react";
 import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { useComparison, useRun } from "../run-provider";
+import { useClimb, useComparison, useRun } from "../run-provider";
 import { Answer, Sign, useAnswer } from "./answer";
 import { Details } from "./details";
+import { Limits } from "./limits";
 import { Story } from "./story";
 import { Totals } from "./totals";
 
 const SHOWN = 3;
+const footer =
+  "flex h-10 shrink-0 items-center justify-center gap-1.5 border-t font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground";
 
 // What someone changed, above what came of it.
 function Changes() {
@@ -49,6 +52,8 @@ export function ResultCard() {
   const { toggleResults } = useDiagram();
   const { tone, title } = useAnswer();
   const [more, setMore] = useState(false);
+  const { climb } = useClimb();
+  const leaveLimit = useRun((s) => s.leaveLimit);
   if (!running) return null;
   if (!showRun) {
     return (
@@ -77,7 +82,18 @@ export function ResultCard() {
         className="press absolute top-2 right-2 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
         <X className="size-4" />
       </button>
-      {done && (
+      {climb && (
+        <>
+          <Scroll className="flex-1">
+            <Limits />
+          </Scroll>
+          <button type="button" onClick={leaveLimit} className={footer}>
+            <Undo2 className="size-3.5" />
+            Back to my traffic
+          </button>
+        </>
+      )}
+      {done && !climb && (
         <>
           <Scroll className="flex-1">
             <Story />
@@ -93,7 +109,7 @@ export function ResultCard() {
             type="button"
             aria-expanded={more}
             onClick={() => setMore(!more)}
-            className="flex h-10 shrink-0 items-center justify-center gap-1.5 border-t font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+            className={footer}>
             {more ? "Less" : "More"}
             <ChevronDown className={`size-3.5 ${more ? "rotate-180" : ""}`} />
           </button>

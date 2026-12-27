@@ -42,12 +42,13 @@ const shapes: { value: Shape; label: string; hint: string }[] = [
 export function Traffic() {
   const load = useRun((s) => s.load);
   const setLoad = useRun((s) => s.setLoad);
+  const climb = useRun((s) => s.climb);
   const factor =
     load.kind === "constant" ? 1 : load.kind === "ramp" ? load.to : load.factor;
   return (
     <Popover.Root>
       <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium hover:bg-(--hover)">
-        <span className="first-letter:uppercase">{profileLabel(load)}</span>
+        <span className="first-letter:uppercase">{climb ? "Climbing" : profileLabel(load)}</span>
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>

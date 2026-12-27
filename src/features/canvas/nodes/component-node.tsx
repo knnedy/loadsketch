@@ -11,7 +11,7 @@ import {
 import { PowerOff } from "lucide-react";
 import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { CopiesCaption } from "@/features/run/components/copies-caption";
+import { CopiesCaption, LimitCaption } from "@/features/run/components/captions";
 import { LoadChart } from "@/features/run/components/load-chart";
 import { useNow, useRun } from "@/features/run/run-provider";
 import {
@@ -126,6 +126,7 @@ export const ComponentNode = memo(function ComponentNode({
         </>
       )}
       {running && config && <CopiesCaption id={id} config={config} raised={selected} />}
+      {running && <LimitCaption id={id} raised={selected} />}
       <Handle id="out" type="source" position={Position.Right} />
     </div>
   );

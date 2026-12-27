@@ -4,7 +4,7 @@ import "../run.css";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { clock } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
-import { useRun } from "../run-provider";
+import { useClimb, useRun } from "../run-provider";
 import { SPEEDS } from "../store/run-store";
 import { PlayButton, Scrubber } from "./timeline";
 import { Traffic } from "./traffic";
@@ -29,6 +29,7 @@ function Speed() {
 export function Player({ compare = true }: { compare?: boolean }) {
   const running = useTopologyStore((s) => s.running);
   const second = useRun((s) => s.second);
+  const { climb } = useClimb();
   if (!running) return null;
   return (
     <section aria-label="Run" className="player panel absolute z-20 flex h-15 items-center gap-3 pr-2 pl-3 text-[13px]">
@@ -38,7 +39,7 @@ export function Player({ compare = true }: { compare?: boolean }) {
       <span className="shrink-0 text-muted-foreground max-sm:hidden">{clock(SECONDS)}</span>
       <span aria-hidden className="h-5 w-px shrink-0 bg-border max-sm:hidden" />
       <span className="flex shrink-0 items-center">
-        <Speed />
+        {!climb && <Speed />}
         <Traffic />
       </span>
     </section>
