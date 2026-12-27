@@ -10,7 +10,7 @@ export const popup =
 const row =
   "flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 outline-none data-highlighted:bg-(--hover) data-disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0";
 
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
+export const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 // A shortcut as this computer writes it.
 export const keyText = (...keys: string[]) =>

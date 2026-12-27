@@ -17,9 +17,12 @@ export const shortcuts: [string, [string, string[]][]][] = [
     ["Find in the diagram", ["/"]],
     ["Show everything", ["mod", "0"]],
     ["Only the canvas", ["mod", "\\"]],
-    ["Select everything", ["mod", "A"]],
-    ["Select with a box", ["Shift", "Drag"]],
-    ["Clear the selection", ["Esc"]],
+    ["This window", ["?"]],
+  ]],
+  ["Select", [
+    ["Everything", ["mod", "A"]],
+    ["With a box", ["Shift", "Drag"]],
+    ["Nothing", ["Esc"]],
   ]],
 ];
 

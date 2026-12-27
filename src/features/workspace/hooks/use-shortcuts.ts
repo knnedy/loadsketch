@@ -11,6 +11,10 @@ const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLTextAreaElement ||
     (target instanceof HTMLInputElement && !["range", "radio", "checkbox"].includes(target.type)));
 
+// Arrows move a card that has the focus, and choose in a menu or a slider.
+const ownArrows = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest("input, [role^=menu], .react-flow__node, .react-flow__nodesselection");
+
 // The keys listed in `src/lib/shortcuts.ts`.
 export function useShortcuts() {
   const diagram = useDiagram();
@@ -52,6 +56,9 @@ export function useShortcuts() {
       does(() => openPanel("search"));
     } else if (key === "?") {
       does(() => openPanel("shortcuts"));
+    } else if ((key === "arrowleft" || key === "arrowright") && topology.getState().running && !ownArrows(event.target)) {
+      const { second, seek } = run.getState();
+      does(() => seek(second + (key === "arrowleft" ? -1 : 1)));
     } else if (key === " " && !button && topology.getState().running) {
       does(run.getState().toggle);
     }

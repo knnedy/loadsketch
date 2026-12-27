@@ -9,6 +9,7 @@ import { dots, Drawing } from "./diagram-preview";
 
 const sizes = {
   small: "max-w-108 top-[12dvh] max-h-[80dvh]!",
+  medium: "max-w-180 top-[12dvh] max-h-[80dvh]!",
   wide: "max-w-5xl top-[8dvh] max-h-[84dvh]! md:min-h-140",
 };
 

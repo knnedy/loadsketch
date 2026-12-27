@@ -140,6 +140,7 @@ Search moved to the tools at the bottom. The full results lead with the slowest 
 (`src/lib/simulation/slowness.ts`). "Lost" used to leave out requests that failed because of an error
 rate, so 98% answered could stand beside 0 lost. It now counts every request without an answer.
 Traffic is chosen from four drawings of its shape, and going to steady and back keeps the size.
+The shortcuts window listed the arrow keys, but they did nothing until the timeline had the focus. Now they work.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 
