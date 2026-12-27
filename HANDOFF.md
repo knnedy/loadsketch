@@ -136,8 +136,8 @@ named after the project. Copying still has to be tried in Firefox and Safari, li
 Share, version history, save as a template, copy, rename and delete are one kind of window now
 (`src/components/window.tsx`). Version history says what going back would change
 (`src/lib/topology/compare.ts`), and a person's own templates have pictures too.
-Search moved to the tools at the bottom.
-"Lost" used to leave out requests that failed because of an error
+Search moved to the tools at the bottom. The full results lead with the slowest step and why it is slow
+(`src/lib/simulation/slowness.ts`). "Lost" used to leave out requests that failed because of an error
 rate, so 98% answered could stand beside 0 lost. It now counts every request without an answer.
 
 The user doubts the name, because it only says that things break. Decide before launch.

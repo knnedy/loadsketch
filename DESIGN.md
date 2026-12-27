@@ -51,6 +51,9 @@ and **Stop** goes back to the design.
 
 - **The run** says what broke first, when and why, then what came close. Each one is a
   click from its place and moment. Settings and the answer are in view together.
+- **More** opens with what else is worth a look, then how long an answer takes. The slowest
+  step has the colour, and says whether it works or waits, because only waiting is helped by
+  more room. The full counts and the method stay closed until someone wants them.
 - **Lost** is every request without an answer, plus messages lost after a hand-off. When
   trying again saved every request, nothing is red.
 - "Find the right size" runs the engine for the smallest size that works, then adds

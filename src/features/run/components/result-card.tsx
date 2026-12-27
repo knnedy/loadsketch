@@ -9,12 +9,24 @@ import { useClimb, useComparison, useRun } from "../run-provider";
 import { Answer, Sign, useAnswer } from "./answer";
 import { Details } from "./details";
 import { Limits } from "./limits";
+import { useNearby } from "./nearby";
 import { Story } from "./story";
 import { Totals } from "./totals";
 
 const SHOWN = 3;
 const footer =
   "flex h-10 shrink-0 items-center justify-center gap-1.5 border-t font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground";
+
+// Opened under everything else, so it may be out of sight.
+function showDetails(details: HTMLElement | null) {
+  const view = details?.closest(".scroll-view");
+  if (!details || !view) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  view.scrollBy({
+    top: details.getBoundingClientRect().top - view.getBoundingClientRect().top,
+    behavior: calm ? "auto" : "smooth",
+  });
+}
 
 // What someone changed, above what came of it.
 function Changes() {
@@ -52,6 +64,7 @@ export function ResultCard() {
   const { toggleResults } = useDiagram();
   const { tone, title } = useAnswer();
   const [more, setMore] = useState(false);
+  const { count } = useNearby();
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
   if (!running) return null;
@@ -100,7 +113,7 @@ export function ResultCard() {
             <Changes />
             <Totals />
             {more && (
-              <div className="border-t [&_section:first-child]:border-t-0">
+              <div ref={showDetails}>
                 <Details />
               </div>
             )}
@@ -111,6 +124,9 @@ export function ResultCard() {
             onClick={() => setMore(!more)}
             className={footer}>
             {more ? "Less" : "More"}
+            {!more && count > 0 && (
+              <span className="font-normal">· {count} {count === 1 ? "thing" : "things"} to look at</span>
+            )}
             <ChevronDown className={`size-3.5 ${more ? "rotate-180" : ""}`} />
           </button>
         </>

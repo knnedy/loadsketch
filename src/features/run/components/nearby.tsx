@@ -1,74 +1,64 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import { Tile } from "@/components/tile";
-import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import type { Note } from "@/lib/simulation/findings";
-import { isPart, lookOf } from "@/lib/topology/kinds";
+import { useState } from "react";
 import { clock } from "@/lib/simulation/recording";
 import { useRun } from "../run-provider";
 import { useGoTo } from "../use-run-actions";
+import { Place } from "./place";
 
-function Row({ note }: { note: Note }) {
-  const goTo = useGoTo();
-  const node = useTopologyStore((s) => s.nodes.find((n) => n.id === note.target.id));
-  const look = node && isPart(node) ? lookOf(node.data) : null;
-  return (
-    <li>
-      <button
-        type="button"
-        title={`${note.name}: ${note.text}`}
-        onClick={() => goTo(note.target, note.second)}
-        className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-(--hover)">
-        {look ? (
-          <Tile icon={look.icon} kind={look.kind} size={24} />
-        ) : (
-          <span className="grid size-6 shrink-0 place-items-center rounded-[28%] bg-(--track) text-muted-foreground">
-            <ArrowRight aria-hidden className="size-3.5" />
-          </span>
-        )}
-        <span className="max-w-[55%] shrink-0 truncate font-medium">{note.name}</span>
-        <span className={`min-w-0 flex-1 truncate text-xs ${note.tone === "hot" ? "text-(--hot)" : "text-(--warm)"}`}>
-          {note.text}
-        </span>
-        <span className="text-xs text-muted-foreground">{clock(note.second)}</span>
-      </button>
-    </li>
-  );
-}
+const SHOWN = 4;
 
 // What else failed or came close, and what isn't connected.
-export function Nearby() {
+export function useNearby() {
   const { notes } = useRun((s) => s.findings);
-  const readiness = useRun((s) => s.readiness);
-  const summary = useRun((s) => s.run.summary);
+  const { issues } = useRun((s) => s.readiness);
+  const loose = issues.filter((issue) => issue.nodeId && issue.severity === "warning");
+  return { notes, loose, count: notes.length + loose.length };
+}
+
+export function Nearby() {
+  const { notes, loose, count } = useNearby();
+  const names = useRun((s) => s.names);
   const goTo = useGoTo();
-  const loose = readiness.issues.filter(
-    (issue) => issue.nodeId && (issue.severity === "warning" || !summary),
-  );
+  const [all, setAll] = useState(false);
+  if (!count) return null;
+  const rows = [
+    ...notes.map((note) => (
+      <Place
+        key={`${note.target.id} ${note.text}`}
+        id={note.target.id}
+        name={note.name}
+        detail={note.text}
+        tone={note.tone}
+        value={<span className="text-[13px] text-muted-foreground">{clock(note.second)}</span>}
+        onOpen={() => goTo(note.target, note.second)}
+      />
+    )),
+    ...loose.map((issue) => (
+      <Place
+        key={issue.id}
+        id={issue.nodeId}
+        name={names.get(issue.nodeId!) ?? "Not connected"}
+        detail={issue.message}
+        tone="warm"
+        onOpen={() => goTo({ kind: "node", id: issue.nodeId! })}
+      />
+    )),
+  ];
+  const more = rows.length - SHOWN;
   return (
-    <>
-      <h3 className="mb-1.5 text-[13px] font-semibold">
-        {notes.length || !loose.length ? "Also worth a look" : "Not connected"}
-      </h3>
-      {!notes.length && !loose.length && (
-        <p className="text-muted-foreground">Nothing else came close to its limit.</p>
-      )}
-      <ul className="-mx-2">
-        {notes.slice(0, 8).map((note) => (
-          <Row key={`${note.target.id}${note.text}`} note={note} />
-        ))}
-        {loose.map((issue) => (
-          <li key={issue.id}>
-            <button
-              type="button"
-              onClick={() => goTo({ kind: "node", id: issue.nodeId! })}
-              className="w-full rounded-lg px-2 py-1.5 text-left leading-4.5 text-muted-foreground hover:bg-(--hover)">
-              {issue.message}
-            </button>
-          </li>
+    <section className="border-t px-4 pt-3 pb-2">
+      <h3 className="font-medium">Also worth a look</h3>
+      <ul className="-mx-2 mt-1">
+        {(all || more === 1 ? rows : rows.slice(0, SHOWN)).map((row) => (
+          <li key={row.key}>{row}</li>
         ))}
       </ul>
-    </>
+      {more > 1 && (
+        <button type="button" onClick={() => setAll(!all)} className="press mb-1 font-medium text-primary">
+          {all ? "Show fewer" : `Show ${more} more`}
+        </button>
+      )}
+    </section>
   );
 }

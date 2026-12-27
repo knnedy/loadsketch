@@ -54,11 +54,12 @@ export interface BreakerSummary {
   shortCircuited: number;
 }
 
-// One step on the slowest path: the delay the node adds by itself, and how
-// busy it was.
+// One step on the slowest path: the delay the node adds by itself, how much of
+// it is work and not waiting for a turn, and how busy it was.
 export interface LatencyHop {
   id: string;
   ownMs: number;
+  workMs: number;
   utilization: number;
 }
 
@@ -108,6 +109,7 @@ interface PeakSecond {
 // queue and open breakers carry no latency, so they are skipped.
 function criticalPath(frame: Frame, graph: SimGraph): LatencyHop[] {
   const roles = new Map(graph.nodes.map((node) => [node.id, node.role]));
+  const work = new Map(graph.nodes.map((node) => [node.id, node.latencyMs]));
   const outgoing = new Map<string, typeof graph.edges>();
   for (const edge of graph.edges) {
     const list = outgoing.get(edge.source);
@@ -150,6 +152,7 @@ function criticalPath(frame: Frame, graph: SimGraph): LatencyHop[] {
     hops.push({
       id: next.id,
       ownMs: node.ownLatencyMs,
+      workMs: Math.min(node.ownLatencyMs, work.get(next.id) ?? 0),
       utilization: node.utilization,
     });
     current = next.id;
