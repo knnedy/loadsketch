@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Switch } from "@base-ui/react/switch";
 import { Minus, Plus } from "lucide-react";
 import { Slider } from "./slider";
@@ -227,5 +227,24 @@ export function Field({
       )}
       <p className="text-xs leading-4.5 text-pretty text-muted-foreground">{hint}</p>
     </div>
+  );
+}
+
+export function TextField({
+  label,
+  optional = false,
+  ...props
+}: ComponentProps<"input"> & { label: string; optional?: boolean }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block font-medium">
+        {label}
+        {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+      </span>
+      <input
+        {...props}
+        className="h-10 w-full rounded-lg border bg-(--well) px-3 text-base transition-colors hover:border-(--line) focus-visible:-outline-offset-1! sm:text-sm"
+      />
+    </label>
   );
 }

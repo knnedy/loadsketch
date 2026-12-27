@@ -1,242 +1,165 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Check, Copy, ExternalLink, Link2, LoaderCircle } from "lucide-react";
+import { primary, secondary } from "@/components/buttons";
+import { Picture, Problem, Window } from "@/components/window";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import {
   disableSharing,
   enableSharing,
   regenerateShareLink,
   type ShareActionError,
 } from "../actions/share-actions";
-import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { useDesignPicture } from "./use-design-picture";
 
-const COPIED_RESET_MS = 2000;
+const COPIED_MS = 2000;
 
-function describeError(error: ShareActionError) {
-  switch (error) {
-    case "unauthorized":
-      return "Your session has expired. Sign in again in another tab, then retry.";
-    case "not_found":
-      return "That project no longer exists.";
-    case "invalid":
-      return "Something went wrong. Reload the page and try again.";
-  }
-}
+const PROBLEMS: Record<ShareActionError, string> = {
+  unauthorized: "You were signed out. Sign in again in another tab, then try again.",
+  not_found: "This project no longer exists.",
+  invalid: "Something went wrong. Reload the page and try again.",
+};
+const OFFLINE = "Couldn't reach the server. Check your connection and try again.";
 
-function SharePanel({
+const linkOf = (token: string) => `${window.location.origin}/share/${token}`;
+
+type Asking = "change" | "stop";
+const QUESTIONS: Record<Asking, { text: string; yes: string }> = {
+  change: { text: "You get a new link, and the old one stops working for everyone who has it.", yes: "Change it" },
+  stop: { text: "The link stops working for everyone who has it. Copies they made stay theirs.", yes: "Stop sharing" },
+};
+
+function Share({
   projectId,
   token,
-  onTokenChange,
+  onToken,
+  onClose,
 }: {
   projectId: string;
   token: string | null;
-  onTokenChange: (token: string | null) => void;
+  onToken: (token: string | null) => void;
+  onClose: () => void;
 }) {
+  const picture = useDesignPicture();
+  const first = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
   const [copied, setCopied] = useState(false);
-  const [confirmingRegenerate, setConfirmingRegenerate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
-  const link = token ? `${window.location.origin}/share/${token}` : null;
-
-  function handleCreate() {
-    setError(null);
+  const attempt = (
+    action: () => Promise<{ ok: true; token?: string } | { ok: false; error: ShareActionError }>,
+    then?: (token: string) => Promise<void>,
+  ) =>
     startTransition(async () => {
-      const result = await enableSharing(projectId);
-      if (!result.ok) {
-        setError(describeError(result.error));
-        return;
-      }
-      onTokenChange(result.token);
+      setError(null);
+      const result = await action().catch(() => null);
+      setAsking(null);
+      if (!result?.ok) return setError(result ? PROBLEMS[result.error] : OFFLINE);
+      onToken(result.token ?? null);
+      if (result.token) await then?.(result.token);
     });
-  }
 
-  function handleRegenerate() {
+  const write = async (made: string) => {
+    await navigator.clipboard.writeText(linkOf(made));
+    setCopied(true);
+  };
+  // Not allowed this long after the click in every browser. The button is there.
+  const create = () => attempt(() => enableSharing(projectId), (made) => write(made).catch(() => {}));
+  const copy = () => {
     setError(null);
-    startTransition(async () => {
-      const result = await regenerateShareLink(projectId);
-      setConfirmingRegenerate(false);
-      if (!result.ok) {
-        setError(describeError(result.error));
-        return;
-      }
-      onTokenChange(result.token);
-    });
-  }
-
-  function handleStop() {
-    setError(null);
-    startTransition(async () => {
-      const result = await disableSharing(projectId);
-      setConfirmingRegenerate(false);
-      if (!result.ok) {
-        setError(describeError(result.error));
-        return;
-      }
-      onTokenChange(null);
-    });
-  }
-
-  async function handleCopy() {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(
-        () => setCopied(false),
-        COPIED_RESET_MS,
-      );
-    } catch {
-      setError("Couldn't copy automatically. Select the link and copy it.");
-    }
-  }
-
-  if (!link) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          Sharing is off. Create a link and anyone who has it can view this
-          diagram and copy it without signing in.
-        </p>
-        <Button
-          type="button"
-          size="sm"
-          disabled={pending}
-          onClick={handleCreate}
-          className="self-start">
-          Create link
-        </Button>
-        {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
-    );
-  }
+    write(token!).catch(() => setError("The browser didn't allow copying. Select the link and copy it."));
+  };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="share-link" className="text-xs">
-          Link
-        </Label>
-        <div className="flex gap-1.5">
-          <Input
-            id="share-link"
-            readOnly
-            value={link}
-            onFocus={(e) => e.currentTarget.select()}
-            aria-label="Share link"
-            className="h-8 font-mono text-xs"
-          />
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => void handleCopy()}
-            className="h-8 shrink-0 gap-1.5">
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1">
-        {confirmingRegenerate ? (
-          <>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={handleRegenerate}
-              className="rounded-md px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10">
-              Replace link?
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingRegenerate(false)}
-              className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent">
-              Cancel
-            </button>
-          </>
-        ) : (
+    <Window title="Share" first={first} onClose={onClose}>
+      <div className="min-h-0 overflow-y-auto [scrollbar-width:none]">
+        <Picture preview={picture} className="h-52 border-b" />
+        <div className="p-5">
+          <p className="flex items-center gap-2 text-sm leading-5 font-medium">
+            <span aria-hidden className={`size-2 rounded-full ${token ? "bg-(--ok)" : "bg-(--line)"}`} />
+            {token ? "Anyone with the link can see this" : "Only you can see this"}
+          </p>
+          <p className="mt-1 leading-5 text-pretty text-muted-foreground">
+            {token
+              ? "They see your latest changes, and can run it or make a copy. They can't change yours."
+              : "With a link, anyone can look at it, run it and make a copy, without an account. They can't change yours."}
+          </p>
+          {token && (
+            <div className="mt-4 flex items-center rounded-lg border bg-(--well)">
+              <input
+                readOnly
+                value={linkOf(token)}
+                aria-label="Share link"
+                onFocus={(event) => event.currentTarget.select()}
+                className="h-10 min-w-0 flex-1 truncate rounded-lg bg-transparent px-3"
+              />
+              <a
+                href={linkOf(token)}
+                target="_blank"
+                rel="noreferrer"
+                className="press mr-1 flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground">
+                Open
+                <ExternalLink className="size-3.5" />
+              </a>
+            </div>
+          )}
           <button
+            ref={first}
             type="button"
             disabled={pending}
-            onClick={() => setConfirmingRegenerate(true)}
-            className="rounded-md px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent">
-            Regenerate link
+            onClick={token ? copy : create}
+            className={`${primary} mt-3 h-10! w-full disabled:opacity-60`}>
+            {pending && !token ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : copied ? <Check /> : token ? <Copy /> : <Link2 />}
+            <span aria-live="polite">{copied ? "Link copied" : token ? "Copy link" : "Create a link and copy it"}</span>
           </button>
+          {error && <div className="mt-3"><Problem>{error}</Problem></div>}
+        </div>
+        {token && (
+          <div className="border-t px-5 py-3">
+            {asking ? (
+              <div role="group" aria-label={QUESTIONS[asking].yes}>
+                <p className="leading-5 text-pretty">{QUESTIONS[asking].text}</p>
+                <div className="mt-3 flex gap-2">
+                  <button autoFocus type="button" onClick={() => setAsking(null)} className={`${secondary} flex-1`}>
+                    Keep the link
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => attempt(() => (asking === "change" ? regenerateShareLink : disableSharing)(projectId))}
+                    className={`${secondary} flex-1 text-(--hot) disabled:opacity-60`}>
+                    {QUESTIONS[asking].yes}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="-mx-2 flex justify-between font-medium text-muted-foreground">
+                <button type="button" onClick={() => setAsking("change")} className="press h-8 rounded-md px-2 hover:bg-(--hover) hover:text-foreground">
+                  Change the link
+                </button>
+                <button type="button" onClick={() => setAsking("stop")} className="press h-8 rounded-md px-2 hover:bg-(--hover) hover:text-(--hot)">
+                  Stop sharing
+                </button>
+              </div>
+            )}
+          </div>
         )}
-        <button
-          type="button"
-          disabled={pending}
-          onClick={handleStop}
-          className="ml-auto rounded-md px-2 py-1 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10">
-          Stop sharing
-        </button>
       </div>
-
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+    </Window>
   );
 }
 
-export function ShareDialog({
-  projectId,
-  initialToken,
-}: {
-  projectId: string;
-  initialToken: string | null;
-}) {
+export function ShareDialog({ projectId, initialToken }: { projectId: string; initialToken: string | null }) {
   const open = useTopologyStore((s) => s.activePanel === "share");
-  const openPanel = useTopologyStore((s) => s.openPanel);
   const closePanel = useTopologyStore((s) => s.closePanel);
   const [token, setToken] = useState(initialToken);
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) openPanel("share");
-        else closePanel();
-      }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Share diagram</DialogTitle>
-          <DialogDescription>
-            Anyone with the link can view this diagram and make their own copy.
-            Yours doesn&apos;t change.
-          </DialogDescription>
-        </DialogHeader>
-        <SharePanel
-          projectId={projectId}
-          token={token}
-          onTokenChange={setToken}
-        />
-      </DialogContent>
-    </Dialog>
-  );
+  return open ? <Share projectId={projectId} token={token} onToken={setToken} onClose={closePanel} /> : null;
 }

@@ -1,20 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { primary, secondary, TextField } from "@/components/controls";
 import { Item, popup } from "@/components/menu";
-import { Input } from "@/components/ui/input";
+import { Picture, Problem, Window } from "@/components/window";
+import type { ProjectPreview } from "@/lib/topology/preview";
 import { MAX_PROJECT_NAME_LENGTH } from "@/lib/utils";
 import {
   deleteProject,
@@ -24,8 +17,10 @@ import {
 
 type ActionError = Extract<ActionResult, { ok: false }>["error"];
 
-function describeError(error: ActionError) {
+function describeError(error?: ActionError) {
   switch (error) {
+    case undefined:
+      return "Couldn't reach the server. Check your connection and try again.";
     case "invalid":
       return `Use between 1 and ${MAX_PROJECT_NAME_LENGTH} characters.`;
     case "not_found":
@@ -53,131 +48,99 @@ function RenameDialog({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await renameProject(id, value);
-      if (result.ok) {
+      const result = await renameProject(id, value).catch(() => null);
+      if (result?.ok) {
         onClose();
         return;
       }
-      if (result.error === "unauthorized") {
+      if (result?.error === "unauthorized") {
         router.push("/sign-in?redirect=%2Fprojects");
         return;
       }
-      setError(describeError(result.error));
+      setError(describeError(result?.error));
     });
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}>
-      <DialogContent className="sm:max-w-sm">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>Rename project</DialogTitle>
-          </DialogHeader>
-          <Input
-            autoFocus
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            maxLength={MAX_PROJECT_NAME_LENGTH}
-            aria-label="Project name"
-          />
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={pending || value.trim().length === 0}>
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <Window title="Rename project" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-4 p-5">
+        <TextField
+          label="Name"
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onFocus={(e) => e.currentTarget.select()}
+          maxLength={MAX_PROJECT_NAME_LENGTH}
+        />
+        {error && <Problem>{error}</Problem>}
+        <button type="submit" disabled={pending || !value.trim()} className={`${primary} h-10! w-full disabled:opacity-60`}>
+          {pending ? "Renaming…" : "Rename"}
+        </button>
+      </form>
+    </Window>
   );
 }
 
 function DeleteDialog({
   id,
   name,
+  preview,
   onClose,
 }: {
   id: string;
   name: string;
+  preview: ProjectPreview | null;
   onClose: () => void;
 }) {
   const router = useRouter();
+  const keep = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function handleDelete() {
     setError(null);
     startTransition(async () => {
-      const result = await deleteProject(id);
-      if (result.ok) {
+      const result = await deleteProject(id).catch(() => null);
+      if (result?.ok) {
         onClose();
         return;
       }
-      if (result.error === "unauthorized") {
+      if (result?.error === "unauthorized") {
         router.push("/sign-in?redirect=%2Fprojects");
         return;
       }
-      setError(describeError(result.error));
+      setError(describeError(result?.error));
     });
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Delete project</DialogTitle>
-          <DialogDescription>
-            &ldquo;{name}&rdquo; and its diagram will be permanently deleted.
-            This can&rsquo;t be undone.
-          </DialogDescription>
-        </DialogHeader>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={pending}
-            onClick={handleDelete}>
-            Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Window title={`Delete “${name}”?`} first={keep} onClose={onClose}>
+      {preview && <Picture preview={preview} className="h-48 border-b" />}
+      <div className="p-5">
+        <p className="leading-5 text-pretty">
+          The design, its earlier versions and its share link go with it. This can’t be undone.
+        </p>
+        {error && <div className="mt-3"><Problem>{error}</Problem></div>}
+        <div className="mt-5 flex gap-2">
+          <button ref={keep} type="button" onClick={onClose} className={`${primary} flex-1`}>Keep it</button>
+          <button type="button" disabled={pending} onClick={handleDelete} className={`${secondary} flex-1 text-(--hot) disabled:opacity-60`}>
+            {pending ? "Deleting…" : "Delete it"}
+          </button>
+        </div>
+      </div>
+    </Window>
   );
 }
 
 export function ProjectActions({
   id,
   name,
+  preview,
   className = "",
 }: {
   id: string;
   name: string;
+  preview: ProjectPreview | null;
   className?: string;
 }) {
   const [renameOpen, setRenameOpen] = useState(false);
@@ -212,6 +175,7 @@ export function ProjectActions({
         <DeleteDialog
           id={id}
           name={name}
+          preview={preview}
           onClose={() => setDeleteOpen(false)}
         />
       )}

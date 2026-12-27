@@ -1,22 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CircleAlert, CopyPlus } from "lucide-react";
 import { primary, secondary } from "@/components/buttons";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Picture, Window } from "@/components/window";
 import { useTopologyStore, useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import { useRunApi } from "@/features/run/run-provider";
 import { settingsOf } from "@/features/run/store/run-store";
-import { keepCopy, type Draft } from "@/lib/draft";
+import { keepCopy, readDraft, type Draft } from "@/lib/draft";
 import { prepareSave } from "@/lib/topology/io";
+import { buildProjectPreview, type ProjectPreview } from "@/lib/topology/preview";
 
 export type SaveCopy = (
   design: Pick<Draft, "id" | "name" | "nodes" | "edges" | "run">,
@@ -38,7 +33,8 @@ export function CopyButton({ name, saveCopy }: { name: string; saveCopy?: SaveCo
   const [busy, startCopy] = useTransition();
   const [problem, setProblem] = useState<Problem | null>(null);
   // The design in this browser that the copy would replace.
-  const [taken, setTaken] = useState<{ key: string; name: string | null } | null>(null);
+  const [taken, setTaken] = useState<{ key: string; name: string | null; preview: ProjectPreview | null } | null>(null);
+  const keepIt = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
 
   const copy = (replacing: string | null) =>
@@ -62,7 +58,11 @@ export function CopyButton({ name, saveCopy }: { name: string; saveCopy?: SaveCo
       const result = keepCopy(name, work, replacing);
       if (result.ok) return router.push("/design");
       if (result.error === "storage") return setProblem({ text: NO_ROOM, signIn: true });
-      setTaken(result);
+      const there = readDraft();
+      setTaken({
+        ...result,
+        preview: there?.kind === "draft" ? buildProjectPreview(there.draft.nodes, there.draft.edges, { named: true }) : null,
+      });
       setAsking(true);
     });
 
@@ -94,29 +94,32 @@ export function CopyButton({ name, saveCopy }: { name: string; saveCopy?: SaveCo
           )}
         </p>
       )}
-      <Dialog open={asking} onOpenChange={setAsking}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{taken?.name ? `Replace “${taken.name}”?` : "Replace the design in this browser?"}</DialogTitle>
-            <DialogDescription>
-              {taken?.name
-                ? "This browser keeps one design at a time, so the copy would erase it. With an account you can keep both."
+      {asking && taken && (
+        <Window
+          title={taken.name ? `Replace “${taken.name}”?` : "Replace the design in this browser?"}
+          first={keepIt}
+          onClose={() => setAsking(false)}>
+          {taken.preview && <Picture preview={taken.preview} className="h-48 border-b" />}
+          <div className="p-5">
+            <p className="leading-5 text-pretty">
+              {taken.name
+                ? "This browser keeps one design at a time, so the copy would erase the one above. With an account you can keep both."
                 : "It is damaged and can’t be read, and the copy would erase it. Open it first if you want to keep it as a file."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setAsking(false)} className={primary}>Keep it</button>
-            {taken?.name ? (
-              <Link href={`/sign-up?redirect=${here}`} className={secondary}>Create an account</Link>
-            ) : (
-              <Link href="/design" className={secondary}>Open it</Link>
-            )}
-            <button type="button" onClick={() => copy(taken?.key ?? null)} className={`${secondary} text-(--hot)`}>
-              Replace it
-            </button>
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button ref={keepIt} type="button" onClick={() => setAsking(false)} className={`${primary} flex-1`}>Keep it</button>
+              {taken.name ? (
+                <Link href={`/sign-up?redirect=${here}`} className={`${secondary} flex-1 whitespace-nowrap`}>Create an account</Link>
+              ) : (
+                <Link href="/design" className={`${secondary} flex-1`}>Open it</Link>
+              )}
+              <button type="button" onClick={() => copy(taken.key)} className={`${secondary} flex-1 text-(--hot)`}>
+                Replace it
+              </button>
+            </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </Window>
+      )}
     </>
   );
 }

@@ -84,6 +84,7 @@ function Workspace(
   props: Omit<WorkspaceShellProps, "initialTopology" | "initialRun">,
 ) {
   const { account, projectName, initialVersion } = props;
+  const [name, setName] = useState(projectName);
   const [place] = useState(() =>
     account ? accountPlace(account.projectId) : browserPlace,
   );
@@ -95,7 +96,8 @@ function Workspace(
     <div className="flex h-dvh flex-col overflow-hidden">
       <TopBar
         place={place}
-        projectName={projectName}
+        name={name}
+        onRename={setName}
         initialVersion={initialVersion}
         user={account?.user}
       />
@@ -123,9 +125,9 @@ function Workspace(
       <Shortcuts />
       {account ? (
         <>
-          <HistoryDialog projectId={account.projectId} snapshots={account.snapshots} />
+          <HistoryDialog projectId={account.projectId} versions={account.snapshots} />
           <ShareDialog projectId={account.projectId} initialToken={account.shareToken} />
-          <SaveTemplateDialog />
+          <SaveTemplateDialog projectName={name} />
         </>
       ) : (
         <NeedsAccount />

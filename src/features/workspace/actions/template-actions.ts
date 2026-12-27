@@ -12,6 +12,7 @@ import {
   normalizeTemplateName,
 } from "@/lib/utils";
 import { validateTopology } from "@/lib/topology/io";
+import type { ProjectPreview } from "@/lib/topology/preview";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 
 const MAX_TEMPLATES_PER_USER = 50;
@@ -20,6 +21,7 @@ export interface TemplateSummary {
   id: string;
   name: string;
   description: string;
+  preview: ProjectPreview | null;
 }
 
 export type TemplateActionError =

@@ -56,6 +56,8 @@ In `src/components`:
 - `slider.tsx`, `colours.tsx`, `tile.tsx`: a slider, the colour picker, a logo on its tint
 - `brand.tsx`, `theme-button.tsx`: the logo that leads home, and the theme. The same drawing is
   in `src/app/icon.svg`, `favicon.ico` (for older browsers) and `apple-icon.png` (for phones)
+- `window.tsx`: every window over a page. `Window` has the title and the way out, `Picture`
+  shows the design it is about, and `Problem` says what went wrong and what to do
 - `menu.tsx`, `dialog.ts`: menus, shortcut labels, and how a dialog looks
 - `buttons.ts`: the button styles, as plain strings that server components can use too
 - `diagram-preview.tsx`: a picture of a diagram. `names` is for the one large picture in

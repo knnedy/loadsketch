@@ -131,8 +131,11 @@ The settings of a component and of a link were redesigned (`src/features/workspa
 take and its copies lead, connections can be followed, and a link is drawn between its two ends.
 Adding a component is now a grid of logos by kind (`component-picker.tsx`, `src/lib/catalog/start.ts`),
 templates show their picture, and the bar at the bottom has words.
-Export is a dialog with a preview, themes, sizes and "Copy image" (`panels/export-dialog.tsx`). Files are
+Export is a dialog with a preview, themes, sizes and "Copy image" (`src/features/canvas/export`), also on shared links. Files are
 named after the project. Copying still has to be tried in Firefox and Safari, like saving.
+Share, version history, save as a template, copy, rename and delete are one kind of window now
+(`src/components/window.tsx`). Version history says what going back would change
+(`src/lib/topology/compare.ts`), and a person's own templates have pictures too.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 
@@ -174,8 +177,6 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Check the first CI run on GitHub
 - [ ] One test of the limits (`limits.test.ts`, "agrees with the engine's own climb") can pass its
   20 seconds on a busy computer, so watch it in CI
-- [ ] Share, version history, save as template, copy, and rename and delete still have the look from
-  before the redesign, and say "snapshot" and "regenerate"
 
 **Very last**
 

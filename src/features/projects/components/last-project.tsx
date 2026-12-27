@@ -41,7 +41,7 @@ export function LastProject({ id, name, updatedAt, preview }: ProjectItem) {
                 Open project
                 <ArrowRight />
               </Link>
-              <ProjectActions id={id} name={name} />
+              <ProjectActions id={id} name={name} preview={preview} />
             </div>
           </div>
           <Link

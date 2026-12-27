@@ -27,7 +27,7 @@ export function ProjectCard({ id, name, updatedAt, preview }: ProjectItem) {
           </span>
         </span>
       </Link>
-      <ProjectActions id={id} name={name} className="absolute right-3 bottom-3.5" />
+      <ProjectActions id={id} name={name} preview={preview} className="absolute right-3 bottom-3.5" />
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function ProjectRow({ id, name, updatedAt, preview }: ProjectItem) {
           </span>
         </span>
       </Link>
-      <ProjectActions id={id} name={name} className="absolute top-1/2 right-3 -translate-y-1/2" />
+      <ProjectActions id={id} name={name} preview={preview} className="absolute top-1/2 right-3 -translate-y-1/2" />
     </div>
   );
 }

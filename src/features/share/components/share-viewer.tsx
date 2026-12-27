@@ -2,13 +2,16 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
-import { Eye } from "lucide-react";
+import { Download, Eye } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { secondary } from "@/components/buttons";
 import { CanvasLoading } from "@/components/canvas-loading";
 import { ThemeButton } from "@/components/theme-button";
 import { Canvas } from "@/features/canvas/components/canvas";
+import { ExportDialog } from "@/features/canvas/export/export-dialog";
+import { useDiagramFiles } from "@/features/canvas/export/use-diagram-files";
 import { DiagramActionsProvider } from "@/features/diagram/diagram-actions";
-import { TopologyProvider } from "@/features/diagram/store/topology-provider";
+import { TopologyProvider, useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { RunButton } from "@/features/run/components/run-button";
 import { Player } from "@/features/run/components/player";
 import { ResultCard } from "@/features/run/components/result-card";
@@ -18,6 +21,22 @@ import type { InitialTopology } from "@/lib/topology/types";
 import { CopyButton, type SaveCopy } from "./copy-button";
 
 const never = () => () => {};
+const nothing = () => {};
+
+function ExportButton({ name }: { name: string }) {
+  // A visitor opens no files, so there is nothing to report.
+  const files = useDiagramFiles(name, nothing);
+  const empty = useTopologyStore((s) => s.nodes.length === 0);
+  return (
+    <>
+      <button type="button" aria-label="Export" disabled={empty} onClick={files.openExport} className={`${secondary} shrink-0 disabled:opacity-40`}>
+        <Download />
+        <span className="max-md:hidden">Export</span>
+      </button>
+      <ExportDialog files={files} />
+    </>
+  );
+}
 
 // Anyone with the link can look around, change the traffic and take things
 // down. It all stays in their own tab.
@@ -49,12 +68,13 @@ export function ShareViewer({
                 <Brand words="wide" />
                 <span aria-hidden className="mr-1 h-5 w-px bg-border max-md:hidden" />
                 <h1 className="truncate text-sm font-semibold">{projectName}</h1>
-                <span className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-muted-foreground max-sm:sr-only">
                   <Eye className="size-3.5" />
-                  <span className="max-sm:sr-only">View only</span>
+                  View only
                 </span>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <RunButton />
+                  <ExportButton name={projectName} />
                   <CopyButton name={projectName} saveCopy={saveCopy} />
                   {account ?? <ThemeButton />}
                 </div>

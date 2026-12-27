@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { DiagramPreview } from "@/components/diagram-preview";
 import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { pictureOf } from "@/lib/catalog/example";
 import { templates } from "@/lib/catalog/templates";
 import type { TemplateSummary } from "../actions/template-actions";
 import { OwnTemplates } from "./own-templates";
+import { cards, shelf, TemplateCard } from "./template-card";
 
 export function TemplatePicker({
   userTemplates,
@@ -18,7 +18,7 @@ export function TemplatePicker({
   onClose: () => void;
 }) {
   const { addTemplate } = useDiagram();
-  const [cards] = useState(() =>
+  const [ready] = useState(() =>
     templates.map((template) => ({ template, picture: pictureOf(template.id) })),
   );
   return (
@@ -38,29 +38,26 @@ export function TemplatePicker({
         </button>
       </header>
       <Scroll className="flex-1">
-        <div className="space-y-4 p-4">
+        <div className="space-y-5 p-4">
           {userTemplates && <OwnTemplates templates={userTemplates} />}
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map(({ template, picture }) => (
-              <li key={template.id} className="flex">
-                <button
-                  type="button"
-                  onClick={() => {
-                    addTemplate(template);
-                    onClose();
-                  }}
-                  className="press flex w-full flex-col overflow-hidden rounded-xl border bg-(--raised) text-left hover:border-(--line)">
-                  <DiagramPreview preview={picture} className="h-28 w-full border-b bg-(--canvas) p-2.5" />
-                  <span className="block px-3 pt-2.5 pb-3">
-                    <span className="block font-semibold">{template.name}</span>
-                    <span className="mt-0.5 block text-xs leading-4.5 text-pretty text-muted-foreground">
-                      {template.description}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <section aria-label="Ready-made templates">
+            {userTemplates && <h3 className={shelf}>Ready made</h3>}
+            <ul className={cards}>
+              {ready.map(({ template, picture }) => (
+                <li key={template.id} className="flex">
+                  <TemplateCard
+                    name={template.name}
+                    description={template.description}
+                    preview={picture}
+                    onAdd={() => {
+                      addTemplate(template);
+                      onClose();
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </Scroll>
     </>

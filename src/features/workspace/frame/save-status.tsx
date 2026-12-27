@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { primary, secondary } from "@/components/buttons";
 import { cn } from "@/lib/utils";
 import type { SavePlace } from "../autosave/place";
 import { useAutosave } from "../autosave/use-autosave";
@@ -57,19 +57,20 @@ function ConflictNotice({
         that version.
       </p>
       <div className="mt-2.5 flex gap-2">
-        <Button
-          size="sm"
+        <button
+          type="button"
           disabled={pending}
-          onClick={() => choose(loadNewer)}>
+          onClick={() => choose(loadNewer)}
+          className={`${primary} disabled:opacity-60`}>
           Load the newer version
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
+        </button>
+        <button
+          type="button"
           disabled={pending}
-          onClick={() => choose(keepMine)}>
+          onClick={() => choose(keepMine)}
+          className={`${secondary} disabled:opacity-60`}>
           Keep mine
-        </Button>
+        </button>
       </div>
       {failed && (
         <p className="mt-2 text-(--hot)">

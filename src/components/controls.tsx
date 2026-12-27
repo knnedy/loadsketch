@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
 export { button, primary, secondary } from "./buttons";
-export { Counter, Field, Toggle, type FieldSpec } from "./field";
+export { Counter, Field, TextField, Toggle, type FieldSpec } from "./field";
 
 export function Section({
   title,

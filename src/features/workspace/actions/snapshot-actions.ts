@@ -78,7 +78,7 @@ export async function createSnapshot(
   return saved;
 }
 
-export async function restoreSnapshot(
+export async function getSnapshot(
   snapshotId: string,
 ): Promise<{ ok: true; nodes: AppNode[]; edges: AppEdge[] } | Failure> {
   const session = await getSession();

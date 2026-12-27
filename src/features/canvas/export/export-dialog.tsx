@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Dialog } from "@base-ui/react/dialog";
-import { Check, Copy, Download, FileJson, LoaderCircle, X } from "lucide-react";
+import { Check, Copy, Download, FileJson, LoaderCircle } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Choice, primary, secondary, Toggle } from "@/components/controls";
-import { backdrop, dialog } from "@/components/dialog";
+import { Window } from "@/components/window";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRun } from "@/features/run/run-provider";
 import { downloadBlob } from "@/lib/download";
 import { clock } from "@/lib/simulation/recording";
 import { isNote } from "@/lib/topology/kinds";
-import type { DiagramFiles } from "../hooks/use-diagram-files";
+import type { DiagramFiles } from "./use-diagram-files";
 
 const COPIED_MS = 2000;
 const FAILED = "The image couldn't be made. Try again once every logo has loaded.";
@@ -185,23 +184,10 @@ function Exporter({ files }: { files: DiagramFiles }) {
 export function ExportDialog({ files }: { files: DiagramFiles }) {
   const open = useTopologyStore((s) => s.activePanel === "export");
   const closePanel = useTopologyStore((s) => s.closePanel);
+  if (!open) return null;
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && closePanel()}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className={backdrop} />
-        <Dialog.Popup className={`${dialog} top-[8dvh] flex max-h-[84dvh]! max-w-5xl flex-col md:min-h-140`}>
-          <header className="flex h-14 shrink-0 items-center justify-between border-b pr-2.5 pl-5">
-            <Dialog.Title className="text-[15px] font-semibold">Export</Dialog.Title>
-            <Dialog.Close
-              aria-label="Close"
-              title="Close (Esc)"
-              className="press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground">
-              <X className="size-4" />
-            </Dialog.Close>
-          </header>
-          <Exporter files={files} />
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Window title="Export" size="wide" onClose={closePanel}>
+      <Exporter files={files} />
+    </Window>
   );
 }

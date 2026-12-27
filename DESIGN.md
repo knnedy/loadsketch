@@ -34,6 +34,9 @@ and **Stop** goes back to the design.
   the canvas, and its label is written on the line. Both ends, and each connection of a
   component, can be pressed, so a design can be followed without leaving the panel.
 - **The top** has the way back, the project with its menu, run, export and share.
+- **Windows** about a design show that design. The safe answer leads, and anything that can't
+  be undone says what is lost and asks once more.
+- **Version history** shows a version large, and what going back to it would change.
 - **Export** shows the picture before it is saved, in either theme, with or without its
   background and notes. Nothing selected is ever in it, and a run is paused at its moment.
 - **Bottom right** is for getting around: find, zoom and show everything.

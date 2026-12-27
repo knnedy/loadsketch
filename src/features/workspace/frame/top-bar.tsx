@@ -28,8 +28,8 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { RunButton } from "@/features/run/components/run-button";
 import type { SavePlace } from "../autosave/place";
-import { useDiagramFiles, type DiagramFiles } from "../hooks/use-diagram-files";
-import { ExportDialog } from "../panels/export-dialog";
+import { useDiagramFiles, type DiagramFiles } from "@/features/canvas/export/use-diagram-files";
+import { ExportDialog } from "@/features/canvas/export/export-dialog";
 import { ProjectName } from "./project-name";
 import { SaveStatus } from "./save-status";
 
@@ -64,7 +64,7 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
                 </div>
               )}
               <Item icon={<History />} onSelect={() => openPanel("history")}>Version history</Item>
-              <Item icon={<LayoutTemplate />} disabled={empty} onSelect={() => openPanel("save-template")}>Save as template</Item>
+              <Item icon={<LayoutTemplate />} disabled={empty} onSelect={() => openPanel("save-template")}>Save as a template</Item>
               <Divider />
               <Item icon={<Search />} disabled={empty} keys={["/"]} onSelect={() => openPanel("search")}>Find in the diagram</Item>
               <Item icon={<Maximize />} disabled={empty} keys={["mod", "0"]} onSelect={showAll}>Show everything</Item>
@@ -94,19 +94,20 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
 
 export function TopBar({
   place,
-  projectName,
+  name,
+  onRename,
   initialVersion,
   user,
 }: {
   place: SavePlace;
-  projectName: string;
+  name: string;
+  onRename: (name: string) => void;
   initialVersion: number;
   // Missing for someone without an account.
   user?: AppUser;
 }) {
   const openPanel = useTopologyStore((s) => s.openPanel);
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState(projectName);
   const files = useDiagramFiles(name, setError);
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   return (
@@ -121,7 +122,7 @@ export function TopBar({
             <span aria-hidden className="text-(--line)">/</span>
           </span>
         )}
-        <ProjectName place={place} initialName={projectName} onRename={setName} />
+        <ProjectName place={place} initialName={name} onRename={onRename} />
         <ProjectMenu files={files} guest={!user} />
         <SaveStatus place={place} initialVersion={initialVersion} />
       </div>
