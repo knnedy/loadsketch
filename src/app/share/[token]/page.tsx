@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { findUser } from "@/server/session";
 import { getSharedProject } from "@/server/shares";
+import { UserMenu } from "@/features/auth/components/user-menu";
 import { ShareViewer } from "@/features/share/components/share-viewer";
 
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ export default async function SharePage({
   await connection();
   const { token } = await params;
 
-  const project = await getSharedProject(token);
+  const [project, user] = await Promise.all([getSharedProject(token), findUser()]);
   if (!project) notFound();
 
   return (
@@ -26,6 +28,7 @@ export default async function SharePage({
       key={token}
       projectName={project.name}
       initialRun={project.run}
+      account={user && <UserMenu user={user} />}
       initialTopology={{ nodes: project.nodes, edges: project.edges }}
     />
   );

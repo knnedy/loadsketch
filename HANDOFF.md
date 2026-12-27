@@ -84,7 +84,8 @@ Agreed with the user, in this order:
 2. ~~Templates~~ Done: 12 (`src/lib/catalog/template-list.ts`). `template-notes.test.ts`
    runs each one and checks the main claims in its note
 3. ~~The other pages~~ Done: projects, sign-in, sign-up, home, empty, loading, error and
-   not found. What the page is for leads it
+   not found. What the page is for leads it. The logo always leads home, and the home page says
+   who is signed in
 4. Stage 5, features. It starts with a plan
 
 The user doubts the name, because it only says that things break. Decide before launch.

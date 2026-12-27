@@ -9,7 +9,7 @@ import { EmptyProjects } from "@/features/projects/components/empty-projects";
 export const metadata: Metadata = { title: "Projects | Faultscape" };
 
 export default async function ProjectsPage() {
-  const { user } = await requireSession();
+  const { user } = await requireSession("/projects");
   const projects = await listProjects(user.id);
 
   return (

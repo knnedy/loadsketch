@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { Waypoints } from "lucide-react";
+import { Brand } from "@/components/brand";
 import { dots, Drawing } from "@/components/diagram-preview";
+import { ThemeButton } from "@/components/theme-button";
 import { buildTemplate, templates } from "@/lib/catalog/templates";
 import { buildProjectPreview } from "@/lib/topology/preview";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
@@ -19,10 +19,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid flex-1 lg:grid-cols-2">
       <div className="flex flex-col px-5 py-5 sm:px-8">
-        <Link href="/" className="flex w-fit items-center gap-2 rounded-md text-sm font-semibold">
-          <Waypoints className="size-5 text-primary" />
-          Faultscape
-        </Link>
+        <header className="flex items-center justify-between">
+          <Brand />
+          <ThemeButton />
+        </header>
         <main className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-92">{children}</div>
         </main>

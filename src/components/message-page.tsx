@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { Waypoints } from "lucide-react";
+import { Brand } from "./brand";
 import { dots } from "./diagram-preview";
 import { Numerals } from "./numerals";
+import { ThemeButton } from "./theme-button";
 
 // For when there is nothing to show. The number is the page, and it works like
 // everything else here: it can be moved and broken.
@@ -21,11 +21,9 @@ export function MessagePage({
 }) {
   return (
     <div className={`flex min-h-dvh flex-1 flex-col overflow-x-clip ${dots}`}>
-      <header className="px-5 pt-5 sm:px-8">
-        <Link href="/" className="flex w-fit items-center gap-2 rounded-md text-sm font-semibold">
-          <Waypoints className="size-5 text-primary" />
-          Faultscape
-        </Link>
+      <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8">
+        <Brand />
+        <ThemeButton />
       </header>
       <main className="mx-auto flex w-full max-w-312 flex-1 flex-col justify-center gap-y-10 px-5 py-8 sm:px-8">
         <div className="mx-auto w-full max-w-[min(100%,145dvh)]">

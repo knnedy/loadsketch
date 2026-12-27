@@ -1,6 +1,6 @@
 import "@/components/canvas-loading.css";
 import { Fragment } from "react";
-import { Waypoints } from "lucide-react";
+import { Brand } from "@/components/brand";
 import { dots } from "@/components/diagram-preview";
 
 const block = "rounded-md bg-(--track) motion-safe:animate-pulse";
@@ -9,10 +9,9 @@ const block = "rounded-md bg-(--track) motion-safe:animate-pulse";
 export function ProjectsLoading() {
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex h-13 shrink-0 items-center gap-2 border-b px-5 text-sm font-semibold sm:px-8">
-        <Waypoints className="size-5 text-primary" />
-        Faultscape
-      </div>
+      <header className="flex h-13 shrink-0 items-center border-b px-5 sm:px-8">
+        <Brand />
+      </header>
       <p role="status" className="sr-only">Loading your projects</p>
       <div aria-hidden className="loading-late">
         <div className={`border-b ${dots}`}>

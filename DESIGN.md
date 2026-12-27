@@ -23,7 +23,7 @@ and **Stop** goes back to the design.
   worked out. Closed, it keeps the headline.
 - **Right is what you selected,** and only then. Placing a component doesn't open it.
   Closing it moves the diagram back.
-- **The top** has the project: menu, name, run, export and share.
+- **The top** has the way back, the project with its menu, run, export and share.
 - **Bottom right** is for getting around: find, zoom and show everything.
 - **The diagram opens whole,** never above 100% and with room around it. Adding a
   component never changes the zoom. Command \ hides the settings and the results.
@@ -74,6 +74,17 @@ and **Stop** goes back to the design.
   paused, at the moment things break.
 - A framed demo that waited for Run was tried first. It looked like any product page.
 - One section follows: large names to point at, with the system they stand for beside them.
+
+## Getting around
+
+- **The logo always goes home,** on every page and while one is loading. It is never a menu.
+- **The top right says who you are.** The home page writes the name, because nothing else
+  there does. Signed out, it offers to sign in.
+- **The theme is in the account menu.** The home page, and pages without that menu, have a
+  button for it instead. It is never in both.
+- **The project menu is beside the project's name,** because everything in it is about that
+  project.
+- Signing out leads home. Signing in leads back to where you were.
 
 ## Nothing there, not yet, and broken
 

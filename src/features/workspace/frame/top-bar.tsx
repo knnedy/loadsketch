@@ -4,7 +4,6 @@ import { useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
-import { useTheme } from "next-themes";
 import {
   ChevronDown,
   CircleAlert,
@@ -20,8 +19,8 @@ import {
   Search,
   Share2,
   Wand2,
-  Waypoints,
 } from "lucide-react";
+import { Brand } from "@/components/brand";
 import { CheckItem, Divider, Item, popup } from "@/components/menu";
 import { UserMenu, type AppUser } from "@/features/auth/components/user-menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
@@ -35,11 +34,9 @@ import { SaveStatus } from "./save-status";
 const notice =
   "panel absolute top-full left-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-[13px]";
 
-function MainMenu({ files }: { files: DiagramFiles }) {
+function ProjectMenu({ files }: { files: DiagramFiles }) {
   const router = useRouter();
   const { tidy, showAll } = useDiagram();
-  const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   const openPanel = useTopologyStore((s) => s.openPanel);
   const showMiniMap = useTopologyStore((s) => s.showMiniMap);
@@ -49,14 +46,16 @@ function MainMenu({ files }: { files: DiagramFiles }) {
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger aria-label="Menu" className="press flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 hover:bg-(--hover) data-popup-open:bg-(--hover)">
-          <Waypoints className="size-5 text-primary" />
-          <ChevronDown className="size-3.5 text-muted-foreground" />
+        <Menu.Trigger aria-label="Project menu" className="press grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground data-popup-open:bg-(--hover)">
+          <ChevronDown className="size-4" />
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner align="start" sideOffset={6} className="z-50 outline-none">
             <Menu.Popup className={popup}>
-              <Item icon={<LayoutGrid />} onSelect={() => router.push("/projects")}>All projects</Item>
+              {/* Wider screens have the link beside the name. */}
+              <div className="md:hidden">
+                <Item icon={<LayoutGrid />} onSelect={() => router.push("/projects")}>All projects</Item>
+              </div>
               <Item icon={<History />} onSelect={() => openPanel("history")}>Version history</Item>
               <Item icon={<LayoutTemplate />} disabled={empty} onSelect={() => openPanel("save-template")}>Save as template</Item>
               <Divider />
@@ -65,7 +64,6 @@ function MainMenu({ files }: { files: DiagramFiles }) {
               <Item icon={<Wand2 />} disabled={empty} onSelect={tidy}>Tidy up</Item>
               <CheckItem checked={showMiniMap} onChange={toggleMiniMap}>Small map</CheckItem>
               <CheckItem checked={snapToGrid} onChange={toggleSnapToGrid}>Snap to grid</CheckItem>
-              <CheckItem checked={dark} onChange={() => setTheme(dark ? "light" : "dark")}>Dark colours</CheckItem>
               <Divider />
               <div className="sm:hidden">
                 <Item icon={<ImageDown />} disabled={empty} onSelect={files.saveImage}>Save as image</Item>
@@ -99,7 +97,7 @@ export function TopBar({
   return (
     <header className="relative flex h-13 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-3.5">
       <div className="flex min-w-0 items-center gap-1">
-        <MainMenu files={files} />
+        <Brand words="never" />
         <span className="flex items-center gap-1 text-sm text-muted-foreground max-md:hidden">
           <NextLink href="/projects" className="rounded-md px-1.5 py-1 hover:text-foreground">
             Projects
@@ -107,6 +105,7 @@ export function TopBar({
           <span aria-hidden className="text-(--line)">/</span>
         </span>
         <ProjectName projectId={projectId} initialName={projectName} />
+        <ProjectMenu files={files} />
         <SaveStatus projectId={projectId} initialVersion={initialVersion} />
       </div>
       <div className="flex shrink-0 items-center gap-2">

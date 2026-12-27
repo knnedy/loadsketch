@@ -50,6 +50,7 @@ In `src/components`:
 
 - `controls.tsx`: buttons, sections, fields, choices and figures of the settings
 - `slider.tsx`, `colours.tsx`, `tile.tsx`: a slider, the colour picker, a logo on its tint
+- `brand.tsx`, `theme-button.tsx`: the logo that leads home, and the theme
 - `menu.tsx`, `dialog.ts`: menus, shortcut labels, and how a dialog looks
 - `buttons.ts`: the button styles, as plain strings that server components can use too
 - `diagram-preview.tsx`: a picture of a diagram. `names` is for the one large picture in

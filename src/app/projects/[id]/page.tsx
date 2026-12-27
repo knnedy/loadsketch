@@ -11,8 +11,8 @@ export default async function ProjectPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { user } = await requireSession();
   const { id } = await params;
+  const { user } = await requireSession(`/projects/${id}`);
 
   const [project, userTemplates, snapshots, shareToken] = await Promise.all([
     getProjectWithTopology(user.id, id),

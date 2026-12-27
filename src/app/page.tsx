@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { getSessionCookie } from "better-auth/cookies";
-import { Waypoints } from "lucide-react";
+import { Brand } from "@/components/brand";
 import { primary, secondary } from "@/components/buttons";
 import { dots } from "@/components/diagram-preview";
+import { ThemeButton } from "@/components/theme-button";
+import { UserMenu } from "@/features/auth/components/user-menu";
 import { LiveStage } from "@/features/home/components/live-stage";
 import { Systems } from "@/features/home/components/systems";
 import { componentCatalog } from "@/lib/catalog/components";
+import { findUser } from "@/server/session";
 
 export const metadata: Metadata = {
   title: "Faultscape: design a system and see where it breaks",
@@ -16,21 +17,22 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  // Only decides where the links go, so the cookie is enough.
-  const signedIn = !!getSessionCookie(await headers());
+  const user = await findUser();
   return (
     <>
       <div className={`relative h-228 overflow-hidden border-b sm:h-[clamp(46rem,100dvh,64rem)] ${dots}`}>
         <LiveStage />
         <div className="pointer-events-none relative z-10 px-5 *:pointer-events-auto sm:px-8">
           <header className="flex h-16 items-center justify-between">
-            <Link href="/" className="flex items-center gap-2 rounded-md text-sm font-semibold">
-              <Waypoints className="size-5 text-primary" />
-              Faultscape
-            </Link>
-            {!signedIn && (
-              <Link href="/sign-in" className={secondary}>Sign in</Link>
-            )}
+            <Brand />
+            <div className="flex items-center gap-2">
+              <ThemeButton />
+              {user ? (
+                <UserMenu user={user} named />
+              ) : (
+                <Link href="/sign-in" className={secondary}>Sign in</Link>
+              )}
+            </div>
           </header>
           <div className="relative w-fit pt-5 sm:pt-8">
             {/* Thins out the dots behind the words. */}
@@ -42,9 +44,9 @@ export default async function Home() {
             </h1>
             <div className="mt-6 flex items-center gap-5 max-sm:flex-col max-sm:items-start max-sm:gap-4">
               <Link
-                href={signedIn ? "/projects" : "/sign-up"}
+                href={user ? "/projects" : "/sign-up"}
                 className={`${primary} h-11! px-5! text-sm!`}>
-                {signedIn ? "Go to your projects" : "Start designing"}
+                {user ? "Go to your projects" : "Start designing"}
               </Link>
               <p className="max-w-76 text-sm leading-5 text-pretty text-muted-foreground">
                 This one is live. Pause it, fix it, or click a card and take it
@@ -62,7 +64,7 @@ export default async function Home() {
           {componentCatalog.length} components, most with the logo you know. Run
           it when you want to, or just download the picture and share the link.
         </p>
-        <Systems signedIn={signedIn} />
+        <Systems signedIn={!!user} />
       </main>
       <footer className="border-t">
         <p className="mx-auto max-w-440 px-5 py-6 text-[13px] leading-5 text-pretty text-muted-foreground sm:px-8">
