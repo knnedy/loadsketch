@@ -1,15 +1,21 @@
 "use client";
 
+import { useId, useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { ChevronDown } from "lucide-react";
 import {
+  loadFactorAt,
   profileLabel,
   STEADY,
+  TICKS_PER_SECOND,
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
-import { Choice, Field } from "@/components/controls";
+import { Field } from "@/components/controls";
+import { Scroll } from "@/components/scroll";
 import { clock } from "@/lib/simulation/recording";
+import { SECONDS } from "@/lib/simulation/run-settings";
 import { useRun } from "../run-provider";
+import { linePath } from "./load-chart";
 
 type Shape = LoadProfile["kind"];
 
@@ -32,17 +38,62 @@ function reshape(load: LoadProfile, kind: Shape): LoadProfile {
   }
 }
 
-const shapes: { value: Shape; label: string; hint: string }[] = [
-  { value: "constant", label: "Steady", hint: "Traffic stays the same." },
-  { value: "spike", label: "Spike", hint: "Jumps up, then goes back to normal. Like a flash sale." },
-  { value: "step", label: "Surge", hint: "Jumps up and stays there." },
-  { value: "ramp", label: "Ramp", hint: "Climbs steadily, then stays there." },
+const shapes: { kind: Shape; name: string; does: string }[] = [
+  { kind: "constant", name: "Steady", does: "Stays the same" },
+  { kind: "spike", name: "Spike", does: "Jumps up and back" },
+  { kind: "step", name: "Surge", does: "Jumps up and stays" },
+  { kind: "ramp", name: "Ramp", does: "Climbs, then stays" },
 ];
+
+const POINTS = 100;
+// The traffic over a whole run, as the engine will send it.
+const factorsOf = (load: LoadProfile) =>
+  Array.from({ length: POINTS }, (_, i) =>
+    loadFactorAt(load, Math.round(((i + 0.5) / POINTS) * SECONDS * TICKS_PER_SECOND)),
+  );
+
+// All four at one scale and with the same settings, so only the shape differs.
+function Shapes({ base, value, onChange }: { base: LoadProfile; value: Shape | null; onChange: (kind: Shape) => void }) {
+  const name = useId();
+  const lines = shapes.map(({ kind }) => factorsOf(reshape(base, kind)));
+  const top = Math.max(1, ...lines.flat()) * 1.1;
+  return (
+    <div role="radiogroup" aria-label="Shape of the traffic" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {shapes.map(({ kind, name: title, does }, i) => {
+        const line = linePath(lines[i], top);
+        return (
+          <label
+            key={kind}
+            className="press relative flex cursor-pointer flex-col overflow-hidden rounded-[10px] border hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+            <input
+              type="radio"
+              name={name}
+              checked={kind === value}
+              onChange={() => onChange(kind)}
+              className="sr-only"
+            />
+            <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-3 h-12 w-full">
+              <path d={`${line}L100,100L0,100Z`} fill="var(--answered)" opacity=".18" />
+              <path d={line} fill="none" stroke="var(--answered)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <span className="border-t px-3 py-2">
+              <span className="block leading-4.5 font-semibold">{title}</span>
+              <span className="block text-xs leading-4 text-muted-foreground">{does}</span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Traffic() {
   const load = useRun((s) => s.load);
   const setLoad = useRun((s) => s.setLoad);
   const climb = useRun((s) => s.climb);
+  // Going to steady and back keeps the size and timing someone chose.
+  const [chosen, setChosen] = useState<LoadProfile>(STEADY);
+  const base = load.kind === "constant" ? chosen : load;
   const factor =
     load.kind === "constant" ? 1 : load.kind === "ramp" ? load.to : load.factor;
   return (
@@ -52,57 +103,68 @@ export function Traffic() {
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="top" align="end" sideOffset={16} className="z-50">
-          <Popover.Popup className="panel pop w-84 max-w-[94vw] origin-(--transform-origin) space-y-4 p-4 text-[13px] outline-none">
-            <Popover.Title className="text-sm font-semibold">
-              What happens to traffic
-            </Popover.Title>
-            <Choice
-              label="Shape of the traffic"
-              value={load.kind}
-              options={shapes}
-              onChange={(kind) => setLoad(reshape(load, kind))}
-            />
-            {load.kind !== "constant" && (
-              <>
-                <Field
-                  label="Grows to"
-                  hint="Times the normal traffic."
-                  unit="×"
-                  min={0}
-                  max={10}
-                  limit={100}
-                  step={0.5}
-                  value={factor}
-                  onChange={(value) =>
-                    setLoad(load.kind === "ramp" ? { ...load, to: value } : { ...load, factor: value })
-                  }
+        <Popover.Positioner side="top" align="end" sideOffset={16} collisionPadding={8} className="z-50">
+          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[94vw] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-[13px] outline-none">
+            <Scroll>
+              <div className="space-y-4 p-4">
+                <Popover.Title className="text-sm font-semibold">
+                  What happens to traffic
+                </Popover.Title>
+                <Shapes
+                  base={base}
+                  value={climb ? null : load.kind}
+                  onChange={(kind) => {
+                    setChosen(base);
+                    setLoad(reshape(base, kind));
+                  }}
                 />
-                <Field
-                  label="Starts at"
-                  hint={`${clock(load.startS)} into the run.`}
-                  unit="s"
-                  min={0}
-                  max={290}
-                  step={10}
-                  value={load.startS}
-                  onChange={(startS) => setLoad({ ...load, startS })}
-                />
-              </>
-            )}
-            {(load.kind === "spike" || load.kind === "ramp") && (
-              <Field
-                label={load.kind === "spike" ? "Lasts" : "Climbs for"}
-                hint={`Until ${clock(load.startS + load.durationS)}.`}
-                unit="s"
-                min={1}
-                max={240}
-                limit={3600}
-                step={10}
-                value={load.durationS}
-                onChange={(durationS) => setLoad({ ...load, durationS })}
-              />
-            )}
+                {climb && (
+                  <p className="leading-4.5 text-muted-foreground">
+                    Traffic is climbing to find the limit. Choose one to go back to a normal run.
+                  </p>
+                )}
+                {!climb && load.kind !== "constant" && (
+                  <div className={`grid gap-x-5 gap-y-4 ${load.kind === "step" ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+                    <Field
+                      label="Grows to"
+                      hint="Times the normal traffic."
+                      unit="×"
+                      min={0}
+                      max={10}
+                      limit={100}
+                      step={0.5}
+                      value={factor}
+                      onChange={(value) =>
+                        setLoad(load.kind === "ramp" ? { ...load, to: value } : { ...load, factor: value })
+                      }
+                    />
+                    <Field
+                      label="Starts at"
+                      hint={`${clock(load.startS)} into the run.`}
+                      unit="s"
+                      min={0}
+                      max={290}
+                      step={10}
+                      value={load.startS}
+                      onChange={(startS) => setLoad({ ...load, startS })}
+                    />
+                    {(load.kind === "spike" || load.kind === "ramp") && (
+                      <Field
+                        label={load.kind === "spike" ? "Lasts" : "Climbs for"}
+                        hint={`Until ${clock(load.startS + load.durationS)}.`}
+                        unit="s"
+                        min={1}
+                        max={240}
+                        limit={3600}
+                        step={10}
+                        value={load.durationS}
+                        onChange={(durationS) => setLoad({ ...load, durationS })}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </Scroll>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

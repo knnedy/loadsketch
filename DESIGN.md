@@ -67,6 +67,8 @@ and **Stop** goes back to the design.
 - **When everything keeps up,** the next question is how much more it can take. "Find its
   limit" plays traffic climbing until something is full, stops there, and only then gives
   the answer. The list says what would run out next, and how much traffic reaches it.
+- **Traffic is chosen by its shape:** four drawings side by side, at one scale and with the
+  size and timing that would be sent. The box is wide and low, so the design stays in view.
 - **Another kind of traffic plays at once,** from just before it changes.
 - **Groups** say how much comes in and the worst state inside. **Links** say their
   protocol, share, retries and breaker. Dashed means the sender doesn't wait.

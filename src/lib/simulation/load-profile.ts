@@ -4,7 +4,7 @@ export const MAX_LOAD_FACTOR = 100;
 
 const MAX_SECONDS = 3600;
 const MIN_DURATION_S = DT;
-const TICKS_PER_SECOND = Math.round(1 / DT);
+export const TICKS_PER_SECOND = Math.round(1 / DT);
 
 export type LoadProfile =
   | { kind: "constant" }
