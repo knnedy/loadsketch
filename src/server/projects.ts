@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { projects, topologies } from "@/server/db/schema";
 import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
 import { isUuid } from "@/lib/utils";
+import { makeRoom } from "@/lib/topology/card-size";
 import { buildProjectPreview } from "@/lib/topology/preview";
 
 export async function listProjects(userId: string) {
@@ -27,7 +28,7 @@ export async function listProjects(userId: string) {
   );
   return rows.map(({ nodes, edges, ...project }) => ({
     ...project,
-    preview: buildProjectPreview(nodes ?? [], edges ?? [], {
+    preview: buildProjectPreview(makeRoom(nodes ?? []), edges ?? [], {
       named: project.id === latest?.id,
     }),
   }));
@@ -54,7 +55,9 @@ export async function getProjectWithTopology(
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
     .limit(1);
 
-  return row ? { ...row, run: sanitizeRunSettings(row.run) } : null;
+  return row
+    ? { ...row, nodes: makeRoom(row.nodes), run: sanitizeRunSettings(row.run) }
+    : null;
 }
 
 export async function getTopologyVersion(userId: string, projectId: string) {

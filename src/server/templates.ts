@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { templates } from "@/server/db/schema";
+import { makeRoom } from "@/lib/topology/card-size";
 import { isUuid } from "@/lib/utils";
 
 export async function listTemplates(userId: string) {
@@ -26,5 +27,5 @@ export async function getTemplateTopology(userId: string, templateId: string) {
     .where(and(eq(templates.id, templateId), eq(templates.userId, userId)))
     .limit(1);
 
-  return row ?? null;
+  return row ? { ...row, nodes: makeRoom(row.nodes) } : null;
 }

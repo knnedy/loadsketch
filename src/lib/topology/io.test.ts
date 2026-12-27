@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildTemplate, templates } from "@/lib/catalog/templates";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
+import { cardSize } from "./card-size";
+import { isPart } from "./kinds";
 import { MAX_LABEL_LENGTH, MAX_NOTE_LENGTH } from "./limits";
 import { prepareSave, validateTopology } from "./io";
 import type { AppNode } from "./types";
@@ -72,7 +74,11 @@ describe("validateTopology keeps what the app writes", () => {
       }));
       const saved = validateTopology({ nodes: built.nodes, edges });
       // Children are moved after their groups, so order is not compared.
-      expect(byId(saved.nodes)).toEqual(byId(built.nodes));
+      // A save also says how large its cards were.
+      const sized = (built.nodes as AppNode[]).map((node) =>
+        isPart(node) ? { ...node, ...cardSize(node.data) } : node,
+      );
+      expect(byId(saved.nodes)).toEqual(byId(sized));
       expect(saved.edges).toEqual(edges);
     },
   );

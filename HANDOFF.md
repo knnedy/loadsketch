@@ -135,7 +135,8 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components
 - [x] Saving a large diagram as an image froze the page. It is now drawn by our own code
-- [ ] Projects saved before Stage 4 have smaller cards, so they look cramped until Tidy up
+- [x] Projects saved before Stage 4 looked cramped, because their distances were made for
+  smaller cards. They get more room when they open (`src/lib/topology/card-size.ts`)
 - [ ] The listed features do not exist yet (finding 12)
 
 **Stage 6, screens and launch**

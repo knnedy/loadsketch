@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, snapshots } from "@/server/db/schema";
+import { makeRoom } from "@/lib/topology/card-size";
 import { isUuid } from "@/lib/utils";
 
 // Both queries join through projects, so a user can only ever reach
@@ -31,5 +32,5 @@ export async function getSnapshotTopology(userId: string, snapshotId: string) {
     .where(and(eq(snapshots.id, snapshotId), eq(projects.userId, userId)))
     .limit(1);
 
-  return row ?? null;
+  return row ? { ...row, nodes: makeRoom(row.nodes) } : null;
 }

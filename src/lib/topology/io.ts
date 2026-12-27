@@ -12,6 +12,8 @@ import {
   sanitizeRunSettings,
   type RunSettings,
 } from "@/lib/simulation/run-settings";
+import { cardSize, makeRoom } from "./card-size";
+import { isPart } from "./kinds";
 import {
   MAX_COORDINATE,
   MAX_EDGES,
@@ -28,6 +30,7 @@ import type {
   AppNode,
   EdgeDirection,
   TopologyEdgeData,
+  TopologyNodeData,
 } from "./types";
 
 export const TOPOLOGY_FILE_VERSION = 1;
@@ -123,6 +126,7 @@ function cleanNodeData(type: string, data: Raw): Raw {
 function cleanNode(node: Raw): AppNode {
   const type = String(node.type);
   const position = node.position as Raw;
+  const data = cleanNodeData(type, node.data as Raw);
   const style = isRecord(node.style)
     ? defined({ width: size(node.style.width), height: size(node.style.height) })
     : {};
@@ -130,11 +134,14 @@ function cleanNode(node: Raw): AppNode {
     id: node.id,
     type,
     position: { x: coordinate(position.x), y: coordinate(position.y) },
-    ...defined({ width: size(node.width), height: size(node.height) }),
+    // Which size of card the distances were made for. See `card-size.ts`.
+    ...(type === "component"
+      ? cardSize(data as unknown as TopologyNodeData)
+      : defined({ width: size(node.width), height: size(node.height) })),
     ...(Object.keys(style).length > 0 ? { style } : {}),
     ...(node.parentId ? { parentId: node.parentId } : {}),
     ...(type === "group-container" ? { zIndex: -1 } : {}),
-    data: cleanNodeData(type, node.data as Raw),
+    data,
   } as AppNode;
 }
 
@@ -182,7 +189,10 @@ export function serializeTopology(
   return JSON.stringify(
     {
       version: TOPOLOGY_FILE_VERSION,
-      nodes: nodes.map(stripTransient),
+      nodes: nodes.map((node) => ({
+        ...stripTransient(node),
+        ...(isPart(node) && cardSize(node.data)),
+      })),
       edges: edges.map(stripTransient),
       ...(run ? { run } : {}),
     },
@@ -309,6 +319,7 @@ export function parseTopology(text: string) {
   const ids = new Set(topology.nodes.map((node) => node.id));
   return {
     ...topology,
+    nodes: makeRoom(topology.nodes, (raw as Raw).nodes),
     run: sanitizeRunSettings(isRecord(raw) ? raw.run : undefined, ids),
   };
 }

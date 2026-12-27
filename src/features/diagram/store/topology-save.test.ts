@@ -58,7 +58,9 @@ it("keeps a diagram edited through the store", () => {
     outages: [{ id: "b", from: 30, until: 90 }],
   };
   expect(parseTopology(serializeTopology(nodes, edges, run))).toEqual({
-    nodes,
+    nodes: nodes.map((node) =>
+      node.type === "component" ? { ...node, width: 176, height: 104 } : node,
+    ),
     edges,
     run,
   });

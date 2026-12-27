@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, projectShares, topologies } from "@/server/db/schema";
 import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
+import { makeRoom } from "@/lib/topology/card-size";
 import { isUuid } from "@/lib/utils";
 
 // 32 random bytes encoded as base64url are always 43 characters.
@@ -47,5 +48,7 @@ export async function getSharedProject(token: string) {
     .where(eq(projectShares.token, token))
     .limit(1);
 
-  return row ? { ...row, run: sanitizeRunSettings(row.run) } : null;
+  return row
+    ? { ...row, nodes: makeRoom(row.nodes), run: sanitizeRunSettings(row.run) }
+    : null;
 }

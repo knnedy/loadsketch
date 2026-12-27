@@ -87,6 +87,10 @@ The stage that fixes each open one is in `HANDOFF.md`.
   puts the page's styles in the picture once instead of on every element. 120 components
   went from 18 s to 1.6 s, and the largest design takes 2.8 s. Checked in Chromium only:
   try Firefox and Safari before launch.
+- **Fixed: diagrams from before the redesign looked cramped.** They are spread out when
+  read, and stored that way with the next save. Saves now keep the size of each card. Older
+  saves are told apart by where traffic sits, which can be wrong for a diagram made on this
+  branch before the fix: it then opens about 14% wider apart, once.
 - **Open: a long link label hides behind the cards** when they are close, as in the
   Resilient API template during a run.
 - **Tests cover logic only:** no component, server action or browser tests.
