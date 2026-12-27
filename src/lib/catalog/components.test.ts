@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { categories, componentCatalog } from "./components";
 import file from "./logos.json";
 import { ownKinds, searchCatalog } from "./search";
+import { basicIds, knownIds, startGroups } from "./start";
 
 const logos = file as unknown as {
   prefix: string;
@@ -15,6 +16,12 @@ const shipped = new Set(
 const found = (query: string) => searchCatalog(query).map((item) => item.id);
 
 describe("the catalog", () => {
+  it("opens with components that exist, each once", () => {
+    const shown = startGroups.flatMap(({ items }) => items.map((item) => item.id));
+    expect(shown).toEqual([...basicIds, ...knownIds]);
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+
   it("has a logo in the app for every component", () => {
     const missing = componentCatalog.filter((item) => !shipped.has(item.icon));
     expect(missing.map((item) => item.label)).toEqual([]);

@@ -129,6 +129,8 @@ will judge them once the name is decided.
 
 The settings of a component and of a link were redesigned (`src/features/workspace/settings`): what it can
 take and its copies lead, connections can be followed, and a link is drawn between its two ends.
+Adding a component is now a grid of logos by kind (`component-picker.tsx`, `src/lib/catalog/start.ts`),
+templates show their picture, and the bar at the bottom has words.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

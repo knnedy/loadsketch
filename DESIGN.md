@@ -18,6 +18,10 @@ and **Stop** goes back to the design.
   templates, group, note, tidy up, undo and redo. While running it becomes the player:
   play, the timeline, speed and traffic.
 - **The library** opens above that bar and closes after one pick, a drag or a click away.
+  It is a grid of logos with the kinds beside it, and opens with twenty to start from, so
+  nobody faces the whole list. The arrow keys move through it as it looks.
+- **The tools have their names** beside them where there is room, and say what they do when
+  pointed at.
 - **Top left is what happened,** only while running: what broke, what to do and three
   figures. "More" has what came close, where time goes, every number and how they are
   worked out. Closed, it keeps the headline.

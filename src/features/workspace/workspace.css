@@ -65,8 +65,18 @@
   }
 }
 
-.library-list [cmdk-group-heading] {
-  padding: 12px 8px 4px;
+/* The kinds stand beside the components, or in a row above them on a phone. */
+.picker-shelves {
+  overflow: auto;
+  scrollbar-width: none;
+}
+.picker-group [cmdk-group-heading] {
+  padding: 12px 6px 6px;
   font-size: 12px;
   color: var(--muted-foreground);
+}
+.picker-group [cmdk-group-items] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 2px;
 }

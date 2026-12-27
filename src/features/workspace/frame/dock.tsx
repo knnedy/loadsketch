@@ -17,8 +17,11 @@ import {
   useTopologyTemporalStore,
 } from "@/features/diagram/store/topology-provider";
 
+// The word is beside the icon when there is room. The bubble then says what
+// it does, and otherwise what it is called.
 function Tool({
   label,
+  hint,
   keys,
   pressed,
   disabled,
@@ -26,6 +29,7 @@ function Tool({
   children,
 }: {
   label: string;
+  hint?: string;
   keys?: string;
   pressed?: boolean;
   disabled?: boolean;
@@ -39,12 +43,20 @@ function Tool({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className="group/tool press relative grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-pressed:bg-(--hover) aria-pressed:text-foreground [&_svg]:size-4.5">
+      className={`group/tool press relative flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg text-[13px] font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-pressed:bg-(--hover) aria-pressed:text-foreground ${hint ? "min-[1180px]:px-2.5" : ""} [&_svg]:size-4.5`}>
       {children}
+      {hint && <span className="max-[1179px]:hidden">{label}</span>}
       <span
         aria-hidden
         className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background opacity-0 transition-opacity duration-100 group-hover/tool:opacity-100 group-hover/tool:delay-300 group-focus-visible/tool:opacity-100 group-aria-pressed/tool:hidden">
-        {label}
+        {hint ? (
+          <>
+            <span className="min-[1180px]:hidden">{label}</span>
+            <span className="max-[1179px]:hidden">{hint}</span>
+          </>
+        ) : (
+          label
+        )}
         {keys && <span className="ml-1.5 opacity-60">{keys}</span>}
       </span>
     </button>
@@ -82,16 +94,16 @@ export function Dock() {
         </span>
       </button>
       <Line />
-      <Tool label="Templates" pressed={library?.tab === "templates"} onClick={() => show("templates")}>
+      <Tool label="Templates" hint="Start from a finished design" pressed={library?.tab === "templates"} onClick={() => show("templates")}>
         <LayoutTemplate />
       </Tool>
-      <Tool label="Group" keys={keyText("mod", "G")} onClick={addGroup}>
+      <Tool label="Group" hint="A box around what belongs together" keys={keyText("mod", "G")} onClick={addGroup}>
         <Group />
       </Tool>
-      <Tool label="Note" onClick={() => addNote()}>
+      <Tool label="Note" hint="Write something beside your design" onClick={() => addNote()}>
         <StickyNote />
       </Tool>
-      <Tool label="Tidy up" disabled={empty} onClick={tidy}>
+      <Tool label="Tidy up" hint="Line everything up neatly" disabled={empty} onClick={tidy}>
         <Wand2 />
       </Tool>
       <Line />
