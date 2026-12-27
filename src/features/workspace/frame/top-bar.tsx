@@ -17,7 +17,7 @@ import {
   Maximize,
   Search,
   Share2,
-  Wand2,
+  AlignStartVertical,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { secondary } from "@/components/buttons";
@@ -68,7 +68,7 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
               <Divider />
               <Item icon={<Search />} disabled={empty} keys={["/"]} onSelect={() => openPanel("search")}>Find in the diagram</Item>
               <Item icon={<Maximize />} disabled={empty} keys={["mod", "0"]} onSelect={showAll}>Show everything</Item>
-              <Item icon={<Wand2 />} disabled={empty} onSelect={tidy}>Tidy up</Item>
+              <Item icon={<AlignStartVertical />} disabled={empty} onSelect={tidy}>Tidy up</Item>
               <CheckItem checked={showMiniMap} onChange={toggleMiniMap}>Small map</CheckItem>
               <CheckItem checked={snapToGrid} onChange={toggleSnapToGrid}>Snap to grid</CheckItem>
               <Divider />

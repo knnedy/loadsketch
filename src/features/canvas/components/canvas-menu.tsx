@@ -10,7 +10,7 @@ import {
   PowerOff,
   StickyNote,
   Trash2,
-  Wand2,
+  AlignStartVertical,
 } from "lucide-react";
 import { Divider, Item, popup } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
@@ -118,7 +118,7 @@ function CanvasItems({ at }: { at?: Point }) {
         Add a group
       </Item>
       <Divider />
-      <Item icon={<Wand2 />} onSelect={tidy}>
+      <Item icon={<AlignStartVertical />} onSelect={tidy}>
         Tidy up
       </Item>
       <Item icon={<Maximize />} onSelect={showAll}>

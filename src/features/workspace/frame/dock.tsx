@@ -8,7 +8,7 @@ import {
   Redo2,
   StickyNote,
   Undo2,
-  Wand2,
+  AlignStartVertical,
 } from "lucide-react";
 import { keyText } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
@@ -104,7 +104,7 @@ export function Dock() {
         <StickyNote />
       </Tool>
       <Tool label="Tidy up" hint="Line everything up neatly" disabled={empty} onClick={tidy}>
-        <Wand2 />
+        <AlignStartVertical />
       </Tool>
       <Line />
       <Tool label="Undo" keys={keyText("mod", "Z")} disabled={!canUndo} onClick={undo}>

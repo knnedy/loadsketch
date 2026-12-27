@@ -172,6 +172,10 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] A long link label hides behind the cards when they are close
 - [ ] No component, server action or browser tests in the repo
 - [ ] Check the first CI run on GitHub
+- [ ] One test of the limits (`limits.test.ts`, "agrees with the engine's own climb") can pass its
+  20 seconds on a busy computer, so watch it in CI
+- [ ] Share, version history, save as template, copy, and rename and delete still have the look from
+  before the redesign, and say "snapshot" and "regenerate"
 
 **Very last**
 
