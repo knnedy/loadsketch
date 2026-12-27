@@ -125,7 +125,7 @@ describe("order pipeline", () => {
   it("serves steady load with nothing dropped or lost", () => {
     const { last } = simulate(source, 100);
 
-    expect(last.totals.goodput).toBeCloseTo(200, 6);
+    expect(last.totals.goodput).toBeCloseTo(60, 6);
     expect(last.totals.dropped).toBeCloseTo(0, 6);
     expect(last.totals.lost).toBeCloseTo(0, 6);
   });
@@ -133,9 +133,9 @@ describe("order pipeline", () => {
   it("keeps the orders waiting with the worker killed", () => {
     const { last, idOf } = simulate(source, 50, { down: ["background-worker"] });
 
-    expect(last.totals.goodput).toBeCloseTo(200, 6);
+    expect(last.totals.goodput).toBeCloseTo(60, 6);
     expect(last.totals.lost).toBeCloseTo(0, 6);
-    expect(last.nodes[idOf("sqs")].queue).toBeCloseTo(1000, 6);
+    expect(last.nodes[idOf("sqs")].queue).toBeCloseTo(300, 6);
   });
 
   it("retries, then short-circuits, with Stripe killed", () => {
@@ -143,14 +143,14 @@ describe("order pipeline", () => {
 
     expect(peak(frames, (f) => f.totals.retries)).toBeGreaterThan(0);
     expect(peak(frames, (f) => f.totals.shortCircuited)).toBeGreaterThan(0);
-    expect(last.totals.goodput).toBeCloseTo(200, 6);
+    expect(last.totals.goodput).toBeCloseTo(60, 6);
   });
 
   it("sheds a 3× spike at the gateway and builds a queue backlog", () => {
     const { last, idOf } = simulate(source, 200, { load: 3 });
 
-    expect(last.totals.throttled).toBeGreaterThan(100);
-    expect(last.nodes[idOf("sqs")].queue).toBeGreaterThan(3000);
+    expect(last.totals.throttled).toBeGreaterThan(50);
+    expect(last.nodes[idOf("sqs")].queue).toBeGreaterThan(700);
     expect(last.totals.goodput).toBeLessThan(last.totals.generated);
   });
 });

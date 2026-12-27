@@ -62,7 +62,7 @@ describe("what went wrong", () => {
   });
 
   it("explains a component with no waiting line, and lists later failures", () => {
-    const { problem, notes } = find(base, 6);
+    const { problem, notes } = find(change(API, { buffer: 0 }), 6);
     expect(problem!.id).toBe(API);
     expect(problem!.why).toMatch(/no waiting line/);
     expect(notes[0]).toMatchObject({ target: { id: DB }, tone: "hot" });

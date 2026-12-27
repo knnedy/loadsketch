@@ -102,11 +102,14 @@ Agreed with the user, in this order:
 
 - [x] Queues keep what their readers can't take (`src/lib/simulation/handover.ts`, ADR 2). A full
   queue names the worker behind it, and the fix grows or brings back that worker
-
 - [x] Response times cover answered requests only, and an instant refusal no longer counts
   as a full wait. Retry storms are within 20% of the reference (`outcome.ts`, ADR 2)
+- [x] Every component has its own defaults (`src/lib/simulation/profiles.ts`, ADR 3): 50
+  published by the maker with a link, the rest our estimates. Servers keep 511 waiting
+- [x] The settings say where the numbers come from. The templates and the home page demo use
+  the new numbers, and a test checks that they lose nothing at first and one fix is enough
 
-Next: room to wait, then defaults with sources, then the templates and the home page demo.
+**Stop here for the user's review, then Part C.**
 
 **Part C, new features.** Suggested order: copy a shared design, compare two runs,
 autoscaling, slow or cut links, capacity report. Choose with `/grill-with-docs`.
@@ -120,9 +123,6 @@ Every issue found goes in the stage that will fix it. Details are in
 
 **Stage 5, features**
 
-- [ ] Most components have no buffer, so bursts lose nothing and latency stays flat
-  until 100% load. Fix first, with realistic component defaults
-- [ ] 193 components share 8 presets (finding 5)
 - [ ] A message whose worker fails is not put back in the queue
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components

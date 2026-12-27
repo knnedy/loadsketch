@@ -13,7 +13,9 @@ import {
   formatLatency,
   latencyTitle,
 } from "@/lib/simulation/latency-display";
-import { PRESETS, type PresetKey } from "@/lib/simulation/presets";
+import type { PresetKey } from "@/lib/simulation/presets";
+import { baseOf, profileFor } from "@/lib/simulation/profiles";
+import type { SimNode } from "@/lib/simulation/types";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { lookOf } from "@/lib/topology/kinds";
 import { clock, limitOf, perSecond, readingOf } from "@/lib/simulation/recording";
@@ -68,15 +70,21 @@ const main: Record<PresetKey, Key[]> = {
 };
 const every: Key[] = ["buffer", "timeoutMs", "rateLimit", "rateBurst", "latencyMs", "failRate"];
 
-function moreOf(preset: PresetKey, data: TopologyNodeData) {
+// A published rate limit is the first thing to know about a service.
+const mainOf = (preset: PresetKey, base: SimNode) =>
+  base.rateLimit > 0 && !main[preset].includes("rateLimit")
+    ? [...main[preset], "rateLimit" as const]
+    : main[preset];
+
+function moreOf(preset: PresetKey, data: TopologyNodeData, base: SimNode) {
   if (preset === "client") return [];
   return every.filter((key) => {
-    if (main[preset].includes(key)) return false;
+    if (mainOf(preset, base).includes(key)) return false;
+    if (key === "rateBurst") return !!(data.rateLimit ?? base.rateLimit);
     if (preset === "external") return key === "rateLimit";
-    if (key === "rateBurst") return !!data.rateLimit;
     if (preset === "queue") return key !== "latencyMs";
     // Nothing waits without a waiting line, so nothing can give up.
-    if (key === "timeoutMs") return !!(data.buffer ?? PRESETS[preset].buffer);
+    if (key === "timeoutMs") return !!(data.buffer ?? base.buffer);
     return true;
   });
 }
@@ -84,10 +92,39 @@ function moreOf(preset: PresetKey, data: TopologyNodeData) {
 function specOf(key: Key, preset: PresetKey) {
   const spec = specs[key];
   if (preset !== "queue") return spec;
-  if (key === "capacity") return { ...spec, label: "Delivers", hint: "Messages each consumer takes per second." };
-  if (key === "instances") return { ...spec, label: "Consumers", hint: "They take messages side by side." };
+  if (key === "capacity") return { ...spec, label: "Can pass on", hint: "Messages each copy sends out per second, if there is room for them." };
+  if (key === "instances") return { ...spec, label: "Copies", hint: "Also called brokers, shards or partitions." };
   if (key === "timeoutMs") return { ...spec, label: "Drops after", hint: "Older messages are thrown away without telling anyone." };
   return spec;
+}
+
+// Where the numbers come from before anyone changes them.
+function Origin({ data }: { data: TopologyNodeData }) {
+  const { estimate, source } = profileFor(data.componentId, data.category);
+  return (
+    <Section title="Where these numbers come from">
+      <div className="space-y-1.5 text-xs leading-4.5 text-pretty text-muted-foreground">
+        {source && (
+          <p>
+            <span className="text-foreground">
+              {source.basis === "limit" ? "Published limit:" : "The maker's own test:"}
+            </span>{" "}
+            {source.says}{" "}
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noreferrer"
+              className="whitespace-nowrap text-primary hover:underline">
+              Read it<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
+        )}
+        <p>
+          <span className="text-foreground">Our estimate:</span> {estimate}
+        </p>
+      </div>
+    </Section>
+  );
 }
 
 function OutageControls({ id, name }: { id: string; name: string }) {
@@ -150,9 +187,9 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const fix = useFix();
   const { config, now } = useNow(id);
   const { preset } = lookOf(data);
-  const base = PRESETS[preset];
+  const base = baseOf(data.componentId, data.category);
   const source = preset === "client";
-  const more = moreOf(preset, data);
+  const more = moreOf(preset, data, base);
   const changed = more.filter((key) => data[key] !== undefined);
 
   const set = (key: Key, patch: NodeConfigPatch) =>
@@ -250,7 +287,8 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
           )}
         </div>
       )}
-      <Section>{fields(main[preset])}</Section>
+      <Section>{fields(mainOf(preset, base))}</Section>
+      {!source && <Origin data={data} />}
       {(source || preset === "loadBalancer" || preset === "compute" || preset === "gateway") && (
         <Section title="Sends each request to">
           <Choice

@@ -1,6 +1,6 @@
 import type { TopologyNodeData } from "@/lib/topology/types";
-import { presetFor } from "./catalog-presets";
 import type { EdgeInput, GraphInput, NodeInput } from "./presets";
+import { profileFor } from "./profiles";
 
 interface TopologyNodeLike {
   id: string;
@@ -27,9 +27,11 @@ function numberOrUndefined(value: unknown): number | undefined {
 }
 
 function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
+  const { preset, defaults } = profileFor(data.componentId, data.category);
   return {
     id,
-    preset: presetFor(data.componentId, data.category),
+    preset,
+    defaults,
     overrides: {
       capacity: data.capacity,
       instances: data.instances,

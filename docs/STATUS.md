@@ -53,8 +53,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
    ESLint 10 removed. Setting the React version avoids that call.
 4. **Deferred to the very end:** password reset and email verification need an
    email provider.
-5. **Open:** 193 components share 8 presets (`src/lib/simulation/presets.ts`), so
-   PostgreSQL, DynamoDB and Cassandra simulate identically.
+5. **Fixed:** every component has its own profile (`src/lib/simulation/profiles.ts`),
+   with the maker's published limit where there is one. See ADR 3.
 6. **Fixed:** a loop runs if an async call or a queue closes it, and its work
    arrives one tick later. Fully synchronous loops are refused by name.
 7. **Fixed:** the load profile and outages are saved with the project, shown
@@ -78,9 +78,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
 - **Fixed: repeated built-in templates overlapped.** Each lands in free space.
 - **Fixed: latency was 2-10 times too high under load** for components that handle
   several requests at once. See ADR 2.
-- **Open: no buffer by default (high confidence).** Most components lose nothing to
-  bursts and show flat latency until 100% load. At 80% load the engine reports 100%
-  success where a request-by-request simulation gives 87%.
+- **Fixed: no buffer by default.** Servers keep 511 requests waiting. A component set to
+  keep none still loses nothing below 100% load, where single requests would (87% at 80%).
 - **Fixed: latency in retry storms was about 2.5 times too high at p95.**
 - **Open: huge diagrams open slowly (high confidence).** 500 components and 450 links
   take about 2 to 4 s to appear.

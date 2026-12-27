@@ -10,9 +10,9 @@ import { Tile } from "@/components/tile";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRun } from "@/features/run/run-provider";
-import { PRESETS } from "@/lib/simulation/presets";
+import { baseOf } from "@/lib/simulation/profiles";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
-import type { AppNode } from "@/lib/topology/types";
+import type { AppNode, TopologyNodeData } from "@/lib/topology/types";
 import { isNote, isPart, lookOf, nameOf } from "@/lib/topology/kinds";
 import { LinkSettings } from "./link-settings";
 import { PartSettings, specs } from "./part-settings";
@@ -126,14 +126,17 @@ function Contents({ id }: { id: string }) {
   );
 }
 
+const hasLimit = (data: TopologyNodeData) =>
+  Number.isFinite(baseOf(data.componentId, data.category).capacity);
+
 function SeveralSettings({ nodes }: { nodes: AppNode[] }) {
   const { edit, addGroup } = useDiagram();
   const update = useTopologyStore((s) => s.updateSelectedConfig);
   const sized = nodes
     .filter(isPart)
-    .filter((node) => Number.isFinite(PRESETS[lookOf(node.data).preset].capacity));
+    .filter((node) => hasLimit(node.data));
   const shared = (key: "capacity" | "instances") => {
-    const values = sized.map((n) => n.data[key] ?? PRESETS[lookOf(n.data).preset][key]);
+    const values = sized.map((n) => n.data[key] ?? baseOf(n.data.componentId, n.data.category)[key]);
     return { value: values[0], mixed: new Set(values).size > 1 };
   };
   return (
@@ -153,9 +156,7 @@ function SeveralSettings({ nodes }: { nodes: AppNode[] }) {
               {...shared(key)}
               onChange={(next) =>
                 edit(`several:${key}`, () =>
-                  update({ [key]: next }, (data) =>
-                    Number.isFinite(PRESETS[lookOf(data).preset].capacity),
-                  ),
+                  update({ [key]: next }, hasLimit),
                 )
               }
             />

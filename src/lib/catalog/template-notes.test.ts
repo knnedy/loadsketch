@@ -3,7 +3,7 @@ import { findingsOf } from "@/lib/simulation/findings";
 import { fromTopology } from "@/lib/simulation/from-topology";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { resolveGraph } from "@/lib/simulation/presets";
-import { recordRun } from "@/lib/simulation/recording";
+import { findSize, recordRun } from "@/lib/simulation/recording";
 import type { NodeFrame } from "@/lib/simulation/types";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { buildTemplate, firstTask, templates, type TemplateConfig } from "./templates";
@@ -53,9 +53,11 @@ function play(id: string, load: LoadProfile, { down, change = {} }: Options = {}
     const { goodput, generated } = result.frames[second - 1].totals;
     return goodput / generated;
   };
-  const { problem } = findingsOf(result, names);
+  const findings = findingsOf(result, names);
+  const { problem } = findings;
   return {
     ...result,
+    findings,
     at,
     peak,
     answered,
@@ -94,6 +96,28 @@ describe("what the template notes promise", () => {
     expect(summary!.successRate).toBeGreaterThan(0.999);
   });
 
+  // Two are about a service that fails now and then, whatever the traffic.
+  it.each(templates.map((item) => item.id))("%s loses nothing at first", (id) => {
+    expect(["errors", undefined]).toContain(run(id, STEADY).cause);
+  });
+
+  it.each(["url-shortener", "saas-starter"])(
+    "%s, on the home page, breaks and one fix is enough",
+    (id) => {
+      const { graph, findings } = run(id, SPIKE);
+      const { problem } = findings;
+      expect(problem!.fix?.kind).toBe("grow");
+      const target = problem!.fix!.id;
+      const capacity = findSize("capacity", target, graph, SPIKE, [], problem!.id)!;
+      const nodes = graph.nodes.map((node) =>
+        node.id === target ? { ...node, capacity } : node,
+      );
+      const fixed = recordRun({ ...graph, nodes }, SPIKE);
+      expect(findingsOf(fixed, new Map()).problem).toBeNull();
+      expect(fixed.summary!.lost + fixed.summary!.dropped).toBe(0);
+    },
+  );
+
   it("three-tier: Redis hides most of the reads from PostgreSQL", () => {
     const normal = run("three-tier-web-app", STEADY);
     expect(normal.at("PostgreSQL", 50).offered / 2000).toBeLessThan(0.1);
@@ -103,8 +127,9 @@ describe("what the template notes promise", () => {
     expect(less.breaks).toBe("PostgreSQL");
   });
 
-  it("saas: everything stops without Clerk", () => {
-    expect(run("saas-starter", STEADY, { down: "Clerk" }).answered(100)).toBe(0);
+  it("saas: only signing in stops without Clerk", () => {
+    const down = run("saas-starter", STEADY, { down: "Clerk" });
+    expect(down.answered(100)).toBeCloseTo(0.9, 6);
   });
 
   it("ai: the model takes almost all of the time", () => {
@@ -120,12 +145,13 @@ describe("what the template notes promise", () => {
     expect(down.answered(100)).toBeCloseTo(1, 6);
   });
 
-  it("chat: with more copies, only Kafka falls behind", () => {
+  it("chat: with more copies, only the delivery worker falls behind", () => {
     const more = run("chat-app", SPIKE, {
       change: { "WebSocket server": { instances: 6 } },
     });
     expect(more.breaks).toBeNull();
     expect(more.peak("Kafka", waiting)).toBeGreaterThan(100_000);
+    expect(more.at("Delivery worker", 100).utilization).toBe(1);
   });
 
   it("social: posting fails in a spike, reading without the timelines", () => {
@@ -152,7 +178,7 @@ describe("what the template notes promise", () => {
 
   it("orders: they wait for the worker, and none are lost", () => {
     const down = run("order-pipeline", STEADY, { down: "Worker" });
-    expect(down.at("AWS SQS", 120).queue).toBeGreaterThan(11_000);
+    expect(down.at("AWS SQS", 120).queue).toBeGreaterThan(3500);
     expect(down.at("AWS SQS", 245).queue).toBeLessThan(1);
     expect(down.answered(100)).toBeCloseTo(1, 6);
     expect(down.summary!.lost).toBe(0);
@@ -168,8 +194,8 @@ describe("what the template notes promise", () => {
     const spike = run("iot-telemetry", SPIKE);
     expect(spike.peak("Kafka", waiting)).toBeGreaterThan(1_000_000);
     const down = run("iot-telemetry", STEADY, { down: "PagerDuty" });
-    expect(down.at("Alerts", 100).queue).toBeGreaterThan(300);
-    expect(down.at("Alerts", 180).queue).toBeLessThan(1);
+    expect(down.at("Alerts", 100).queue).toBeGreaterThan(30);
+    expect(down.at("Alerts", 185).queue).toBeLessThan(1);
     expect(down.summary!.lost).toBe(0);
     expect(down.peak("TimescaleDB", refused)).toBe(0);
   });

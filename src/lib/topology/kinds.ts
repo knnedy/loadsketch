@@ -1,6 +1,6 @@
 import { componentCatalog } from "@/lib/catalog/components";
-import { presetFor } from "@/lib/simulation/catalog-presets";
 import type { PresetKey } from "@/lib/simulation/presets";
+import { profileFor } from "@/lib/simulation/profiles";
 import type {
   AppNode,
   NodeCategory,
@@ -59,7 +59,7 @@ export function lookOf({
   componentId,
   category,
 }: Pick<TopologyNodeData, "componentId" | "category">): Look {
-  const preset = presetFor(componentId, category);
+  const { preset } = profileFor(componentId, category);
   const item = known.get(componentId);
   return {
     icon: item?.icon ?? "lucide:box",

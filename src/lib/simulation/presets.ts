@@ -17,6 +17,8 @@ export type NodeOverrides = Partial<Omit<SimNode, "id" | "role">>;
 export interface NodeInput {
   id: string;
   preset: PresetKey;
+  // What this kind of component does unless someone changes it.
+  defaults?: NodeOverrides;
   overrides?: NodeOverrides;
 }
 
@@ -245,6 +247,7 @@ export function sanitizeBreakerCooldown(value: unknown): number | undefined {
 export function resolveNode(input: NodeInput): SimNode {
   return {
     ...PRESETS[input.preset],
+    ...input.defaults,
     ...sanitizeOverrides(input.overrides ?? {}),
     id: input.id,
   };

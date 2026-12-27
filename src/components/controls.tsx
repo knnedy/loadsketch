@@ -109,7 +109,7 @@ export function Field({
   const [draft, setDraft] = useState<string | null>(null);
   const set = (next: number) => onChange(Math.min(limit, Math.max(min, next)));
   const commit = () => {
-    const next = Number(draft);
+    const next = Number(draft?.replaceAll(",", ""));
     if (draft?.trim() && Number.isFinite(next) && (mixed || next !== value)) {
       set(next);
     }
@@ -117,8 +117,8 @@ export function Field({
   };
   const doubles = scale === "double";
   const isOff = !!off && value === 0 && !mixed;
-  const shown = mixed ? "" : isOff ? off : value;
-  const text = mixed ? "Mixed" : isOff ? off : `${value}${unit}`;
+  const shown = mixed ? "" : isOff ? off : value.toLocaleString("en");
+  const text = mixed ? "Mixed" : isOff ? off : `${value.toLocaleString("en")}${unit}`;
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -142,7 +142,7 @@ export function Field({
             value={draft ?? shown}
             onChange={(event) => setDraft(event.target.value)}
             onFocus={(event) => {
-              setDraft(mixed ? "" : String(value));
+              setDraft(isOff ? "0" : String(shown));
               const { target } = event;
               requestAnimationFrame(() => target.select());
             }}
