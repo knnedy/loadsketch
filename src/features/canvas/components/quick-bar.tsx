@@ -9,6 +9,7 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { isArea, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { useRun } from "@/features/run/run-provider";
+import { NoteColours } from "../notes/note-colours";
 
 function Action({
   label,
@@ -36,7 +37,6 @@ export function QuickBar() {
   const selected = useTopologyStore(
     useShallow((s) => s.nodes.filter((node) => node.selected)),
   );
-  const updateNoteColor = useTopologyStore((s) => s.updateNoteColor);
   const updateGroupColor = useTopologyStore((s) => s.updateGroupColor);
   const writing = useTopologyStore((s) => s.writing);
   const readOnly = useTopologyStore((s) => s.readOnly);
@@ -52,7 +52,8 @@ export function QuickBar() {
   const canGroup = !readOnly && several && selected.every((item) => !isArea(item));
   const down = outages.some((outage) => outage.id === node.id);
   const breakable = running && !several && isPart(node) && lookOf(node.data).preset !== "client";
-  const colour = !readOnly && !several && !isPart(node) ? (node.data as { color: string }).color : null;
+  const single = !readOnly && !several;
+  const colour = single && isArea(node) ? (node.data as { color: string }).color : null;
 
   // The captions of a run appear in the same place, and matter more then.
   const quietGroup = running && !several && isArea(node);
@@ -75,13 +76,10 @@ export function QuickBar() {
         {colour && (
           <Colours
             value={colour}
-            onChange={(next) =>
-              isNote(node)
-                ? updateNoteColor(node.id, next)
-                : updateGroupColor(node.id, next)
-            }
+            onChange={(next) => updateGroupColor(node.id, next)}
           />
         )}
+        {single && isNote(node) && <NoteColours id={node.id} />}
         {canGroup && (
           <button
             type="button"

@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -29,14 +28,12 @@ const itemKey = (state: SlashState) =>
 
 export function NoteEditor({
   text,
-  color,
   editable,
   tools,
   onCommit,
   onFinish,
 }: {
   text: string;
-  color: string;
   editable: boolean;
   // The toolbar, shown while writing.
   tools: (editor: Editor) => ReactNode;
@@ -179,7 +176,6 @@ export function NoteEditor({
           ? "nodrag"
           : "overflow-hidden select-none",
       )}
-      style={{ "--note": color } as CSSProperties}
       // While typing, keys belong to the note and not to canvas shortcuts.
       onKeyDown={editable ? (event) => event.stopPropagation() : undefined}>
       <EditorContent editor={editor} />

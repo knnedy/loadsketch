@@ -79,6 +79,9 @@ and **Stop** goes back to the design.
   protocol, share, retries and breaker. Dashed means the sender doesn't wait.
 - **Notes** are coloured paper, so they are never taken for a component. They are as
   tall as their text, and boxes can be ticked without opening them.
+- **A note has ten papers and eight text colours,** in one small window that shows each as it
+  would look. Every text colour can be read on every paper. In the dark theme paper stays
+  light but dimmer: dark paper was tried, and yellow and orange turned to mud.
 - **Quick actions** sit above a selection and in the right-click menu.
 - **Comparing** has no button. After a change, the results card says "You changed" and turns
   its totals into a table with Before and Now. The player gets a dashed line for before.

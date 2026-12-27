@@ -7,7 +7,7 @@ import type {
   TopologyNoteData,
 } from "@/lib/topology/types";
 import { componentCatalog } from "./components";
-import { groupColorPalette } from "./group-colors";
+import { NOTE_COLOR } from "./note-colors";
 import { NOTE_GAP, PAD, STEP, TITLE } from "@/lib/topology/grid";
 import { CARD, CLIENT, isTraffic } from "@/lib/topology/kinds";
 
@@ -182,7 +182,7 @@ export function buildTemplate(
       y: origin.y + all.y + all.height + NOTE_GAP,
     },
     style: { width: NOTE.width, height: NOTE.height },
-    data: { text: template.note, color: groupColorPalette[2] },
+    data: { text: template.note, color: NOTE_COLOR },
   };
 
   const edges = template.edges.map(

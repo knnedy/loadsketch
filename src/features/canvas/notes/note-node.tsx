@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, type CSSProperties, type MouseEvent } from "react";
+import "./note-colors.css";
+import { memo, type MouseEvent } from "react";
 import {
   NodeResizeControl,
   ResizeControlVariant,
@@ -8,6 +9,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { inkOf, paperOf } from "@/lib/catalog/note-colors";
 import type { TopologyNoteData } from "@/lib/topology/types";
 import { useFar } from "../hooks/use-far";
 import { NoteEditor } from "./note-editor";
@@ -61,10 +63,10 @@ export const NoteNode = memo(function NoteNode({
         onDoubleClick={() => !readOnly && write(id)}
         data-far={(far && !editing && !empty) || undefined}
         className={`note relative min-h-24 rounded-[10px] px-4.5 py-4 ${selected || editing ? "is-selected" : ""} ${editing ? "nopan" : ""}`}
-        style={{ "--own": data.color } as CSSProperties}>
+        data-paper={paperOf(data.color).id}
+        data-ink={inkOf(data.ink)}>
         <NoteEditor
           text={data.text}
-          color={data.color}
           editable={editing}
           tools={(editor) => (
             <NoteToolbar id={id} editor={editor} onDone={() => write(null)} />
@@ -73,7 +75,7 @@ export const NoteNode = memo(function NoteNode({
           onFinish={() => write(null)}
         />
         {empty && !editing && !readOnly && (
-          <p className="pointer-events-none absolute top-4 left-4.5 text-[13px] opacity-70">
+          <p className="pointer-events-none absolute top-4 left-4.5 text-[13px] text-(--soft)">
             Double-click to write
           </p>
         )}

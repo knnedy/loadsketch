@@ -27,24 +27,24 @@
   background: color-mix(in oklab, var(--own) 5%, transparent);
 }
 
-/* A note is coloured paper with ink of the same colour, so it is never taken
-   for a component. It is as tall as its text. */
+/* A note is coloured paper, so it is never taken for a component. It is as tall
+   as its text. Its colours are in `note-colors.css`. */
 .react-flow__node-note {
   height: auto !important;
 }
 .react-flow .note {
-  --paper: color-mix(in oklab, var(--own) 24%, white);
-  --ink: color-mix(in oklab, var(--own) 22%, oklch(0.24 0.01 215));
-  --soft: color-mix(in oklab, var(--ink) 72%, var(--paper));
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 1px 1px oklch(0.2 0.02 215 / 8%), 0 6px 14px -4px oklch(0.2 0.02 215 / 14%);
-  transition: box-shadow 160ms ease;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--matching) 12%, transparent),
+    0 6px 14px -4px oklch(0.2 0.02 215 / 14%);
+  transition:
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
 }
 .dark .react-flow .note {
-  --paper: color-mix(in oklab, var(--own) 30%, oklch(0.2 0.005 215));
-  --ink: color-mix(in oklab, var(--own) 16%, white);
-  box-shadow: 0 1px 1px oklch(0 0 0 / 30%), 0 6px 14px -4px oklch(0 0 0 / 45%);
+  box-shadow: 0 6px 14px -4px oklch(0 0 0 / 45%);
 }
 .react-flow .note.is-selected {
   box-shadow: 0 0 0 2px var(--primary);
@@ -56,6 +56,9 @@
   --border: color-mix(in oklab, var(--ink) 22%, transparent);
   --muted: color-mix(in oklab, var(--ink) 10%, transparent);
   line-height: 1.5;
+}
+.react-flow .note-prose ::selection {
+  background: color-mix(in oklab, var(--ink) 24%, transparent);
 }
 .react-flow .note-prose h1 {
   font-size: 17px;

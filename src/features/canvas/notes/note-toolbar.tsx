@@ -2,6 +2,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { NodeToolbar, Position } from "@xyflow/react";
+import { NoteColours } from "./note-colours";
 import { NOTE_TOOLS, useActiveTools } from "./note-formats";
 
 // Shown for as long as a note is being written, so nothing has to be selected
@@ -42,6 +43,8 @@ export function NoteToolbar({
             ))}
           </div>
         ))}
+        <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+        <NoteColours id={id} writing />
         <span aria-hidden className="mx-1 h-4 w-px bg-border" />
         <button
           type="button"

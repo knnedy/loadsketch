@@ -1,3 +1,4 @@
+import { NOTE_COLOR } from "@/lib/catalog/note-colors";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { markersForDirection } from "@/lib/topology/markers";
 import type {
@@ -134,7 +135,7 @@ export const sample: InitialTopology = {
       style: { width: column(2) - GAP, height: 164 },
       data: {
         text: "# Flash sale\n\nTraffic triples at **1:00** for two minutes. One request in ten places an order.\n\n- [ ] Find what gives up first\n- [ ] Fix it, then try a bigger spike",
-        color: "#E8A93D",
+        color: NOTE_COLOR,
       },
     },
   ],

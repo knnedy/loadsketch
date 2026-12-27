@@ -1,5 +1,6 @@
 import { componentCatalog } from "@/lib/catalog/components";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
+import { inkOf, NOTE_COLOR } from "@/lib/catalog/note-colors";
 import {
   sanitizeBackoff,
   sanitizeBreakerCooldown,
@@ -81,10 +82,8 @@ function label(value: unknown, fallback: string): string {
     : fallback;
 }
 
-function color(value: unknown): string {
-  return typeof value === "string" && HEX_COLOR.test(value)
-    ? value
-    : groupColorPalette[0];
+function color(value: unknown, fallback: string): string {
+  return typeof value === "string" && HEX_COLOR.test(value) ? value : fallback;
 }
 
 function coordinate(value: unknown): number {
@@ -101,7 +100,7 @@ function size(value: unknown): number | undefined {
 // and valid ones are clamped to the engine's ranges.
 function cleanNodeData(type: string, data: Raw): Raw {
   if (type === "group-container") {
-    return { label: label(data.label, "Group"), color: color(data.color) };
+    return { label: label(data.label, "Group"), color: color(data.color, groupColorPalette[0]) };
   }
   if (type === "note") {
     const text = typeof data.text === "string" ? data.text : "";
@@ -110,7 +109,12 @@ function cleanNodeData(type: string, data: Raw): Raw {
         `A note is too long. The limit is ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`,
       );
     }
-    return { text, color: color(data.color) };
+    const ink = inkOf(data.ink);
+    return {
+      text,
+      color: color(data.color, NOTE_COLOR),
+      ...(ink === "matching" ? {} : { ink }),
+    };
   }
   const item = catalogById.get(String(data.componentId));
   if (!item) throw new Error(`Unknown component: ${String(data.componentId)}.`);

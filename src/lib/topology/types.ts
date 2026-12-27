@@ -44,6 +44,8 @@ export interface TopologyGroupData extends Record<string, unknown> {
 export interface TopologyNoteData extends Record<string, unknown> {
   text: string;
   color: string;
+  // The colour of the text, when it isn't the one that matches the paper.
+  ink?: string;
 }
 
 export interface TopologyEdgeData extends Record<string, unknown> {

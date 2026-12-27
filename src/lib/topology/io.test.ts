@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTemplate, templates } from "@/lib/catalog/templates";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
+import { NOTE_COLOR } from "@/lib/catalog/note-colors";
 import { cardSize } from "./card-size";
 import { isPart } from "./kinds";
 import { MAX_LABEL_LENGTH, MAX_NOTE_LENGTH } from "./limits";
@@ -117,7 +118,13 @@ describe("validateTopology drops what the app does not write", () => {
 
   it("replaces a color that is not a plain hex value", () => {
     const [saved] = nodesOf(note("n", { color: "url(https://example.com)" }));
-    expect(saved.data.color).toBe(groupColorPalette[0]);
+    expect(saved.data.color).toBe(NOTE_COLOR);
+  });
+
+  it("keeps the text colour of a note only when there is such a colour", () => {
+    const [known, unknown] = nodesOf(note("a", { ink: "blue" }), note("b", { ink: "x;color:red" }));
+    expect(known.data.ink).toBe("blue");
+    expect(unknown.data).not.toHaveProperty("ink");
   });
 
   it("falls back when text or edge settings have the wrong type", () => {

@@ -26,6 +26,9 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
   the colour of the text on its tile, so it shows in dark too.
 - `data-kind` sets the soft tint behind a logo. There are six kinds, in
   `src/lib/topology/kinds.ts`. None is red or amber.
+- Notes have colours of their own, in `src/features/canvas/notes/note-colors.css`. `data-paper`
+  and `data-ink` set `--paper`, `--ink` and `--soft`. A test reads that file and checks every
+  text colour on every paper, in both themes: at least 5.5, and 4.5 for quieter text.
 - The names shadcn components use (`--popover`, `--accent`, `--destructive`) point at the
   tokens above.
 - `src/app/tokens.test.ts` checks that text has a contrast of at least 4.5 in both themes.

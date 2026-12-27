@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { TopologyGroupData, TopologyNoteData } from "@/lib/topology/types";
 import { groupColorPalette } from "@/lib/catalog/group-colors";
+import { NOTE_COLOR } from "@/lib/catalog/note-colors";
 import { boundsOf, boxOf, isGroup } from "@/lib/topology/placement";
 import type { IdCounters } from "../id-counters";
 import type { AnnotationsSlice, TopologyState } from "../types";
@@ -83,13 +84,12 @@ export const createAnnotationsSlice =
     addNote: (at, width = 200) => {
       const n = counters.next("note");
       const id = `note-${n}`;
-      const color = groupColorPalette[(n - 1) % groupColorPalette.length];
       const newNote = {
         id,
         type: "note",
         position: at ?? { x: 200 + n * 20, y: 400 + n * 20 },
         style: { width, height: 140 },
-        data: { text: "", color } satisfies TopologyNoteData,
+        data: { text: "", color: NOTE_COLOR } satisfies TopologyNoteData,
       };
       set({ nodes: [...get().nodes, newNote] });
       return id;
@@ -105,5 +105,13 @@ export const createAnnotationsSlice =
         nodes: get().nodes.map((n) =>
           n.id === id ? { ...n, data: { ...n.data, color } } : n,
         ),
+      }),
+    updateNoteInk: (id, ink) =>
+      set({
+        nodes: get().nodes.map((n) => {
+          if (n.id !== id) return n;
+          const { ink: _, ...data } = n.data as TopologyNoteData;
+          return { ...n, data: ink === "matching" ? data : { ...data, ink } };
+        }),
       }),
   });

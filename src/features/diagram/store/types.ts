@@ -7,6 +7,7 @@ import type {
 import type { TemporalState } from "zundo";
 import type { StoreApi } from "zustand";
 import type { ComponentDef } from "@/lib/catalog/components";
+import type { InkId } from "@/lib/catalog/note-colors";
 import type { Template } from "@/lib/catalog/templates";
 import type { Point, Size } from "@/lib/topology/placement";
 import type {
@@ -107,6 +108,7 @@ export interface AnnotationsSlice {
   addNote: (at?: Point, width?: number) => string;
   updateNoteText: (id: string, text: string) => void;
   updateNoteColor: (id: string, color: string) => void;
+  updateNoteInk: (id: string, ink: InkId) => void;
 }
 
 export interface DiagramSlice {
