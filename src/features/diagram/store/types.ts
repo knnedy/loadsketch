@@ -128,7 +128,8 @@ export type ActivePanel =
   | "shortcuts"
   | "history"
   | "save-template"
-  | "share";
+  | "share"
+  | "export";
 
 export interface Library {
   tab: "components" | "templates";

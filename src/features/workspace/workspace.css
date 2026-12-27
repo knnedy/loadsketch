@@ -80,3 +80,14 @@
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 2px;
 }
+
+/* The usual squares behind a picture without a background, as light or dark as
+   the page it is meant for. */
+.see-through[data-clear] {
+  --square: oklch(0.93 0.006 205);
+  background: repeating-conic-gradient(var(--square) 0% 25%, var(--paper, white) 0% 50%) 0 0 / 16px 16px;
+}
+.see-through[data-clear="dark"] {
+  --square: oklch(0.27 0.012 212);
+  --paper: oklch(0.21 0.012 212);
+}

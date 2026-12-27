@@ -131,6 +131,8 @@ The settings of a component and of a link were redesigned (`src/features/workspa
 take and its copies lead, connections can be followed, and a link is drawn between its two ends.
 Adding a component is now a grid of logos by kind (`component-picker.tsx`, `src/lib/catalog/start.ts`),
 templates show their picture, and the bar at the bottom has words.
+Export is a dialog with a preview, themes, sizes and "Copy image" (`panels/export-dialog.tsx`). Files are
+named after the project. Copying still has to be tried in Firefox and Safari, like saving.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

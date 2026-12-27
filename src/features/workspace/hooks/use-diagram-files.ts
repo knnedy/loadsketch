@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import { useRunApi } from "@/features/run/run-provider";
 import { settingsOf } from "@/features/run/store/run-store";
-import { downloadBlob, downloadText } from "@/lib/download";
-import { imageScale, renderCanvasToPng } from "@/lib/export-image";
+import { downloadText } from "@/lib/download";
+import { imageSize, renderCanvasToPng, type ImageLook } from "@/lib/export-image";
 import { parseTopology, serializeTopology } from "@/lib/topology/io";
 
 // Drawn smaller than this, the text on a card can't be read.
@@ -19,36 +19,66 @@ const drawn = () =>
     requestAnimationFrame(() => requestAnimationFrame(done)),
   );
 
+// The preview is never drawn larger than it is shown.
+const PREVIEW_SIDE = 1400;
+
+// "Order pipeline" becomes "order-pipeline".
+const fileName = (name: string) =>
+  name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "diagram";
+
+export interface ImageOptions extends ImageLook {
+  // Times the size on the canvas.
+  size: number;
+}
+
 export type DiagramFiles = ReturnType<typeof useDiagramFiles>;
 
-export function useDiagramFiles(onError: (message: string) => void) {
+export function useDiagramFiles(name: string, onError: (message: string) => void) {
   const { getNodes, getNodesBounds } = useReactFlow();
   const store = useTopologyStoreApi();
   const run = useRunApi();
-  const { replace } = useDiagram();
+  const { replace, select } = useDiagram();
+  // One picture at a time, since each changes how the canvas is drawn.
+  const last = useRef<Promise<unknown>>(Promise.resolve());
 
-  const [saving, setSaving] = useState(false);
+  const makeImage = useCallback(
+    ({ size, ...look }: ImageOptions, preview = false) => {
+      const boundsOf = () =>
+        getNodesBounds(getNodes().filter((node) => look.notes || node.type !== "note"));
+      const draw = async () => {
+        const { scale } = imageSize(boundsOf(), size);
+        store.setState({ drawAll: scale < READABLE ? "simple" : "full" });
+        try {
+          await drawn();
+          const bounds = boundsOf();
+          const { width, height } = imageSize(bounds, size);
+          const fit = preview ? Math.min(1, PREVIEW_SIDE / Math.max(width, height)) : 1;
+          const blob = await renderCanvasToPng(bounds, scale * fit, look);
+          return { blob, width, height };
+        } finally {
+          store.setState({ drawAll: null });
+        }
+      };
+      const next = last.current.then(draw, draw);
+      last.current = next;
+      return next;
+    },
+    [getNodes, getNodesBounds, store],
+  );
 
-  async function saveImage() {
-    setSaving(true);
-    const scale = imageScale(getNodesBounds(getNodes()));
-    store.setState({ drawAll: scale < READABLE ? "simple" : "full" });
-    try {
-      await drawn();
-      const image = await renderCanvasToPng(getNodesBounds(getNodes()));
-      downloadBlob(image, "faultscape-diagram.png");
-    } catch {
-      onError("The image couldn't be made. Try again once every logo has loaded.");
-    } finally {
-      store.setState({ drawAll: null });
-      setSaving(false);
-    }
+  const nameOf = (type: string) => `${fileName(name)}.${type}`;
+
+  // The picture is of one moment, without what is selected.
+  function openExport() {
+    select([]);
+    if (store.getState().running && run.getState().playing) run.getState().toggle();
+    store.getState().openPanel("export");
   }
 
   function saveFile() {
     const { nodes, edges } = store.getState();
     const text = serializeTopology(nodes, edges, settingsOf(run.getState()));
-    downloadText(text, "faultscape-diagram.json", "application/json");
+    downloadText(text, nameOf("json"), "application/json");
   }
 
   async function read(file: File) {
@@ -74,5 +104,5 @@ export function useDiagramFiles(onError: (message: string) => void) {
     input.click();
   }
 
-  return { saving, saveImage, saveFile, openFile };
+  return { makeImage, nameOf, openExport, saveFile, openFile };
 }

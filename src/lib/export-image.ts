@@ -3,12 +3,10 @@ import type { Rect } from "@xyflow/react";
 const PADDING = 48;
 // Browsers refuse a canvas much larger than this.
 const MAX_SIDE = 8000;
-const SCALE = 2;
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 // What text takes from the page around the diagram.
 const INHERITED = [
-  "color",
   "font-family",
   "font-size",
   "font-weight",
@@ -18,9 +16,22 @@ const INHERITED = [
 // Motion would be caught halfway, and what is on screen has settled.
 const STILL = "*,::before,::after{animation:none!important;transition:none!important}";
 
-// How much larger than on the canvas things come out.
-export const imageScale = ({ width, height }: Pick<Rect, "width" | "height">) =>
-  Math.min(SCALE, MAX_SIDE / (Math.max(width, height) + PADDING * 2));
+export interface ImageLook {
+  dark: boolean;
+  // Without one, the picture is see-through around the diagram.
+  background: boolean;
+  notes: boolean;
+}
+
+// How large the picture gets, and how much larger than on the canvas that is.
+export function imageSize({ width, height }: Pick<Rect, "width" | "height">, wanted: number) {
+  const scale = Math.min(wanted, MAX_SIDE / (Math.max(width, height) + PADDING * 2));
+  return {
+    scale,
+    width: Math.round((width + PADDING * 2) * scale),
+    height: Math.round((height + PADDING * 2) * scale),
+  };
+}
 
 async function asDataUrl(url: string): Promise<string> {
   const response = await fetch(url);
@@ -110,6 +121,8 @@ function copyOf(viewport: HTMLElement, transform: string) {
   }
   const page = document.createElementNS(XHTML, "div") as HTMLElement;
   const style = getComputedStyle(viewport);
+  // By name, because the picture may be in the other theme.
+  page.style.color = "var(--foreground)";
   for (const name of INHERITED) page.style.setProperty(name, style.getPropertyValue(name));
   page.append(whole);
   return page;
@@ -117,31 +130,43 @@ function copyOf(viewport: HTMLElement, transform: string) {
 
 // Captures everything inside `bounds` as a PNG, whatever part of the diagram
 // is on screen.
-export async function renderCanvasToPng(bounds: Rect): Promise<Blob> {
+export async function renderCanvasToPng(
+  bounds: Rect,
+  wanted: number,
+  { dark, background, notes }: ImageLook,
+): Promise<Blob> {
   const viewport = document.querySelector<HTMLElement>(".react-flow__viewport");
-  const canvas = viewport?.closest(".react-flow");
-  if (!viewport || !canvas) throw new Error("Canvas viewport not found");
+  if (!viewport) throw new Error("Canvas viewport not found");
 
-  const scale = imageScale(bounds);
-  const width = Math.round((bounds.width + PADDING * 2) * scale);
-  const height = Math.round((bounds.height + PADDING * 2) * scale);
+  const { scale, width, height } = imageSize(bounds, wanted);
   const x = (PADDING - bounds.x) * scale;
   const y = (PADDING - bounds.y) * scale;
 
   const page = copyOf(viewport, `translate(${x}px, ${y}px) scale(${scale})`);
+  if (!notes) page.querySelectorAll(".react-flow__node-note").forEach((note) => note.remove());
   const styles = await pageStyles();
 
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(height));
   svg.setAttribute("class", document.documentElement.className);
+  svg.classList.remove("light", "dark");
+  svg.classList.add(dark ? "dark" : "light");
   const style = document.createElementNS(SVG, "style");
   style.textContent = styles + STILL;
   const frame = document.createElementNS(SVG, "foreignObject");
   frame.setAttribute("width", "100%");
   frame.setAttribute("height", "100%");
   frame.append(page);
-  svg.append(style, frame);
+  svg.append(style);
+  if (background) {
+    const paint = document.createElementNS(SVG, "rect");
+    paint.setAttribute("width", "100%");
+    paint.setAttribute("height", "100%");
+    paint.style.fill = "var(--canvas)";
+    svg.append(paint);
+  }
+  svg.append(frame);
 
   const image = new Image();
   const text = new XMLSerializer().serializeToString(svg);
@@ -152,8 +177,6 @@ export async function renderCanvasToPng(bounds: Rect): Promise<Blob> {
   paper.width = width;
   paper.height = height;
   const pen = paper.getContext("2d")!;
-  pen.fillStyle = getComputedStyle(canvas).backgroundColor;
-  pen.fillRect(0, 0, width, height);
   pen.drawImage(image, 0, 0);
   return new Promise((resolve, reject) =>
     paper.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture is empty")))),

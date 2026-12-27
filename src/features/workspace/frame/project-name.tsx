@@ -7,9 +7,11 @@ import type { SavePlace } from "../autosave/place";
 export function ProjectName({
   place,
   initialName,
+  onRename,
 }: {
   place: SavePlace;
   initialName: string;
+  onRename: (name: string) => void;
 }) {
   const [name, setName] = useState(initialName);
   const [draft, setDraft] = useState(initialName);
@@ -22,7 +24,7 @@ export function ProjectName({
     setFailed(false);
     setName(next);
     const result = await place.rename(next).catch(() => null);
-    if (result?.ok) return;
+    if (result?.ok) return onRename(next);
     setName(name);
     setDraft(name);
     setFailed(true);

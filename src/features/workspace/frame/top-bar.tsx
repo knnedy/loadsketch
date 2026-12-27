@@ -11,9 +11,7 @@ import {
   FilePlus,
   FileUp,
   History,
-  ImageDown,
   Keyboard,
-  LoaderCircle,
   LayoutGrid,
   LayoutTemplate,
   Maximize,
@@ -31,7 +29,7 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { RunButton } from "@/features/run/components/run-button";
 import type { SavePlace } from "../autosave/place";
 import { useDiagramFiles, type DiagramFiles } from "../hooks/use-diagram-files";
-import { ExportMenu } from "./export-menu";
+import { ExportDialog } from "../panels/export-dialog";
 import { ProjectName } from "./project-name";
 import { SaveStatus } from "./save-status";
 
@@ -75,8 +73,7 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
               <CheckItem checked={snapToGrid} onChange={toggleSnapToGrid}>Snap to grid</CheckItem>
               <Divider />
               <div className="sm:hidden">
-                <Item icon={<ImageDown />} disabled={empty} onSelect={files.saveImage}>Save as image</Item>
-                <Item icon={<Download />} disabled={empty} onSelect={files.saveFile}>Save as file</Item>
+                <Item icon={<Download />} disabled={empty} onSelect={files.openExport}>Export</Item>
               </div>
               <Item icon={<FileUp />} onSelect={files.openFile}>Open a file</Item>
               <Divider />
@@ -109,7 +106,9 @@ export function TopBar({
 }) {
   const openPanel = useTopologyStore((s) => s.openPanel);
   const [error, setError] = useState<string | null>(null);
-  const files = useDiagramFiles(setError);
+  const [name, setName] = useState(projectName);
+  const files = useDiagramFiles(name, setError);
+  const empty = useTopologyStore((s) => s.nodes.length === 0);
   return (
     <header className="relative flex h-13 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-3.5">
       <div className="flex min-w-0 items-center gap-1">
@@ -122,13 +121,16 @@ export function TopBar({
             <span aria-hidden className="text-(--line)">/</span>
           </span>
         )}
-        <ProjectName place={place} initialName={projectName} />
+        <ProjectName place={place} initialName={projectName} onRename={setName} />
         <ProjectMenu files={files} guest={!user} />
         <SaveStatus place={place} initialVersion={initialVersion} />
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <RunButton />
-        <ExportMenu files={files} />
+        <button type="button" aria-label="Export" disabled={empty} onClick={files.openExport} className={`${secondary} disabled:opacity-40 max-sm:hidden`}>
+          <Download className="size-3.5!" />
+          <span className="max-lg:hidden">Export</span>
+        </button>
         <button type="button" aria-label="Share" onClick={() => openPanel("share")} className="press flex h-9 items-center gap-2 rounded-lg border bg-(--raised) px-3 text-[13px] font-medium hover:bg-(--hover)">
           <Share2 className="size-3.5" />
           <span className="max-lg:hidden">Share</span>
@@ -142,12 +144,7 @@ export function TopBar({
           </>
         )}
       </div>
-      {files.saving && (
-        <p role="status" className={`${notice} text-muted-foreground`}>
-          <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" />
-          Making the image. A large diagram takes a while.
-        </p>
-      )}
+      <ExportDialog files={files} />
       {error && (
         <p role="alert" className={notice}>
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-(--hot)" />
