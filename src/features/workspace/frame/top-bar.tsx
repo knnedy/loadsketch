@@ -8,6 +8,7 @@ import {
   ChevronDown,
   CircleAlert,
   Download,
+  FilePlus,
   FileUp,
   History,
   ImageDown,
@@ -21,11 +22,14 @@ import {
   Wand2,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { secondary } from "@/components/buttons";
 import { CheckItem, Divider, Item, popup } from "@/components/menu";
+import { ThemeButton, ThemeChoices } from "@/components/theme-button";
 import { UserMenu, type AppUser } from "@/features/auth/components/user-menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { RunButton } from "@/features/run/components/run-button";
+import type { SavePlace } from "../autosave/place";
 import { useDiagramFiles, type DiagramFiles } from "../hooks/use-diagram-files";
 import { ExportMenu } from "./export-menu";
 import { ProjectName } from "./project-name";
@@ -34,7 +38,7 @@ import { SaveStatus } from "./save-status";
 const notice =
   "panel absolute top-full left-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-[13px]";
 
-function ProjectMenu({ files }: { files: DiagramFiles }) {
+function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) {
   const router = useRouter();
   const { tidy, showAll } = useDiagram();
   const empty = useTopologyStore((s) => s.nodes.length === 0);
@@ -52,10 +56,15 @@ function ProjectMenu({ files }: { files: DiagramFiles }) {
         <Menu.Portal>
           <Menu.Positioner align="start" sideOffset={6} className="z-50 outline-none">
             <Menu.Popup className={popup}>
-              {/* Wider screens have the link beside the name. */}
-              <div className="md:hidden">
-                <Item icon={<LayoutGrid />} onSelect={() => router.push("/projects")}>All projects</Item>
-              </div>
+              {guest ? (
+                // The time makes each one a new address, so it always starts.
+                <Item icon={<FilePlus />} onSelect={() => router.push(`/design?new=${Date.now()}`)}>New design</Item>
+              ) : (
+                // Wider screens have the link beside the name.
+                <div className="md:hidden">
+                  <Item icon={<LayoutGrid />} onSelect={() => router.push("/projects")}>All projects</Item>
+                </div>
+              )}
               <Item icon={<History />} onSelect={() => openPanel("history")}>Version history</Item>
               <Item icon={<LayoutTemplate />} disabled={empty} onSelect={() => openPanel("save-template")}>Save as template</Item>
               <Divider />
@@ -72,6 +81,12 @@ function ProjectMenu({ files }: { files: DiagramFiles }) {
               <Item icon={<FileUp />} onSelect={files.openFile}>Open a file</Item>
               <Divider />
               <Item icon={<Keyboard />} keys={["?"]} onSelect={() => openPanel("shortcuts")}>Keyboard shortcuts</Item>
+              {guest && (
+                <div className="sm:hidden">
+                  <Divider />
+                  <ThemeChoices />
+                </div>
+              )}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
@@ -81,15 +96,16 @@ function ProjectMenu({ files }: { files: DiagramFiles }) {
 }
 
 export function TopBar({
-  projectId,
+  place,
   projectName,
   initialVersion,
   user,
 }: {
-  projectId: string;
+  place: SavePlace;
   projectName: string;
   initialVersion: number;
-  user: AppUser;
+  // Missing for someone without an account.
+  user?: AppUser;
 }) {
   const openPanel = useTopologyStore((s) => s.openPanel);
   const [error, setError] = useState<string | null>(null);
@@ -98,15 +114,17 @@ export function TopBar({
     <header className="relative flex h-13 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-3.5">
       <div className="flex min-w-0 items-center gap-1">
         <Brand words="never" />
-        <span className="flex items-center gap-1 text-sm text-muted-foreground max-md:hidden">
-          <NextLink href="/projects" className="rounded-md px-1.5 py-1 hover:text-foreground">
-            Projects
-          </NextLink>
-          <span aria-hidden className="text-(--line)">/</span>
-        </span>
-        <ProjectName projectId={projectId} initialName={projectName} />
-        <ProjectMenu files={files} />
-        <SaveStatus projectId={projectId} initialVersion={initialVersion} />
+        {user && (
+          <span className="flex items-center gap-1 text-sm text-muted-foreground max-md:hidden">
+            <NextLink href="/projects" className="rounded-md px-1.5 py-1 hover:text-foreground">
+              Projects
+            </NextLink>
+            <span aria-hidden className="text-(--line)">/</span>
+          </span>
+        )}
+        <ProjectName place={place} initialName={projectName} />
+        <ProjectMenu files={files} guest={!user} />
+        <SaveStatus place={place} initialVersion={initialVersion} />
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <RunButton />
@@ -115,7 +133,14 @@ export function TopBar({
           <Share2 className="size-3.5" />
           <span className="max-lg:hidden">Share</span>
         </button>
-        <span className="ml-1 flex"><UserMenu user={user} /></span>
+        {user ? (
+          <span className="ml-1 flex"><UserMenu user={user} /></span>
+        ) : (
+          <>
+            <span className="max-sm:hidden"><ThemeButton /></span>
+            <NextLink href="/sign-in?redirect=%2Fdesign" className={`${secondary} shrink-0`}>Sign in</NextLink>
+          </>
+        )}
       </div>
       {files.saving && (
         <p role="status" className={`${notice} text-muted-foreground`}>

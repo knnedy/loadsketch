@@ -86,7 +86,23 @@ Agreed with the user, in this order:
 3. ~~The other pages~~ Done: projects, sign-in, sign-up, home, empty, loading, error and
    not found. What the page is for leads it. The logo always leads home, and the home page says
    who is signed in
-4. Stage 5, features. It starts with a plan
+4. Stage 5, features. The plan is approved: A, then B, then choose C with the user
+
+## Stage 5 progress
+
+**Part A, no account needed**
+
+- [x] `/design` is the whole workspace with one design kept in the browser
+  (`src/lib/draft.ts`). Autosave works with both places (`autosave/place.ts`)
+- [x] "Start designing" and "Use this system" open it. Replacing work asks first
+- [x] Signing in moves the design to the account. It has its own id, so a repeat makes no
+  second project, and the browser's copy goes only once the account has it
+
+**Part B, realistic components.** Next: queues, room to wait, retry storms, then defaults with
+sources, then the templates and the home page demo.
+
+**Part C, new features.** Suggested order: copy a shared design, compare two runs,
+autoscaling, slow or cut links, capacity report. Choose with `/grill-with-docs`.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 
@@ -100,16 +116,14 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Most components have no buffer, so bursts lose nothing and latency stays flat
   until 100% load. Fix first, with realistic component defaults
 - [ ] 193 components share 8 presets (finding 5)
-- [ ] A queue keeps sending to a worker that is down, so messages are lost. Real ones
-  (SQS, Kafka) keep them. The order pipeline's note says so until this is fixed
+- [ ] A queue keeps sending to a worker that is down or too slow, so messages are lost and
+  the queue stays empty. Real ones (SQS, Kafka) keep them. The order pipeline's note says so until this is fixed
 - [ ] Latency in retry storms is about 2.5 times too high at p95
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components
 - [ ] Saving a large diagram as an image freezes the page: do it with the capacity report
 - [ ] Projects saved before Stage 4 have smaller cards, so they look cramped until Tidy up
 - [ ] The listed features do not exist yet (finding 12)
-- [ ] "Start designing" and "Use this system" on the home page lead to sign-up. With guest
-  mode they should open the canvas
 
 **Stage 6, screens and launch**
 
@@ -138,5 +152,3 @@ Every issue found goes in the stage that will fix it. Details are in
 ## Open questions
 
 - Should tickets live in public GitHub Issues or in local markdown?
-- `/grill-with-docs` needs the `grilling` and `domain-modeling` skills, which are
-  not in `.claude/skills`.

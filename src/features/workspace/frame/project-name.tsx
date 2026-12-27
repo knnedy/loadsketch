@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { renameProject } from "@/features/projects/actions/project-actions";
 import { MAX_PROJECT_NAME_LENGTH, normalizeProjectName } from "@/lib/utils";
+import type { SavePlace } from "../autosave/place";
 
 export function ProjectName({
-  projectId,
+  place,
   initialName,
 }: {
-  projectId: string;
+  place: SavePlace;
   initialName: string;
 }) {
   const [name, setName] = useState(initialName);
@@ -21,7 +21,7 @@ export function ProjectName({
     if (!next || next === name) return;
     setFailed(false);
     setName(next);
-    const result = await renameProject(projectId, next).catch(() => null);
+    const result = await place.rename(next).catch(() => null);
     if (result?.ok) return;
     setName(name);
     setDraft(name);

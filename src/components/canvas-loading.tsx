@@ -7,9 +7,11 @@ import { dots } from "./diagram-preview";
 export function CanvasLoading({
   name,
   words = "never",
+  doing = "Opening the diagram",
 }: {
   name?: string;
   words?: "wide" | "never";
+  doing?: string;
 }) {
   return (
     <div className="flex h-dvh flex-col">
@@ -20,7 +22,7 @@ export function CanvasLoading({
       <div className={`grid flex-1 place-items-center ${dots}`}>
         <p role="status" className="loading-late panel flex h-10 items-center gap-2 px-4 text-[13px] font-medium">
           <LoaderCircle className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" />
-          Opening the diagram
+          {doing}
         </p>
       </div>
     </div>

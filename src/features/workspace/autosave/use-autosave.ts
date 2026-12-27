@@ -6,17 +6,13 @@ import { useRunApi } from "@/features/run/run-provider";
 import { settingsOf } from "@/features/run/store/run-store";
 import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
 import { prepareSave } from "@/lib/topology/io";
-import {
-  checkVersion,
-  loadTopology,
-  saveTopology,
-  type SavedTopology,
-} from "../actions/save-actions";
+import type { SavedTopology } from "../actions/save-actions";
 import {
   createAutosaver,
   type SaveOutcome,
   type SaveStatus,
 } from "./autosaver";
+import type { SavePlace } from "./place";
 
 interface Controls {
   retry: () => void;
@@ -34,7 +30,7 @@ function fingerprint({ nodes, edges, run }: Omit<SavedTopology, "version">) {
   return JSON.stringify([prepared.topology, profile, sorted]);
 }
 
-export function useAutosave(projectId: string, initialVersion: number) {
+export function useAutosave(place: SavePlace, initialVersion: number) {
   const storeApi = useTopologyStoreApi();
   const runApi = useRunApi();
   const [state, setState] = useState<{
@@ -60,12 +56,12 @@ export function useAutosave(projectId: string, initialVersion: number) {
       const earlier = unconfirmed;
       unconfirmed = [...earlier, fingerprint({ nodes, edges, run }) ?? ""];
       const send = () =>
-        saveTopology(projectId, prepared.topology, run, version.current);
+        place.save(prepared.topology, run, version.current);
       let result = await send();
 
       // The newer version may be our own save whose answer was lost.
       if (!result.ok && result.error === "conflict" && earlier.length > 0) {
-        const latest = await loadTopology(projectId);
+        const latest = await place.load();
         if (latest.ok && earlier.includes(fingerprint(latest) ?? "")) {
           version.current = latest.version;
           result = await send();
@@ -79,6 +75,9 @@ export function useAutosave(projectId: string, initialVersion: number) {
       }
       if (result.error === "unauthorized") return { kind: "unauthorized" };
       if (result.error === "conflict") return { kind: "conflict" };
+      if (result.error === "blocked") {
+        return { kind: "blocked", message: result.message };
+      }
       return { kind: "rejected" };
     }
 
@@ -118,9 +117,9 @@ export function useAutosave(projectId: string, initialVersion: number) {
     async function refresh() {
       if (autosaver.hasUnsavedWork()) return;
       try {
-        const current = await checkVersion(projectId);
+        const current = await place.check();
         if (!current.ok || current.version === version.current) return;
-        const latest = await loadTopology(projectId);
+        const latest = await place.load();
         if (!latest.ok || disposed || autosaver.hasUnsavedWork()) return;
         adopt(latest);
         storeApi.temporal.getState().clear();
@@ -133,11 +132,11 @@ export function useAutosave(projectId: string, initialVersion: number) {
     controls.current = {
       retry: () => void autosaver.flush(),
       loadNewer: async () => {
-        const latest = await loadTopology(projectId);
+        const latest = await place.load();
         if (latest.ok && !disposed) adopt(latest);
       },
       keepMine: async () => {
-        const current = await checkVersion(projectId);
+        const current = await place.check();
         if (!current.ok || disposed) return;
         version.current = current.version;
         autosaver.resume();
@@ -169,7 +168,7 @@ export function useAutosave(projectId: string, initialVersion: number) {
       disposed = true;
       autosaver.dispose();
     };
-  }, [projectId, storeApi, runApi]);
+  }, [place, storeApi, runApi]);
 
   const retry = useCallback(() => controls.current?.retry(), []);
   const loadNewer = useCallback(async () => controls.current?.loadNewer(), []);

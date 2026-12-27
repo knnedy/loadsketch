@@ -43,7 +43,9 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
   return (
     <>
       <AuthHeading title="Create your account">
-        Save your diagrams and open them anywhere.
+        {redirectTo.startsWith("/design")
+          ? "Your design comes with you, and opens on any computer."
+          : "Save your diagrams and open them anywhere."}
       </AuthHeading>
       <form onSubmit={handleSubmit} className="space-y-5">
         <AuthField

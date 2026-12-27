@@ -19,10 +19,8 @@ const systems = templates.map((template) => {
 // Large names to run a pointer down, with the system they stand for beside them.
 export function Systems({ signedIn }: { signedIn: boolean }) {
   const [picked, setPicked] = useState(templates[0].id);
-  const hrefOf = (id: string) => {
-    const there = `/projects?example=${id}#examples`;
-    return signedIn ? there : `/sign-up?redirect=${encodeURIComponent(there)}`;
-  };
+  const hrefOf = (id: string) =>
+    signedIn ? `/projects?example=${id}#examples` : `/design?example=${id}`;
   return (
     <Tabs.Root
       value={picked}

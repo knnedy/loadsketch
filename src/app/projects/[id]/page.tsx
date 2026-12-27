@@ -25,15 +25,17 @@ export default async function ProjectPage({
   return (
     <WorkspaceShell
       key={project.id}
-      projectId={project.id}
       projectName={project.name}
-      user={{ name: user.name, email: user.email }}
       initialTopology={{ nodes: project.nodes, edges: project.edges }}
       initialRun={project.run}
       initialVersion={project.version}
-      userTemplates={userTemplates}
-      snapshots={snapshots}
-      shareToken={shareToken}
+      account={{
+        projectId: project.id,
+        user: { name: user.name, email: user.email },
+        userTemplates,
+        snapshots,
+        shareToken,
+      }}
     />
   );
 }

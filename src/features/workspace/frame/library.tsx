@@ -200,7 +200,7 @@ function TemplateCard({ template }: { template: Template }) {
   );
 }
 
-export function Library({ userTemplates }: { userTemplates: TemplateSummary[] }) {
+export function Library({ userTemplates }: { userTemplates?: TemplateSummary[] }) {
   const library = useTopologyStore((s) => s.library);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const box = useRef<HTMLElement>(null);
@@ -246,7 +246,7 @@ export function Library({ userTemplates }: { userTemplates: TemplateSummary[] })
           <p className="px-1 text-xs text-muted-foreground">
             A template goes beside what is already there.
           </p>
-          <OwnTemplates templates={userTemplates} />
+          {userTemplates && <OwnTemplates templates={userTemplates} />}
           <div className="grid gap-2.5 sm:grid-cols-2">
             {templates.map((template) => (
               <TemplateCard key={template.id} template={template} />

@@ -75,6 +75,16 @@ and **Stop** goes back to the design.
 - A framed demo that waited for Run was tried first. It looked like any product page.
 - One section follows: large names to point at, with the system they stand for beside them.
 
+## Without an account
+
+- **Start designing opens the canvas,** not a form. Everything works except what has to live
+  in an account: links, earlier versions and own templates. Those say why and offer one.
+- The status says "Saved in this browser", so nobody thinks it is anywhere else.
+- **One design at a time.** Starting another shows the one it would erase, with keeping it as
+  the main button. An example nobody changed is replaced without asking.
+- Signing in opens the same design as a project. If it came in on the projects page, a line
+  says so, because on a shared computer it may be someone else's.
+
 ## Getting around
 
 - **The logo always goes home,** on every page and while one is loading. It is never a menu.

@@ -44,7 +44,7 @@ export default async function Home() {
             </h1>
             <div className="mt-6 flex items-center gap-5 max-sm:flex-col max-sm:items-start max-sm:gap-4">
               <Link
-                href={user ? "/projects" : "/sign-up"}
+                href={user ? "/projects" : "/design"}
                 className={`${primary} h-11! px-5! text-sm!`}>
                 {user ? "Go to your projects" : "Start designing"}
               </Link>

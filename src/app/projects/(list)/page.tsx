@@ -4,6 +4,7 @@ import { listProjects } from "@/server/projects";
 import { ProjectsHeader } from "@/features/projects/components/projects-header";
 import { ProjectsBrowser } from "@/features/projects/components/projects-browser";
 import { NewProjectButton } from "@/features/projects/components/new-project-button";
+import { DesignMoved } from "@/features/projects/components/design-moved";
 import { EmptyProjects } from "@/features/projects/components/empty-projects";
 
 export const metadata: Metadata = { title: "Projects | Faultscape" };
@@ -17,6 +18,7 @@ export default async function ProjectsPage() {
       <ProjectsHeader user={{ name: user.name, email: user.email }}>
         {projects.length > 0 && <NewProjectButton />}
       </ProjectsHeader>
+      <DesignMoved />
       {projects.length === 0 ? (
         <EmptyProjects />
       ) : (

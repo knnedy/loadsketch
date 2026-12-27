@@ -1,10 +1,10 @@
-type SettingStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type SettingStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const PREFIX = "faultscape:";
 // The app's former name. Settings saved under it move over on first read.
 const LEGACY_PREFIX = "loadscape:";
 
-// Both functions throw when storage is blocked, so callers choose a fallback.
+// These all throw when storage is blocked, so callers choose a fallback.
 export function readSetting(
   name: string,
   storage: SettingStorage = window.localStorage,
@@ -29,4 +29,11 @@ export function writeSetting(
   storage: SettingStorage = window.localStorage,
 ) {
   storage.setItem(PREFIX + name, value);
+}
+
+export function removeSetting(
+  name: string,
+  storage: SettingStorage = window.localStorage,
+) {
+  storage.removeItem(PREFIX + name);
 }

@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { SavePlace } from "../autosave/place";
 import { useAutosave } from "../autosave/use-autosave";
 
 const base = "flex shrink-0 items-center gap-1.5 px-1 text-xs";
@@ -80,14 +81,14 @@ function ConflictNotice({
 }
 
 export function SaveStatus({
-  projectId,
+  place,
   initialVersion,
 }: {
-  projectId: string;
+  place: SavePlace;
   initialVersion: number;
 }) {
   const { status, message, retry, loadNewer, keepMine } = useAutosave(
-    projectId,
+    place,
     initialVersion,
   );
 
@@ -127,7 +128,7 @@ export function SaveStatus({
     return (
       <span role="status" className={cn(base, "text-muted-foreground")}>
         <span className="size-1.5 rounded-full bg-(--ok)" />
-        <span className="max-sm:sr-only">Saved</span>
+        <span className="truncate max-sm:sr-only">{place.saved}</span>
       </span>
     );
   }

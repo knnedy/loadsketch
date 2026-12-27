@@ -12,7 +12,7 @@ Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
   with its run summary.
 - **Half-done:** component realism, sharing (run settings are left out), mobile
   layout.
-- **Missing:** `.env.example`, LICENSE, autoscaling, cost, replicas, run comparison, guest mode.
+- **Missing:** `.env.example`, LICENSE, autoscaling, cost, replicas, run comparison.
 
 Finished features are not frozen. Each one is reviewed and improved when its
 stage comes up.
@@ -29,6 +29,8 @@ stage comes up.
   holds the recording. Only the traffic and the outages are saved.
 - **Autosave:** waits 1 s after an edit, sends the whole diagram, and retries
   network failures every 5 s.
+- **Without an account:** `/design` keeps one design in the browser (`src/lib/draft.ts`),
+  checked like any other input when it is read. Signing in makes it a project.
 - **Sharing:** a random 43-character token shows the live diagram read-only.
   Viewers can run it in their own tab.
 - **Snapshots and templates:** full copies, limited to 30 per project and 50 per

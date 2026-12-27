@@ -20,27 +20,32 @@ import { isNote } from "@/lib/topology/kinds";
 import type { InitialTopology } from "@/lib/topology/types";
 import type { SnapshotSummary } from "../actions/snapshot-actions";
 import type { TemplateSummary } from "../actions/template-actions";
+import { accountPlace, browserPlace } from "../autosave/place";
 import { Dock } from "../frame/dock";
 import { Library } from "../frame/library";
 import { TopBar } from "../frame/top-bar";
 import { useSettingsView } from "../hooks/use-settings-view";
 import { useShortcuts } from "../hooks/use-shortcuts";
 import { HistoryDialog } from "../panels/history-dialog";
+import { NeedsAccount } from "../panels/needs-account";
 import { SaveTemplateDialog } from "../panels/save-template-dialog";
 import { ShareDialog } from "../panels/share-dialog";
 import { Shortcuts } from "../panels/shortcuts";
 import { Settings } from "../settings/settings";
 
 interface WorkspaceShellProps {
-  projectId: string;
   projectName: string;
-  user: AppUser;
   initialTopology: InitialTopology;
   initialVersion: number;
   initialRun: RunSettings;
-  userTemplates: TemplateSummary[];
-  snapshots: SnapshotSummary[];
-  shareToken: string | null;
+  // Without one, the design is only in this browser.
+  account?: {
+    projectId: string;
+    user: AppUser;
+    userTemplates: TemplateSummary[];
+    snapshots: SnapshotSummary[];
+    shareToken: string | null;
+  };
 }
 
 // Whether something with settings is selected. Pressing a card selects it, but
@@ -78,14 +83,22 @@ function useSettingsOpen() {
 function Workspace(
   props: Omit<WorkspaceShellProps, "initialTopology" | "initialRun">,
 ) {
-  const { projectId, userTemplates, snapshots, shareToken } = props;
+  const { account, projectName, initialVersion } = props;
+  const [place] = useState(() =>
+    account ? accountPlace(account.projectId) : browserPlace,
+  );
   const { select } = useDiagram();
   const { open, hold } = useSettingsOpen();
   useSettingsView(open);
   useShortcuts();
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <TopBar {...props} />
+      <TopBar
+        place={place}
+        projectName={projectName}
+        initialVersion={initialVersion}
+        user={account?.user}
+      />
       <main className="relative min-h-0 flex-1 overflow-hidden bg-(--canvas)">
         <div className="absolute inset-0" onPointerDownCapture={hold}>
           <Canvas />
@@ -93,7 +106,7 @@ function Workspace(
         <ResultCard />
         <Player />
         <Dock />
-        <Library userTemplates={userTemplates} />
+        <Library userTemplates={account?.userTemplates} />
         {open && (
           <aside aria-label="Settings" className="side-panel panel flex min-h-0 flex-col">
             <button
@@ -108,9 +121,15 @@ function Workspace(
         )}
       </main>
       <Shortcuts />
-      <HistoryDialog projectId={projectId} snapshots={snapshots} />
-      <ShareDialog projectId={projectId} initialToken={shareToken} />
-      <SaveTemplateDialog />
+      {account ? (
+        <>
+          <HistoryDialog projectId={account.projectId} snapshots={account.snapshots} />
+          <ShareDialog projectId={account.projectId} initialToken={account.shareToken} />
+          <SaveTemplateDialog />
+        </>
+      ) : (
+        <NeedsAccount />
+      )}
     </div>
   );
 }
