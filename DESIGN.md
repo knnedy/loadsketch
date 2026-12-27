@@ -39,7 +39,8 @@ and **Stop** goes back to the design.
 - **Version history** shows a version large, and what going back to it would change.
 - **Export** shows the picture before it is saved, in either theme, with or without its
   background and notes. Nothing selected is ever in it, and a run is paused at its moment.
-- **Bottom right** is for getting around: find, zoom and show everything.
+- **Bottom right** is for getting around: zoom and show everything. Finding is with the
+  tools, and on a shared link, which has none, it is here.
 - **The diagram opens whole,** never above 100% and with room around it. Adding a
   component never changes the zoom. Command \ hides the settings and the results.
 - Its dots keep their size at every zoom, so they can always be seen.

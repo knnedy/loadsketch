@@ -2,13 +2,14 @@
 
 import type { ReactNode } from "react";
 import {
+  AlignStartVertical,
   Group,
   LayoutTemplate,
   Plus,
   Redo2,
+  Search,
   StickyNote,
   Undo2,
-  AlignStartVertical,
 } from "lucide-react";
 import { keyText } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
@@ -70,6 +71,7 @@ export function Dock() {
   const running = useTopologyStore((s) => s.running);
   const library = useTopologyStore((s) => s.library);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
+  const openPanel = useTopologyStore((s) => s.openPanel);
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   const canUndo = useTopologyTemporalStore((s) => s.pastStates.length > 0);
   const canRedo = useTopologyTemporalStore((s) => s.futureStates.length > 0);
@@ -90,7 +92,7 @@ export function Dock() {
         className="press flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary/12 pr-3.5 pl-2.5 text-[13px] font-semibold whitespace-nowrap text-primary hover:bg-primary/20 aria-pressed:bg-primary/20">
         <Plus className="size-4.5" />
         <span>
-          Add<span className="max-sm:hidden"> component</span>
+          Add<span className="max-md:hidden"> component</span>
         </span>
       </button>
       <Line />
@@ -107,6 +109,12 @@ export function Dock() {
         <AlignStartVertical />
       </Tool>
       <Line />
+      {/* On a phone it is in the project menu. */}
+      <span className="max-sm:hidden">
+        <Tool label="Find in the diagram" keys="/" disabled={empty} onClick={() => openPanel("search")}>
+          <Search />
+        </Tool>
+      </span>
       <Tool label="Undo" keys={keyText("mod", "Z")} disabled={!canUndo} onClick={undo}>
         <Undo2 />
       </Tool>

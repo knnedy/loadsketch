@@ -8,18 +8,23 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 const button =
   "press grid h-9 min-w-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4";
 
-// Everything for getting around the diagram, in one place.
+// For getting around the diagram. Where there are tools, finding is one of them.
 export function ZoomBar() {
   const { zoomIn, zoomOut, zoomTo } = useReactFlow();
   const { zoom } = useViewport();
   const { showAll } = useDiagram();
   const openPanel = useTopologyStore((s) => s.openPanel);
+  const readOnly = useTopologyStore((s) => s.readOnly);
   return (
     <div className="panel absolute right-4 bottom-4 z-10 flex p-1.5 text-xs max-sm:hidden">
-      <button type="button" aria-label="Find" title="Find something in the diagram" onClick={() => openPanel("search")} className={`${button} max-lg:hidden`}>
-        <Search />
-      </button>
-      <span aria-hidden className="mx-1 my-1.5 w-px bg-border max-lg:hidden" />
+      {readOnly && (
+        <>
+          <button type="button" aria-label="Find" title="Find something in the diagram" onClick={() => openPanel("search")} className={button}>
+            <Search />
+          </button>
+          <span aria-hidden className="mx-1 my-1.5 w-px bg-border" />
+        </>
+      )}
       <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoomOut()} className={button}>
         <Minus />
       </button>
