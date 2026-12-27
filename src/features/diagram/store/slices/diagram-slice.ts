@@ -2,7 +2,7 @@ import type { StateCreator } from "zustand";
 import type { TopologyNodeData, AppEdge, AppNode } from "@/lib/topology/types";
 import { buildTemplate } from "@/lib/catalog/templates";
 import { CARD } from "@/lib/topology/kinds";
-import { tidyLayout } from "@/lib/topology/layout";
+import { tidyLayout } from "@/lib/topology/tidy/layout";
 import type { IdCounters } from "../id-counters";
 import { markersForDirection } from "@/lib/topology/markers";
 import type { DiagramSlice, TopologyState } from "../types";
@@ -121,10 +121,7 @@ export const createDiagramSlice =
         ],
       });
     },
-    tidyLayout: async () => {
-      const result = await tidyLayout(get().nodes, get().edges);
-      set({ nodes: result });
-    },
+    tidyLayout: () => set({ nodes: tidyLayout(get().nodes, get().edges) }),
     replaceTopology: (nodes, edges) => {
       counters.raiseFloor(nodes);
       set({ nodes, edges });

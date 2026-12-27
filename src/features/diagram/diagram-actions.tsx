@@ -253,8 +253,8 @@ function createActions(
       if (copies.length) select(copies);
     },
     remove: () => topology().deleteSelection(),
-    tidy: async () => {
-      await topology().tidyLayout();
+    tidy: () => {
+      topology().tidyLayout();
       showAll();
     },
     undo: () => store.temporal.getState().undo(),

@@ -112,7 +112,7 @@ export interface AnnotationsSlice {
 export interface DiagramSlice {
   insertTemplate: (template: Template) => void;
   insertTopology: (nodes: AppNode[], edges: AppEdge[]) => void;
-  tidyLayout: () => Promise<void>;
+  tidyLayout: () => void;
   replaceTopology: (nodes: AppNode[], edges: AppEdge[]) => void;
 }
 

@@ -8,6 +8,7 @@ import type {
 } from "@/lib/topology/types";
 import { componentCatalog } from "./components";
 import { groupColorPalette } from "./group-colors";
+import { NOTE_GAP, PAD, STEP, TITLE } from "@/lib/topology/grid";
 import { CARD, CLIENT, isTraffic } from "@/lib/topology/kinds";
 
 export type TemplateConfig = Partial<
@@ -87,10 +88,7 @@ export interface BuiltTemplate {
   edges: Edge<TopologyEdgeData>[];
 }
 
-const STEP = { x: CARD.width + 64, y: CARD.height + 80 };
-const PAD = 20;
-const TITLE = 44;
-const NOTE = { width: 440, height: 220, gap: 48 };
+const NOTE = { width: 440, height: 220 };
 
 // Traffic cards are narrower, so they move over to keep the gaps equal.
 function placeOf({ componentId, at: [column, row] }: TemplateComponent) {
@@ -181,7 +179,7 @@ export function buildTemplate(
     type: "note",
     position: {
       x: origin.x + all.x + PAD,
-      y: origin.y + all.y + all.height + NOTE.gap,
+      y: origin.y + all.y + all.height + NOTE_GAP,
     },
     style: { width: NOTE.width, height: NOTE.height },
     data: { text: template.note, color: groupColorPalette[2] },

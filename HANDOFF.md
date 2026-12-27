@@ -140,6 +140,9 @@ Every issue found goes in the stage that will fix it. Details are in
 - [x] Saving a large diagram as an image froze the page. It is now drawn by our own code
 - [x] Projects saved before Stage 4 looked cramped, because their distances were made for
   smaller cards. They get more room when they open (`src/lib/topology/card-size.ts`)
+- [x] Tidy up made designs look worse: arrows disappeared inside groups, straight links got kinks
+  and lines ran through groups. It is now our own layout on the grid the templates use
+  (`src/lib/topology/tidy`), and `elkjs` is gone
 - [x] The listed features (finding 12): autoscaling, comparing runs, the capacity report and
   copying a shared design are built. Cost, replicas and shards, latency targets and guided
   scenarios are ideas for after launch

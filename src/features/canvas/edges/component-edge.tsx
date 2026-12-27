@@ -42,6 +42,7 @@ function Arrow({
 export const ComponentEdge = memo(function ComponentEdge({
   id,
   source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -58,13 +59,14 @@ export const ComponentEdge = memo(function ComponentEdge({
   const [hover, setHover] = useState(false);
   const { share } = useShare(id);
   const { path, labelX, labelY } = useEdgeRoute({
+    source,
+    target,
     sourceX,
     sourceY,
     sourcePosition,
     targetX,
     targetY,
     targetPosition,
-    offset: 0,
   });
 
   const flow = now?.flow ?? 0;

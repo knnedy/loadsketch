@@ -1,26 +1,15 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { Position } from "@xyflow/react";
+import type { Position } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { drawLink } from "@/lib/edge-routing/draw-link";
+import type { Rect } from "@/lib/edge-routing/route-edge";
+import { roundedPath, type RoutedPath } from "@/lib/edge-routing/route-path";
 import { CARD } from "@/lib/topology/kinds";
 import type { AppNode } from "@/lib/topology/types";
-import { routeEdge, type Rect, type Side } from "@/lib/edge-routing/route-edge";
-import {
-  defaultPolyline,
-  polylineHitsAny,
-  roundedPath,
-  type RoutedPath,
-} from "@/lib/edge-routing/route-path";
 
 const MAX_PARENT_DEPTH = 16;
-
-const SIDE: Record<Position, Side> = {
-  [Position.Left]: "left",
-  [Position.Right]: "right",
-  [Position.Top]: "top",
-  [Position.Bottom]: "bottom",
-};
 
 function sizeOf(node: AppNode) {
   const styleWidth =
@@ -34,9 +23,18 @@ function sizeOf(node: AppNode) {
   };
 }
 
-// Edges go around components and notes, but may cross groups. As text, this
-// only changes when a box moves or resizes.
-function obstacleSignature(nodes: AppNode[]): string {
+interface Surroundings {
+  // Components and notes, which links go around.
+  obstacles: Rect[];
+  // Groups, which links only cross if they have to.
+  groups: { id: string; rect: Rect }[];
+  parents: Record<string, string>;
+}
+
+const NOTHING: Surroundings = { obstacles: [], groups: [], parents: {} };
+
+// As text, this only changes when a box moves, resizes or changes group.
+function surroundingsOf(nodes: AppNode[]): string {
   const byId = new Map(nodes.map((node) => [node.id, node]));
 
   function absolutePosition(node: AppNode) {
@@ -51,105 +49,74 @@ function obstacleSignature(nodes: AppNode[]): string {
     return { x, y };
   }
 
-  const rects: Rect[] = [];
+  const found: Surroundings = { obstacles: [], groups: [], parents: {} };
   for (const node of nodes) {
-    if (node.type === "group-container") continue;
     const { x, y } = absolutePosition(node);
     const { width, height } = sizeOf(node);
-    rects.push({
+    const rect = {
       x: Math.round(x),
       y: Math.round(y),
       width: Math.round(width),
       height: Math.round(height),
-    });
+    };
+    if (node.type === "group-container") found.groups.push({ id: node.id, rect });
+    else found.obstacles.push(rect);
+    if (node.parentId) found.parents[node.id] = node.parentId;
   }
-  return JSON.stringify(rects);
+  return JSON.stringify(found);
 }
 
-const EdgeObstaclesContext = createContext<Rect[]>([]);
+const SurroundingsContext = createContext<Surroundings>(NOTHING);
 
 export function EdgeRoutesProvider({ children }: { children: ReactNode }) {
-  const signature = useTopologyStore((s) => obstacleSignature(s.nodes));
-  const obstacles = useMemo<Rect[]>(() => JSON.parse(signature), [signature]);
+  const signature = useTopologyStore((s) => surroundingsOf(s.nodes));
+  const surroundings = useMemo<Surroundings>(() => JSON.parse(signature), [signature]);
 
   return (
-    <EdgeObstaclesContext.Provider value={obstacles}>
-      {children}
-    </EdgeObstaclesContext.Provider>
+    <SurroundingsContext.Provider value={surroundings}>{children}</SurroundingsContext.Provider>
   );
 }
 
 export interface EdgeRouteParams {
+  source: string;
+  target: string;
   sourceX: number;
   sourceY: number;
   sourcePosition: Position;
   targetX: number;
   targetY: number;
   targetPosition: Position;
-  // Spreads parallel edges between the same two nodes.
-  offset: number;
 }
 
 export function useEdgeRoute({
+  source,
+  target,
   sourceX,
   sourceY,
   sourcePosition,
   targetX,
   targetY,
   targetPosition,
-  offset,
 }: EdgeRouteParams): RoutedPath {
-  const obstacles = useContext(EdgeObstaclesContext);
+  const { obstacles, groups, parents } = useContext(SurroundingsContext);
 
   return useMemo(() => {
-    // The offset moves the middle segment of the stepped path: the vertical
-    // one for edges that leave sideways, the horizontal one otherwise.
-    const sideways =
-      sourcePosition === Position.Left || sourcePosition === Position.Right;
-    const lane =
-      offset === 0
-        ? {}
-        : sideways
-          ? { centerX: (sourceX + targetX) / 2 + offset }
-          : { centerY: (sourceY + targetY) / 2 + offset };
-
-    const base = defaultPolyline({
-      sourceX,
-      sourceY,
-      sourcePosition,
-      targetX,
-      targetY,
-      targetPosition,
-      ...lane,
-    });
-
-    if (base.length >= 2 && !polylineHitsAny(base, obstacles)) {
-      return roundedPath(base);
-    }
-
-    const routed = routeEdge(
-      { point: { x: sourceX, y: sourceY }, side: SIDE[sourcePosition] },
-      { point: { x: targetX, y: targetY }, side: SIDE[targetPosition] },
-      obstacles,
-    );
-
-    const points = routed ?? base;
-    return roundedPath(
-      points.length >= 2
-        ? points
-        : [
-            { x: sourceX, y: sourceY },
-            { x: targetX, y: targetY },
-          ],
-    );
+    const areas = groups
+      .filter(({ id }) => id !== parents[source] && id !== parents[target])
+      .map(({ rect }) => rect);
+    const ends = { sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition };
+    return roundedPath(drawLink(ends, obstacles, areas));
   }, [
+    source,
+    target,
     sourceX,
     sourceY,
     sourcePosition,
     targetX,
     targetY,
     targetPosition,
-    offset,
     obstacles,
+    groups,
+    parents,
   ]);
 }
