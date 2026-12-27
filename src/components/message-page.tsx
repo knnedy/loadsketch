@@ -21,7 +21,7 @@ export function MessagePage({
 }) {
   return (
     <div className={`flex min-h-dvh flex-1 flex-col overflow-x-clip ${dots}`}>
-      <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8">
+      <header className="mx-auto flex h-16 w-full max-w-312 shrink-0 items-center justify-between px-5 sm:px-8">
         <Brand />
         <ThemeButton />
       </header>

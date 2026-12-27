@@ -18,8 +18,8 @@ const preview = drawing();
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid flex-1 lg:grid-cols-2">
-      <div className="flex flex-col px-5 py-5 sm:px-8">
-        <header className="flex items-center justify-between">
+      <div className="flex flex-col px-5 sm:px-8">
+        <header className="flex h-16 shrink-0 items-center justify-between">
           <Brand />
           <ThemeButton />
         </header>

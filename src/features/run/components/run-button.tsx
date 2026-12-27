@@ -23,7 +23,7 @@ export function RunButton() {
           : `Send traffic through it and see what breaks (${keys})`
       }
       onClick={toggleRun}
-      className={`${running ? secondary : primary} px-3.5 disabled:opacity-40`}>
+      className={`${running ? secondary : primary} min-w-21 px-3.5 disabled:opacity-40`}>
       <Icon className="size-3.5! fill-current" />
       {running ? "Stop" : "Run"}
     </button>

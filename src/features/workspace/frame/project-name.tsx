@@ -42,7 +42,7 @@ export function ProjectName({
           if (event.key === "Escape") setDraft(name);
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className="field-sizing-content max-w-60 min-w-12 truncate rounded-md bg-transparent px-1.5 py-1 text-sm font-semibold hover:bg-(--hover)"
+        className="field-sizing-content h-6 max-w-72 min-w-12 lg:max-w-md truncate rounded-md bg-transparent px-1.5 text-sm font-semibold hover:bg-(--hover)"
       />
       {failed && (
         <span role="alert" className="text-xs whitespace-nowrap text-(--hot)">

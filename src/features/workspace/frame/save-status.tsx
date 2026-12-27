@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 import type { SavePlace } from "../autosave/place";
 import { useAutosave } from "../autosave/use-autosave";
 
-const base = "flex shrink-0 items-center gap-1.5 px-1 text-xs";
+const base = "flex shrink-0 items-center gap-1.5 px-1.5 text-xs leading-4";
 const problem = cn(
   base,
-  "rounded-md px-1.5 py-1 font-medium text-(--hot) press hover:bg-(--hot-tint)",
+  "rounded-md font-medium text-(--hot) press hover:bg-(--hot-tint)",
 );
 
 function Notice({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ function Notice({ children }: { children: ReactNode }) {
       </span>
       <div
         role="alert"
-        className="panel absolute top-full left-0 z-50 mt-4 w-72 p-3.5 text-[13px] leading-4.5">
+        className="panel absolute top-full left-0 z-50 mt-3 w-72 p-3.5 text-[13px] leading-4.5">
         {children}
       </div>
     </div>
@@ -129,7 +129,7 @@ export function SaveStatus({
     return (
       <span role="status" className={cn(base, "text-muted-foreground")}>
         <span className="size-1.5 rounded-full bg-(--ok)" />
-        <span className="truncate max-sm:sr-only">{place.saved}</span>
+        <span className="truncate">{place.saved}</span>
       </span>
     );
   }

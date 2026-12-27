@@ -14,13 +14,14 @@ import {
   Keyboard,
   LayoutGrid,
   LayoutTemplate,
+  LogIn,
   Maximize,
   Search,
   Share2,
   AlignStartVertical,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { secondary } from "@/components/buttons";
+import { quiet, secondary } from "@/components/buttons";
 import { CheckItem, Divider, Item, popup } from "@/components/menu";
 import { ThemeButton, ThemeChoices } from "@/components/theme-button";
 import { UserMenu, type AppUser } from "@/features/auth/components/user-menu";
@@ -33,6 +34,7 @@ import { ExportDialog } from "@/features/canvas/export/export-dialog";
 import { ProjectName } from "./project-name";
 import { SaveStatus } from "./save-status";
 
+const SIGN_IN = "/sign-in?redirect=%2Fdesign";
 const notice =
   "panel absolute top-full left-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-[13px]";
 
@@ -48,7 +50,7 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger aria-label="Project menu" className="press grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground data-popup-open:bg-(--hover)">
+        <Menu.Trigger aria-label="Project menu" title="Project menu" className="press relative grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground after:absolute after:-inset-y-2 after:-right-2 after:left-0 hover:bg-(--hover) hover:text-foreground data-popup-open:bg-(--hover) data-popup-open:text-foreground">
           <ChevronDown className="size-4" />
         </Menu.Trigger>
         <Menu.Portal>
@@ -81,6 +83,8 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
               {guest && (
                 <div className="sm:hidden">
                   <Divider />
+                  <Item icon={<LogIn />} onSelect={() => router.push(SIGN_IN)}>Sign in</Item>
+                  <Divider />
                   <ThemeChoices />
                 </div>
               )}
@@ -111,38 +115,47 @@ export function TopBar({
   const files = useDiagramFiles(name, setError);
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   return (
-    <header className="relative flex h-13 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-3.5">
-      <div className="flex min-w-0 items-center gap-1">
+    <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b px-3 sm:gap-6">
+      <div className="flex min-w-0 items-center gap-1.5">
         <Brand words="never" />
-        {user && (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground max-md:hidden">
-            <NextLink href="/projects" className="rounded-md px-1.5 py-1 hover:text-foreground">
-              Projects
-            </NextLink>
-            <span aria-hidden className="text-(--line)">/</span>
-          </span>
-        )}
-        <ProjectName place={place} initialName={name} onRename={onRename} />
-        <ProjectMenu files={files} guest={!user} />
-        <SaveStatus place={place} initialVersion={initialVersion} />
+        <span aria-hidden className="h-6 w-px shrink-0 bg-border max-sm:hidden" />
+        {/* The name, and right below it whether it is safe. */}
+        <div className="min-w-0 sm:pl-1.5">
+          <div className="flex h-6 items-center">
+            {user && (
+              <span className="flex shrink-0 items-center text-sm text-muted-foreground max-md:hidden">
+                <NextLink href="/projects" className="rounded-md px-1.5 leading-6 hover:bg-(--hover) hover:text-foreground">
+                  Projects
+                </NextLink>
+                <span aria-hidden className="text-(--line)">/</span>
+              </span>
+            )}
+            <ProjectName place={place} initialName={name} onRename={onRename} />
+            <ProjectMenu files={files} guest={!user} />
+          </div>
+          <div className="flex h-4 items-center">
+            <SaveStatus place={place} initialVersion={initialVersion} />
+          </div>
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <RunButton />
-        <button type="button" aria-label="Export" disabled={empty} onClick={files.openExport} className={`${secondary} disabled:opacity-40 max-sm:hidden`}>
-          <Download className="size-3.5!" />
+      <div className="flex shrink-0 items-center gap-1">
+        <button type="button" aria-label="Export" title="Save it as a picture or a file" disabled={empty} onClick={files.openExport} className={`${quiet} disabled:opacity-40 max-sm:hidden`}>
+          <Download />
           <span className="max-lg:hidden">Export</span>
         </button>
-        <button type="button" aria-label="Share" onClick={() => openPanel("share")} className="press flex h-9 items-center gap-2 rounded-lg border bg-(--raised) px-3 text-[13px] font-medium hover:bg-(--hover)">
-          <Share2 className="size-3.5" />
+        <button type="button" aria-label="Share" title="Share it with a link" onClick={() => openPanel("share")} className={quiet}>
+          <Share2 />
           <span className="max-lg:hidden">Share</span>
         </button>
+        <span className="ml-1 flex"><RunButton /></span>
+        <span aria-hidden className={`mx-2 h-6 w-px bg-border ${user ? "" : "max-sm:hidden"}`} />
         {user ? (
-          <span className="ml-1 flex"><UserMenu user={user} /></span>
+          <UserMenu user={user} />
         ) : (
-          <>
-            <span className="max-sm:hidden"><ThemeButton /></span>
-            <NextLink href="/sign-in?redirect=%2Fdesign" className={`${secondary} shrink-0`}>Sign in</NextLink>
-          </>
+          <span className="flex items-center gap-1 max-sm:hidden">
+            <ThemeButton />
+            <NextLink href={SIGN_IN} className={`${secondary} shrink-0`}>Sign in</NextLink>
+          </span>
         )}
       </div>
       <ExportDialog files={files} />

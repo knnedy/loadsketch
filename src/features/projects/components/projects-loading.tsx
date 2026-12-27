@@ -9,8 +9,10 @@ const block = "rounded-md bg-(--track) motion-safe:animate-pulse";
 export function ProjectsLoading() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex h-13 shrink-0 items-center border-b px-5 sm:px-8">
-        <Brand />
+      <header className="shrink-0 border-b">
+        <div className="mx-auto flex h-14 w-full max-w-304 items-center px-5 sm:px-8">
+          <Brand />
+        </div>
       </header>
       <p role="status" className="sr-only">Loading your projects</p>
       <div aria-hidden className="loading-late">

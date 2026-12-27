@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Download, Eye } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { secondary } from "@/components/buttons";
+import { quiet } from "@/components/buttons";
 import { CanvasLoading } from "@/components/canvas-loading";
 import { ThemeButton } from "@/components/theme-button";
 import { Canvas } from "@/features/canvas/components/canvas";
@@ -29,7 +29,7 @@ function ExportButton({ name }: { name: string }) {
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   return (
     <>
-      <button type="button" aria-label="Export" disabled={empty} onClick={files.openExport} className={`${secondary} shrink-0 disabled:opacity-40`}>
+      <button type="button" aria-label="Export" disabled={empty} onClick={files.openExport} title="Save it as a picture or a file" className={`${quiet} shrink-0 disabled:opacity-40`}>
         <Download />
         <span className="max-md:hidden">Export</span>
       </button>
@@ -64,18 +64,21 @@ export function ShareViewer({
         <ReactFlowProvider>
           <DiagramActionsProvider>
             <div className="flex h-dvh flex-col overflow-hidden">
-              <header className="relative flex h-13 shrink-0 items-center gap-2 border-b px-3.5">
+              <header className="relative flex h-14 shrink-0 items-center gap-1.5 border-b px-3">
                 <Brand words="wide" />
-                <span aria-hidden className="mr-1 h-5 w-px bg-border max-md:hidden" />
-                <h1 className="truncate text-sm font-semibold">{projectName}</h1>
-                <span className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-muted-foreground max-sm:sr-only">
-                  <Eye className="size-3.5" />
-                  View only
-                </span>
-                <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <RunButton />
+                <span aria-hidden className="h-6 w-px shrink-0 bg-border max-sm:hidden" />
+                <div className="min-w-0 px-1.5 sm:ml-1.5">
+                  <h1 className="truncate text-sm leading-6 font-semibold">{projectName}</h1>
+                  <p className="flex items-center gap-1.5 text-xs leading-4 whitespace-nowrap text-muted-foreground">
+                    <Eye className="size-3.5 max-sm:hidden" />
+                    View only
+                  </p>
+                </div>
+                <div className="ml-auto flex shrink-0 items-center gap-1 pl-2 max-sm:gap-0">
                   <ExportButton name={projectName} />
                   <CopyButton name={projectName} saveCopy={saveCopy} />
+                  <span className="ml-1 flex"><RunButton /></span>
+                  <span aria-hidden className="mx-2 h-6 w-px bg-border max-sm:hidden" />
                   {account ?? <ThemeButton />}
                 </div>
               </header>

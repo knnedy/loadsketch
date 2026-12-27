@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CircleAlert, CopyPlus } from "lucide-react";
-import { primary, secondary } from "@/components/buttons";
+import { primary, quiet, secondary } from "@/components/buttons";
 import { Picture, Window } from "@/components/window";
 import { useTopologyStore, useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import { useRunApi } from "@/features/run/run-provider";
@@ -75,7 +75,7 @@ export function CopyButton({ name, saveCopy }: { name: string; saveCopy?: SaveCo
         disabled={empty || busy}
         title="Make your own copy to change. This one stays as it is"
         onClick={() => copy(null)}
-        className={`${secondary} shrink-0 disabled:opacity-40`}>
+        className={`${quiet} shrink-0 disabled:opacity-40`}>
         <CopyPlus />
         <span className="max-sm:hidden">{busy ? "Copying…" : "Make a copy"}</span>
       </button>

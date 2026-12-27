@@ -144,6 +144,8 @@ The shortcuts window listed the arrow keys, but they did nothing until the timel
 A group's settings say what each component inside can take, and in a run which one to look at
 (`src/lib/simulation/group.ts`). Its colours are only on the bar above it, while designing. Taking a
 component out moves it off the group as well (`spotOutside`).
+The top bar has the name and whether it is saved as one block, and Run as its only solid button. On a
+phone, signing in is in the project menu.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

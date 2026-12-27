@@ -15,9 +15,15 @@ export function CanvasLoading({
 }) {
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-13 shrink-0 items-center gap-2 border-b px-3.5">
+      <header className="flex h-14 shrink-0 items-center gap-1.5 border-b px-3">
         <Brand words={words} />
-        {name && <span className="truncate text-sm font-semibold">{name}</span>}
+        {name && (
+          <>
+            <span aria-hidden className="h-6 w-px shrink-0 bg-border max-sm:hidden" />
+            {/* Where the name will be, with room for the line under it. */}
+            <span className="truncate px-1.5 pb-4 text-sm leading-6 font-semibold sm:ml-1.5">{name}</span>
+          </>
+        )}
       </header>
       <div className={`grid flex-1 place-items-center ${dots}`}>
         <p role="status" className="loading-late panel flex h-10 items-center gap-2 px-4 text-[13px] font-medium">

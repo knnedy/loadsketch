@@ -127,8 +127,10 @@ and **Stop** goes back to the design.
   there does. Signed out, it offers to sign in.
 - **The theme is in the account menu.** The home page, and pages without that menu, have a
   button for it instead. It is never in both.
-- **The project menu is beside the project's name,** because everything in it is about that
-  project.
+- **The project's name and whether it is saved are one block** beside the logo. The project
+  menu is part of it, because everything in there is about that project.
+- **Run is the only solid button at the top.** Export and Share are quiet, and the account
+  stands apart. Nothing moves when Run becomes Stop.
 - Signing out leads home. Signing in leads back to where you were.
 
 ## Nothing there, not yet, and broken
