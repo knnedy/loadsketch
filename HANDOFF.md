@@ -123,6 +123,8 @@ component shows the same. Design what people see first, then build.
 - [x] "Find its limit" raises the traffic until something is full, and lists what runs out
   first, second and third (`limits.ts`, ADR 5). "Make room for more" enlarges the first
 
+**After Stage 5:** petrol replaced blue, the greys lean the same way, and the user approved the colours.
+
 The user doubts the name, because it only says that things break. Decide before launch.
 
 ## Open issues by stage

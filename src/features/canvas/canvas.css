@@ -1,7 +1,7 @@
 /* The card's edge carries its state. */
 .react-flow .card {
   border-color: var(--border);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 260 / 5%), 0 4px 12px oklch(0.2 0.02 260 / 4%);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 215 / 5%), 0 4px 12px oklch(0.2 0.02 215 / 4%);
   transition:
     border-color 200ms ease,
     box-shadow 160ms ease;
@@ -34,15 +34,15 @@
 }
 .react-flow .note {
   --paper: color-mix(in oklab, var(--own) 24%, white);
-  --ink: color-mix(in oklab, var(--own) 22%, oklch(0.24 0.01 260));
+  --ink: color-mix(in oklab, var(--own) 22%, oklch(0.24 0.01 215));
   --soft: color-mix(in oklab, var(--ink) 72%, var(--paper));
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 1px 1px oklch(0.2 0.02 260 / 8%), 0 6px 14px -4px oklch(0.2 0.02 260 / 14%);
+  box-shadow: 0 1px 1px oklch(0.2 0.02 215 / 8%), 0 6px 14px -4px oklch(0.2 0.02 215 / 14%);
   transition: box-shadow 160ms ease;
 }
 .dark .react-flow .note {
-  --paper: color-mix(in oklab, var(--own) 30%, oklch(0.2 0.005 260));
+  --paper: color-mix(in oklab, var(--own) 30%, oklch(0.2 0.005 215));
   --ink: color-mix(in oklab, var(--own) 16%, white);
   box-shadow: 0 1px 1px oklch(0 0 0 / 30%), 0 6px 14px -4px oklch(0 0 0 / 45%);
 }

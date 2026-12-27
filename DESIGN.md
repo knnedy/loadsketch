@@ -119,8 +119,9 @@ and **Stop** goes back to the design.
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.
 
-Type is Geist. Blue is traffic and actions, with its own
-step for charts in dark. Amber is waiting or nearly full, red is lost.
+Type is Geist. Petrol is traffic and actions, with its own step for charts, and the greys lean
+the same way. Everything calm is cool, so amber (waiting or nearly full) and red (lost) are the
+only warm things the interface says. Blue on blue-grey was used before and looked like any tool.
 Soft tints behind logos show the kind of component.
 
 ## What we learned

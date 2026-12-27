@@ -39,22 +39,22 @@
 
 :root {
   /* White tools around a grey canvas, so the cards on it stand out. */
-  --background: oklch(0.996 0.001 250);
-  --canvas: oklch(0.96 0.005 250);
-  --dot: oklch(0.79 0.016 250);
+  --background: oklch(0.997 0.001 205);
+  --canvas: oklch(0.962 0.004 205);
+  --dot: oklch(0.79 0.014 205);
   --card: oklch(1 0 0);
   --raised: oklch(1 0 0);
-  --well: oklch(0.975 0.003 250);
-  --foreground: oklch(0.25 0.018 252);
-  --muted-foreground: oklch(0.49 0.014 248);
-  --border: oklch(0.895 0.008 250);
-  --primary: oklch(0.52 0.14 245);
-  --answered: oklch(0.52 0.14 245);
+  --well: oklch(0.976 0.003 205);
+  --foreground: oklch(0.23 0.022 215);
+  --muted-foreground: oklch(0.485 0.016 210);
+  --border: oklch(0.898 0.007 205);
+  --primary: oklch(0.49 0.085 202);
+  --answered: oklch(0.55 0.095 202);
   --primary-foreground: oklch(1 0 0);
-  --line: oklch(0.74 0.018 250);
-  --track: oklch(0.915 0.007 250);
-  --ok: oklch(0.6 0.13 155);
-  --ok-tint: oklch(0.92 0.05 155);
+  --line: oklch(0.73 0.018 205);
+  --track: oklch(0.918 0.006 205);
+  --ok: oklch(0.6 0.14 150);
+  --ok-tint: oklch(0.92 0.05 150);
   --warm: oklch(0.5 0.115 62);
   --warm-fill: oklch(0.76 0.15 72);
   --hot: oklch(0.52 0.2 27);
@@ -78,7 +78,7 @@
   --slot: var(--track);
   --slot-on: var(--raised);
   --radius: 12px;
-  --lift: 0 1px 2px oklch(0.2 0.02 260 / 6%), 0 8px 24px oklch(0.2 0.02 260 / 10%);
+  --lift: 0 1px 2px oklch(0.2 0.02 215 / 6%), 0 8px 24px oklch(0.2 0.02 215 / 10%);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   /* How far the run on screen has come. */
   --now: 0%;
@@ -87,22 +87,22 @@
 }
 
 .dark {
-  --background: oklch(0.205 0.013 258);
-  --canvas: oklch(0.158 0.012 258);
-  --dot: oklch(0.304 0.014 256);
-  --card: oklch(0.222 0.016 258);
-  --raised: oklch(0.262 0.016 258);
-  --well: oklch(0.172 0.012 258);
-  --foreground: oklch(0.93 0.008 245);
-  --muted-foreground: oklch(0.7 0.014 248);
-  --border: oklch(0.302 0.016 258);
-  --primary: oklch(0.75 0.12 238);
-  --answered: oklch(0.66 0.13 242);
-  --primary-foreground: oklch(0.18 0.02 250);
-  --line: oklch(0.48 0.022 258);
-  --track: oklch(0.31 0.018 258);
-  --ok: oklch(0.74 0.14 155);
-  --ok-tint: oklch(0.33 0.05 158);
+  --background: oklch(0.2 0.012 212);
+  --canvas: oklch(0.152 0.011 212);
+  --dot: oklch(0.3 0.014 210);
+  --card: oklch(0.22 0.014 212);
+  --raised: oklch(0.262 0.015 212);
+  --well: oklch(0.169 0.011 212);
+  --foreground: oklch(0.94 0.008 200);
+  --muted-foreground: oklch(0.71 0.015 205);
+  --border: oklch(0.302 0.016 212);
+  --primary: oklch(0.8 0.115 192);
+  --answered: oklch(0.7 0.115 196);
+  --primary-foreground: oklch(0.2 0.035 205);
+  --line: oklch(0.49 0.022 210);
+  --track: oklch(0.31 0.017 212);
+  --ok: oklch(0.76 0.16 150);
+  --ok-tint: oklch(0.33 0.05 152);
   --warm: oklch(0.82 0.13 78);
   --warm-fill: oklch(0.79 0.14 75);
   --hot: oklch(0.73 0.16 24);
@@ -191,7 +191,7 @@
 
 /* One soft tint per kind. None is red or amber, which mean trouble. */
 [data-kind] {
-  --hue: 262;
+  --hue: 215;
   --tint: oklch(0.93 0.04 var(--hue));
   --tint-line: oklch(0.84 0.07 var(--hue));
   --tint-text: oklch(0.36 0.09 var(--hue));
@@ -202,12 +202,12 @@
   --tint-text: oklch(0.92 0.045 var(--hue));
 }
 [data-kind="traffic"] {
-  --tint: oklch(0.94 0.008 262);
-  --tint-line: oklch(0.86 0.014 262);
+  --tint: oklch(0.94 0.008 215);
+  --tint-line: oklch(0.86 0.014 215);
 }
 .dark [data-kind="traffic"] {
-  --tint: oklch(0.33 0.014 262);
-  --tint-line: oklch(0.44 0.018 262);
+  --tint: oklch(0.33 0.014 215);
+  --tint-line: oklch(0.44 0.018 215);
 }
 [data-kind="network"] {
   --hue: 240;

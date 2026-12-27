@@ -76,7 +76,7 @@ describe.each(themes)("%s", (_, colors) => {
 });
 
 describe("colour", () => {
-  const hues = [240, 295, 160, 205, 345, 262];
+  const hues = [240, 295, 160, 205, 345, 215];
   it.each(hues)("names are readable on a tint of hue %i", (hue) => {
     for (const theme of ["", ".dark "]) {
       const colors = colorsOf(`${theme}[data-kind]`, hue);
