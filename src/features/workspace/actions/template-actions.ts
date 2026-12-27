@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, count, eq } from "drizzle-orm";
 import { db } from "@/server/db/index";
-import { templates } from "@/server/db/schema";
+import { templates, users } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { getTemplateTopology } from "@/server/templates";
 import {
@@ -52,22 +52,33 @@ export async function saveAsTemplate(
   }
   if (validated.nodes.length === 0) return { ok: false, error: "invalid" };
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(templates)
-    .where(eq(templates.userId, session.user.id));
-  if (total >= MAX_TEMPLATES_PER_USER) return { ok: false, error: "limit" };
+  const userId = session.user.id;
+  const saved = await db.transaction(async (tx): Promise<{ ok: true } | Failure> => {
+    // The lock makes a second request wait, so both can't take the last place.
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("no key update");
 
-  await db.insert(templates).values({
-    userId: session.user.id,
-    name: normalizedName,
-    description: normalizedDescription,
-    nodes: validated.nodes,
-    edges: validated.edges,
+    const [{ total }] = await tx
+      .select({ total: count() })
+      .from(templates)
+      .where(eq(templates.userId, userId));
+    if (total >= MAX_TEMPLATES_PER_USER) return { ok: false, error: "limit" };
+
+    await tx.insert(templates).values({
+      userId,
+      name: normalizedName,
+      description: normalizedDescription,
+      nodes: validated.nodes,
+      edges: validated.edges,
+    });
+    return { ok: true };
   });
 
-  revalidatePath("/projects/[id]", "page");
-  return { ok: true };
+  if (saved.ok) revalidatePath("/projects/[id]", "page");
+  return saved;
 }
 
 export async function getTemplate(

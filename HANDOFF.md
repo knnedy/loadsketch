@@ -4,8 +4,9 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 3 are done.** Stage 4 is in use, and the user is reviewing it. The research is in `docs/STATUS.md`.
-- Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
+- **Stages 0 to 5 are done.** Stage 6, screens and launch, needs a plan and the user's approval
+  first. The research is in `docs/STATUS.md`.
+- Branch: `rebuild/foundation`, pushed when Stage 5 ended. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
 
@@ -132,13 +133,16 @@ Every issue found goes in the stage that will fix it. Details are in
 **Stage 5, features**
 
 - [x] A message whose worker fails is put back in the queue and tried again (ADR 2)
-- [ ] Two requests at once can pass the snapshot and template limits (low severity)
+- [x] Two requests at once could pass the snapshot and template limits. Saving one now locks
+  the project or the account while it counts
 - [x] Finding the right size took about 18 s with 500 components, now under 2 s. It runs only
   the part of the design that matters (`src/lib/simulation/relevant.ts`)
 - [x] Saving a large diagram as an image froze the page. It is now drawn by our own code
 - [x] Projects saved before Stage 4 looked cramped, because their distances were made for
   smaller cards. They get more room when they open (`src/lib/topology/card-size.ts`)
-- [ ] The listed features do not exist yet (finding 12)
+- [x] The listed features (finding 12): autoscaling, comparing runs, the capacity report and
+  copying a shared design are built. Cost, replicas and shards, latency targets and guided
+  scenarios are ideas for after launch
 
 **Stage 6, screens and launch**
 
@@ -153,7 +157,7 @@ Every issue found goes in the stage that will fix it. Details are in
   security headers have to allow
 - [ ] A long link label hides behind the cards when they are close
 - [ ] No component, server action or browser tests in the repo
-- [ ] CI has not run on GitHub, because the branch is not pushed
+- [ ] Check the first CI run on GitHub
 
 **Very last**
 

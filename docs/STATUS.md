@@ -1,6 +1,6 @@
 # Project status
 
-Stage 0 research, 2026-12-24, updated at the end of Stage 3. Faultscape is a working product with a well-tested
+Stage 0 research, 2026-12-24, updated at the end of Stage 5. Faultscape is a working product with a well-tested
 engine. It is not ready to launch.
 
 Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
@@ -10,9 +10,9 @@ Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
 - **Finished:** canvas editing, undo, notes, groups, edge routing, JSON and PNG
   export, projects page, sign-in, sharing, snapshots, templates, and the engine
   with its run summary.
-- **Half-done:** component realism, sharing (run settings are left out), mobile
-  layout.
-- **Missing:** `.env.example`, LICENSE, cost, replicas.
+- **Half-done:** mobile layout.
+- **Missing:** `.env.example`, LICENSE, security headers. Cost and database replicas are
+  ideas for after launch.
 
 Finished features are not frozen. Each one is reviewed and improved when its
 stage comes up.
@@ -68,8 +68,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
     dependency, and every file uses `cn` from `src/lib/utils`.
 11. **Fixed:** the engine runs in a Web Worker, so it never holds up the page. See
     engine timing below.
-12. **Open, except CI:** none of the listed features exist. `instances` only multiplies
-    capacity.
+12. **Mostly fixed:** components can add copies by themselves, runs are compared, and the
+    limit of a design can be found. Cost, replicas and shards come after launch.
 
 ### Also found
 
@@ -93,6 +93,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
   branch before the fix: it then opens about 14% wider apart, once.
 - **Fixed: a job whose worker failed vanished.** It goes back in its queue and is tried
   again (ADR 2). Results name what makes the jobs fail when that fills the queue.
+- **Fixed: ten saves at once could pass the limits** of 30 snapshots and 50 templates. Tried
+  against a real Postgres: 33 and 55 were kept before, 30 and 50 now.
 - **Open: a long link label hides behind the cards** when they are close, as in the
   Resilient API template during a run.
 - **Tests cover logic only:** no component, server action or browser tests.

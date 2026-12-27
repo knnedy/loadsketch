@@ -47,30 +47,35 @@ export async function createSnapshot(
   }
   if (validated.nodes.length === 0) return { ok: false, error: "invalid" };
 
-  const [owned] = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(
-      and(eq(projects.id, projectId), eq(projects.userId, session.user.id)),
-    )
-    .limit(1);
-  if (!owned) return { ok: false, error: "not_found" };
+  const saved = await db.transaction(async (tx): Promise<{ ok: true } | Failure> => {
+    // The lock makes a second request wait, so both can't take the last place.
+    const [owned] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(
+        and(eq(projects.id, projectId), eq(projects.userId, session.user.id)),
+      )
+      .limit(1)
+      .for("no key update");
+    if (!owned) return { ok: false, error: "not_found" };
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(snapshots)
-    .where(eq(snapshots.projectId, projectId));
-  if (total >= MAX_SNAPSHOTS_PER_PROJECT) return { ok: false, error: "limit" };
+    const [{ total }] = await tx
+      .select({ total: count() })
+      .from(snapshots)
+      .where(eq(snapshots.projectId, projectId));
+    if (total >= MAX_SNAPSHOTS_PER_PROJECT) return { ok: false, error: "limit" };
 
-  await db.insert(snapshots).values({
-    projectId,
-    name: normalizedName,
-    nodes: validated.nodes,
-    edges: validated.edges,
+    await tx.insert(snapshots).values({
+      projectId,
+      name: normalizedName,
+      nodes: validated.nodes,
+      edges: validated.edges,
+    });
+    return { ok: true };
   });
 
-  revalidatePath("/projects/[id]", "page");
-  return { ok: true };
+  if (saved.ok) revalidatePath("/projects/[id]", "page");
+  return saved;
 }
 
 export async function restoreSnapshot(
