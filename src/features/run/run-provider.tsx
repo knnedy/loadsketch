@@ -91,15 +91,20 @@ export function RunProvider({
   const playing = useStore(store, (s) => s.playing && s.run.frames.length > 0);
   const speed = useStore(store, (s) => s.speed);
 
+  const running = useTopologyStore((s) => s.running);
+
+  useEffect(() => followDiagram(topology, store), [topology, store]);
+
+  // Nothing is worked out while designing.
   useEffect(() => {
-    const leaveDiagram = followDiagram(topology, store);
-    const leaveSettings = followSettings(store, recorder);
+    if (!running) return;
+    const leave = followSettings(store, recorder);
     return () => {
-      leaveDiagram();
-      leaveSettings();
+      leave();
       recorder.close();
+      store.getState().clearRun();
     };
-  }, [topology, store, recorder]);
+  }, [running, store, recorder]);
 
   useEffect(() => {
     if (!playing) return;
@@ -155,13 +160,13 @@ export function useNow(id: string) {
 // How much of its source's traffic a link takes. A splitter shares one stream
 // between its links, and everything else decides link by link.
 export function useShare(id: string) {
-  const run = useRun((s) => s.run);
-  const configs = useRun((s) => s.configs);
-  const edge = run.graph.edges.find((item) => item.id === id);
+  const graph = useRun((s) => s.graph);
+  const parts = useRun((s) => s.parts);
+  const edge = graph.edges.find((item) => item.id === id);
   if (!edge) return { share: 1, splits: false };
-  const splits = configs.get(edge.source)?.fanout === "split";
+  const splits = parts.get(edge.source)?.fanout === "split";
   if (!splits) return { share: edge.share, splits };
-  const total = run.graph.edges
+  const total = graph.edges
     .filter((item) => item.source === edge.source)
     .reduce((sum, item) => sum + item.share, 0);
   return { share: total > 0 ? edge.share / total : 0, splits };

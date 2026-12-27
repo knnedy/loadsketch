@@ -1,7 +1,7 @@
 # Product
 
-Faultscape lets you design a system, run traffic through it and see where it
-breaks.
+Faultscape lets you design a system on a canvas. When you want, run traffic through it
+and see where it breaks. The drawing is worth having on its own.
 
 ## Who it is for
 
@@ -16,14 +16,15 @@ Answer "what breaks first, when, and why?" in under a minute, with no account.
 
 ## Principles
 
-1. **The failure is the headline.** What broke is the first thing on screen, in one
+1. **Design first.** A run starts when someone asks for it, never by itself.
+2. **The failure is the headline.** What broke is the first thing on screen, in one
    sentence. Totals come after.
-2. **Time is always visible.** A run is something you watch, pause and scrub, not a
+3. **Time is always visible.** A run is something you watch, pause and scrub, not a
    report at the end.
-3. **Change it and see.** Editing a component updates the result next to it.
-4. **Honest numbers.** Only the engine produces numbers, and assumptions are stated
+4. **Change it and see.** Editing a component updates the result next to it.
+5. **Honest numbers.** Only the engine produces numbers, and assumptions are stated
    where they matter.
-5. **Named technologies.** People design with PostgreSQL and Kafka, not "database"
+6. **Named technologies.** People design with PostgreSQL and Kafka, not "database"
    and "queue".
 
 ## Voice

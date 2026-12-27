@@ -35,6 +35,7 @@ export function useShortcuts() {
       if (key === "z") does(event.shiftKey ? diagram.redo : diagram.undo);
       else if (key === "d") does(diagram.duplicate);
       else if (key === "g") does(diagram.addGroup);
+      else if (key === "enter") does(diagram.toggleRun);
       else if (key === "0") does(diagram.showAll);
       else if (key === "a") does(diagram.selectAll);
       else if (key === "\\") does(diagram.toggleFocus);
@@ -50,7 +51,7 @@ export function useShortcuts() {
       does(() => openPanel("search"));
     } else if (key === "?") {
       does(() => openPanel("shortcuts"));
-    } else if (key === " " && !button) {
+    } else if (key === " " && !button && topology.getState().running) {
       does(run.getState().toggle);
     }
   });

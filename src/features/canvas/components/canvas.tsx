@@ -3,8 +3,6 @@
 import { useRef, useState, type DragEvent } from "react";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import {
-  Background,
-  BackgroundVariant,
   MiniMap,
   ReactFlow,
   useReactFlow,
@@ -20,7 +18,7 @@ import {
 import { componentCatalog } from "@/lib/catalog/components";
 import { FIT } from "@/lib/fit-view";
 import { DRAG_TYPE, isConnectionValid } from "@/lib/topology/connection";
-import { CARD } from "@/lib/topology/kinds";
+import { CARD, isPart } from "@/lib/topology/kinds";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import "../canvas.css";
 import { ComponentEdge } from "../edges/component-edge";
@@ -32,6 +30,7 @@ import { GroupNode } from "../nodes/group-node";
 import { NoteNode } from "../notes/note-node";
 import { AlignmentGuides } from "./alignment-guides";
 import { CanvasMenu, type MenuTarget } from "./canvas-menu";
+import { Dots } from "./dots";
 import { EmptyCanvas } from "./empty-canvas";
 import { Finder } from "./finder";
 import { QuickBar } from "./quick-bar";
@@ -52,6 +51,7 @@ export function Canvas() {
   const onConnect = useTopologyStore((s) => s.onConnect);
   const reconnectEdge = useTopologyStore((s) => s.reconnectEdge);
   const readOnly = useTopologyStore((s) => s.readOnly);
+  const running = useTopologyStore((s) => s.running);
   const drawAll = useTopologyStore((s) => s.drawAll);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const showMiniMap = useTopologyStore((s) => s.showMiniMap);
@@ -137,7 +137,11 @@ export function Canvas() {
             nodesDraggable={!readOnly}
             nodesConnectable={!readOnly}
             edgesReconnectable={!readOnly}
-            onNodeContextMenu={(_, node) => {
+            onNodeContextMenu={(event, node) => {
+              // Someone viewing a design has nothing to do to one item.
+              if (readOnly && !(running && isPart(node))) {
+                return event.stopPropagation();
+              }
               if (!node.selected) select([node.id]);
               setTarget({ kind: "node", id: node.id });
             }}
@@ -166,12 +170,7 @@ export function Canvas() {
             fitView
             fitViewOptions={FIT}
             className="bg-(--canvas)!">
-            <Background
-              variant={BackgroundVariant.Dots}
-              gap={24}
-              size={1.5}
-              color="color-mix(in oklch, var(--line) 55%, transparent)"
-            />
+            <Dots />
             {showMiniMap && (
               <MiniMap
                 position="bottom-right"

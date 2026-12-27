@@ -99,13 +99,13 @@ export interface BuiltTemplate {
 }
 
 // The templates were laid out for smaller cards, so they are spread to fit.
-const SPREAD = 1.4;
+const SPREAD = { x: 1.2, y: 1.05 };
 
 function spreadOut(template: Template): Template {
   const move = <T extends { x: number; y: number }>(item: T): T => ({
     ...item,
-    x: item.x * SPREAD,
-    y: item.y * SPREAD,
+    x: item.x * SPREAD.x,
+    y: item.y * SPREAD.y,
   });
   return {
     ...template,
@@ -113,8 +113,8 @@ function spreadOut(template: Template): Template {
     notes: template.notes.map(move),
     groups: template.groups.map((group) => ({
       ...move(group),
-      width: group.width * SPREAD,
-      height: group.height * SPREAD,
+      width: group.width * SPREAD.x,
+      height: group.height * SPREAD.y,
     })),
   };
 }

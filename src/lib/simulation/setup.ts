@@ -1,0 +1,19 @@
+import { formatLatency } from "./latency-display";
+import { limitOf, perSecond } from "./recording";
+import type { SimNode } from "./types";
+
+// How a component is set up, in a few words. It holds before any run.
+export function setupOf(node: SimNode): string {
+  if (node.role === "source") return `Sends ${perSecond(node.rps)}`;
+  if (!Number.isFinite(limitOf(node))) {
+    return `${formatLatency(node.latencyMs)} per request`;
+  }
+  const { instances, capacity, hitRatio } = node;
+  const rate = perSecond(capacity);
+  return [
+    instances > 1 ? `${instances} × ${rate}` : `Up to ${rate}`,
+    hitRatio > 0 && `${Math.round(hitRatio * 100)}% cached`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

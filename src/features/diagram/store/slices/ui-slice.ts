@@ -14,6 +14,8 @@ export const createUiSlice: StateCreator<
   openLibrary: (library) => set({ library }),
   writing: null,
   write: (id) => set({ writing: id }),
+  placed: null,
+  running: false,
   showRun: true,
   setShowRun: (showRun) => set({ showRun }),
   drawAll: null,

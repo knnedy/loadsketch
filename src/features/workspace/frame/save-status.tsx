@@ -127,7 +127,7 @@ export function SaveStatus({
     return (
       <span role="status" className={cn(base, "text-muted-foreground")}>
         <span className="size-1.5 rounded-full bg-(--ok)" />
-        Saved
+        <span className="max-sm:sr-only">Saved</span>
       </span>
     );
   }

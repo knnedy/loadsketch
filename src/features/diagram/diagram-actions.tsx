@@ -19,6 +19,11 @@ import type { TopologyStore } from "./store/topology-store";
 
 const SAME_EDIT_MS = 800;
 const NOTE_WIDTH = 240;
+// The open library, with the space around it, covers this much of the canvas.
+const LIBRARY_WIDTH = 340;
+const LEFT_OF_LIBRARY = `${LIBRARY_WIDTH}px` as const;
+// Room kept beside a new component for the next one.
+const NEXT = 260;
 
 const calmly = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
@@ -47,23 +52,38 @@ function createActions(
   const edit = createEditor(store);
   const { select } = topology();
 
+  const covered = () =>
+    topology().library !== null &&
+    (paneOf()?.clientWidth ?? 0) > LIBRARY_WIDTH * 2;
+
   const showAll = () => {
     // Waits for React Flow to measure what was just added.
-    setTimeout(() => flow.fitView({ ...FIT, duration: calmly() }), 60);
+    setTimeout(() => {
+      const padding = covered()
+        ? { x: FIT.padding, y: FIT.padding, left: LEFT_OF_LIBRARY }
+        : FIT.padding;
+      void flow.fitView({ ...FIT, padding, duration: calmly() });
+    }, 60);
   };
 
   // Moves the view only when the item can't be seen, and no further than it
   // takes.
-  const reveal = (id: string, sideways = false) => {
+  const reveal = (id: string, sideways = false, after = 40) => {
     const pane = paneOf();
     if (!pane || !topology().nodes.some((node) => node.id === id)) return;
     const { x, y, width, height } = flow.getNodesBounds([id]);
     const at = flow.getViewport();
     const into = (start: number, size: number, room: number, margin: number) => {
-      if (start < 0) return margin - start;
+      if (start < 0) return Math.min(margin, 72) - start;
       return start + size > room ? room - margin - start - size : 0;
     };
-    const right = into(x * at.zoom + at.x, width * at.zoom, pane.clientWidth, 40);
+    const left = covered() ? LIBRARY_WIDTH : 0;
+    const right = into(
+      x * at.zoom + at.x - left,
+      width * at.zoom,
+      pane.clientWidth - left,
+      after,
+    );
     // More above, for the bar on a selection.
     const down = sideways
       ? 0
@@ -82,11 +102,11 @@ function createActions(
     );
   };
 
-  // Opening or closing the run resizes the canvas. If everything was in view
-  // it still is, and otherwise the middle stays in the middle.
-  const showRun = (show: boolean) => {
+  // The results resize the canvas. If everything was in view it still is, and
+  // otherwise the middle stays in the middle.
+  const resize = (change: () => void) => {
     const pane = paneOf();
-    if (!pane) return topology().setShowRun(show);
+    if (!pane) return change();
     const { clientWidth: width, clientHeight: height } = pane;
     const seen = flow.getViewport();
     const all = getViewportForBounds(
@@ -100,7 +120,7 @@ function createActions(
     const whole =
       Math.abs(all.zoom - seen.zoom) < 0.01 &&
       Math.hypot(all.x - seen.x, all.y - seen.y) < 4;
-    topology().setShowRun(show);
+    change();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (whole) {
@@ -111,6 +131,26 @@ function createActions(
         if (down) flow.setViewport({ ...seen, y: seen.y + down });
       }),
     );
+  };
+
+  const toggleResults = () =>
+    resize(() => topology().setShowRun(!topology().showRun));
+
+  // Building never changes the zoom. The first component starts on the left
+  // at full size, and the view follows only when one lands out of sight.
+  const showNew = (id: string, first: boolean) => {
+    const pane = paneOf();
+    if (!pane) return;
+    const wide = pane.clientWidth > LIBRARY_WIDTH * 2;
+    if (!first) return reveal(id, false, wide ? NEXT : 40);
+    const { x, y, width, height } = flow.getNodesBounds([id]);
+    const left = covered() ? LIBRARY_WIDTH : 0;
+    const start = wide ? left + 80 : (pane.clientWidth - width) / 2;
+    flow.setViewport({
+      x: start - x,
+      y: (pane.clientHeight - height) / 2 - y,
+      zoom: 1,
+    });
   };
 
   const middle = (): Point => {
@@ -128,11 +168,13 @@ function createActions(
     selectAll: () => select(topology().nodes.map((node) => node.id)),
     reveal,
     showAll,
-    toggleRun: () => showRun(!topology().showRun),
-    // Everything but the canvas goes, or comes back.
+    toggleRun: () =>
+      resize(() => store.setState((s) => ({ running: !s.running, library: null }))),
+    toggleResults,
+    // The settings and the results go, or come back.
     toggleFocus: () => {
       select([]);
-      showRun(!topology().showRun);
+      if (topology().running) toggleResults();
     },
     goTo: ({ kind, id }: Target) => {
       if (kind === "node") {
@@ -160,8 +202,12 @@ function createActions(
           ? chosen[0].id
           : undefined);
       const size = cardOf(preset);
-      select([topology().addComponent(component, { size, at: place.at, after })]);
-      showAll();
+      const first = topology().nodes.length === 0 && !place.at;
+      const id = topology().addComponent(component, { size, at: place.at, after });
+      select([id]);
+      store.setState({ placed: id });
+      // Waits for React Flow to measure it.
+      setTimeout(() => showNew(id, first), 60);
     },
     addNote: (at?: Point) => {
       const { x, y } = at ?? middle();

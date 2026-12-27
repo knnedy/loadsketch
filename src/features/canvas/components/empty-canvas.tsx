@@ -1,13 +1,8 @@
 "use client";
 
-import { componentCatalog } from "@/lib/catalog/components";
-import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
-const client = componentCatalog.find((item) => item.id === "client")!;
-
 export function EmptyCanvas() {
-  const { addComponent } = useDiagram();
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const readOnly = useTopologyStore((s) => s.readOnly);
   if (readOnly) {
@@ -20,17 +15,17 @@ export function EmptyCanvas() {
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
       <div className="pointer-events-auto max-w-80 text-center">
-        <h2 className="text-lg font-semibold">Start with some traffic</h2>
+        <h2 className="text-lg font-semibold">What are you designing?</h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Add the people using your system, then what answers them. The run
-          starts as soon as there is something to run.
+          Place the first component, or start from a ready-made diagram. Run it
+          whenever you want to see how it holds up.
         </p>
         <div className="mt-5 flex justify-center gap-2 text-[13px] font-medium">
           <button
             type="button"
-            onClick={() => addComponent(client)}
+            onClick={() => openLibrary({ tab: "components" })}
             className="press h-9 rounded-lg bg-primary px-3.5 text-primary-foreground hover:opacity-90">
-            Add clients
+            Add a component
           </button>
           <button
             type="button"

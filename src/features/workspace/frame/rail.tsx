@@ -1,10 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Group, Keyboard, LayoutTemplate, Plus, StickyNote, Wand2 } from "lucide-react";
+import { Group, LayoutTemplate, Plus, Redo2, StickyNote, Undo2, Wand2 } from "lucide-react";
 import { keyText } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
-import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import {
+  useTopologyStore,
+  useTopologyTemporalStore,
+} from "@/features/diagram/store/topology-provider";
 
 function Tool({
   label,
@@ -29,7 +32,7 @@ function Tool({
       onClick={onClick}
       className="group/tool press flex w-14 flex-col items-center gap-1 rounded-lg py-1 text-[11px] leading-4 font-medium text-muted-foreground hover:text-foreground aria-pressed:text-foreground">
       <span
-        className={`grid size-9 place-items-center rounded-[10px] transition-colors duration-150 [&_svg]:size-4.5 ${main ? "bg-primary text-primary-foreground group-hover/tool:opacity-90" : "group-hover/tool:bg-(--hover) group-aria-pressed/tool:bg-(--hover)"}`}>
+        className={`grid size-9 place-items-center rounded-[10px] transition-colors duration-150 [&_svg]:size-4.5 ${main ? "bg-primary/12 text-primary group-hover/tool:bg-primary/20" : "group-hover/tool:bg-(--hover) group-aria-pressed/tool:bg-(--hover)"}`}>
         {children}
       </span>
       {label}
@@ -37,11 +40,15 @@ function Tool({
   );
 }
 
+const step =
+  "press grid size-7.5 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4";
+
 export function Rail() {
   const library = useTopologyStore((s) => s.library);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
-  const openPanel = useTopologyStore((s) => s.openPanel);
-  const { addGroup, addNote, tidy } = useDiagram();
+  const canUndo = useTopologyTemporalStore((s) => s.pastStates.length > 0);
+  const canRedo = useTopologyTemporalStore((s) => s.futureStates.length > 0);
+  const { addGroup, addNote, tidy, undo, redo } = useDiagram();
   const show = (tab: "components" | "templates") =>
     openLibrary(library?.tab === tab ? null : { tab });
   return (
@@ -62,11 +69,14 @@ export function Rail() {
       <Tool label="Tidy" title="Line everything up" onClick={tidy}>
         <Wand2 />
       </Tool>
-      <span className="mt-auto [@media(max-height:520px)]:hidden">
-        <Tool label="Keys" title="Keyboard shortcuts (?)" onClick={() => openPanel("shortcuts")}>
-          <Keyboard />
-        </Tool>
-      </span>
+      <div className="mt-auto flex">
+        <button type="button" aria-label="Undo" title={`Undo (${keyText("mod", "Z")})`} disabled={!canUndo} onClick={undo} className={step}>
+          <Undo2 />
+        </button>
+        <button type="button" aria-label="Redo" title={`Redo (${keyText("mod", "Shift", "Z")})`} disabled={!canRedo} onClick={redo} className={step}>
+          <Redo2 />
+        </button>
+      </div>
     </nav>
   );
 }

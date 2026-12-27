@@ -5,7 +5,7 @@ import type { SimNode } from "@/lib/simulation/types";
 import { validateTopology } from "@/lib/topology/io";
 import { boxOf } from "@/lib/topology/placement";
 import { findingsOf } from "./findings";
-import { isArea, isPart } from "@/lib/topology/kinds";
+import { cardOf, isArea, isPart, lookOf } from "@/lib/topology/kinds";
 import { findSize, readingOf, recordRun } from "./recording";
 import type { Outage } from "./run-settings";
 import { sample, SPIKE } from "@/lib/topology/sample";
@@ -171,7 +171,7 @@ describe("the starting diagram", () => {
   it("keeps everything apart, and cards inside their group", () => {
     const drawn = sample.nodes.map((node) =>
       isPart(node)
-        ? { ...node, measured: { width: node.id === "client-1" ? 152 : 216, height: 132 } }
+        ? { ...node, measured: cardOf(lookOf(node.data).preset) }
         : node,
     );
     const boxes = drawn.map((node) => ({ node, box: boxOf(node, drawn) }));

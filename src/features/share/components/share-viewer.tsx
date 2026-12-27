@@ -7,6 +7,7 @@ import { Eye, Waypoints } from "lucide-react";
 import { Canvas } from "@/features/canvas/components/canvas";
 import { DiagramActionsProvider } from "@/features/diagram/diagram-actions";
 import { TopologyProvider } from "@/features/diagram/store/topology-provider";
+import { RunButton } from "@/features/run/components/run-button";
 import { RunDock } from "@/features/run/components/run-dock";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
@@ -45,6 +46,9 @@ export function ShareViewer({
                 <span className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-muted-foreground">
                   <Eye className="size-3.5" />
                   View only
+                </span>
+                <span className="ml-auto">
+                  <RunButton />
                 </span>
               </header>
               <main className="relative min-h-0 flex-1 bg-(--canvas)">

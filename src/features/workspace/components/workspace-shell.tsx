@@ -51,8 +51,13 @@ function useSettingsOpen() {
     if (nodes.length === 1 && isNote(nodes[0])) return false;
     return nodes.length > 0 || s.edges.some((edge) => edge.selected);
   });
+  const store = useTopologyStoreApi();
+  const justPlaced = useTopologyStore((s) => {
+    const nodes = s.nodes.filter((node) => node.selected);
+    return nodes.length === 1 && nodes[0].id === s.placed;
+  });
   const [held, setHeld] = useState(false);
-  const open = chosen && !held;
+  const open = chosen && !held && !justPlaced;
   useEffect(() => {
     const release = () => setHeld(false);
     addEventListener("pointerup", release, true);
@@ -62,7 +67,11 @@ function useSettingsOpen() {
       removeEventListener("pointercancel", release, true);
     };
   }, []);
-  return { open, hold: () => setHeld(!open) };
+  const hold = () => {
+    setHeld(!open);
+    store.setState({ placed: null });
+  };
+  return { open, hold };
 }
 
 function AddButton() {

@@ -14,13 +14,13 @@ import { Nearby } from "./nearby";
 import { MiniTrack, PlayButton, Timeline } from "./timeline";
 
 function Toggle({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
-  const { toggleRun } = useDiagram();
+  const { toggleResults } = useDiagram();
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      onClick={toggleRun}
+      onClick={toggleResults}
       className={`press grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4 ${className}`}>
       {children}
     </button>
@@ -45,7 +45,7 @@ function Line() {
       )}
       <span className="ml-auto flex items-center gap-3">
         <span className="flex max-lg:hidden"><MiniTrack /></span>
-        <Toggle label="Open the run">
+        <Toggle label="Open the results">
           <ChevronUp />
         </Toggle>
       </span>
@@ -56,6 +56,8 @@ function Line() {
 // What happened, left to right: what broke, when, and what came close.
 export function RunDock() {
   const showRun = useTopologyStore((s) => s.showRun);
+  const running = useTopologyStore((s) => s.running);
+  if (!running) return null;
   if (!showRun) return <Line />;
   return (
     <section aria-label="Run" className="run-area relative shrink-0 border-t text-[13px]">
@@ -68,7 +70,7 @@ export function RunDock() {
       <div className="min-h-0 border-l max-xl:hidden">
         <Scroll className="h-full"><div className="p-4"><Nearby /></div></Scroll>
       </div>
-      <Toggle label="Close the run" className="absolute top-2.5 right-2.5">
+      <Toggle label="Close the results" className="absolute top-2.5 right-2.5">
         <ChevronDown />
       </Toggle>
     </section>

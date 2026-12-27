@@ -19,6 +19,8 @@ const drawn = () =>
     requestAnimationFrame(() => requestAnimationFrame(done)),
   );
 
+export type DiagramFiles = ReturnType<typeof useDiagramFiles>;
+
 export function useDiagramFiles(onError: (message: string) => void) {
   const { getNodes, getNodesBounds } = useReactFlow();
   const store = useTopologyStoreApi();

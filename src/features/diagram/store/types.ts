@@ -141,10 +141,14 @@ export interface UiSlice {
   closePanel: () => void;
   library: Library | null;
   openLibrary: (library: Library | null) => void;
+  // Just placed. Its settings stay closed, so several can be added in a row.
+  placed: string | null;
   // The note being written in.
   writing: string | null;
   write: (id: string | null) => void;
-  // Whether the run is open, or closed to one line.
+  // Off while designing. On, traffic runs and every card shows its load.
+  running: boolean;
+  // While running, whether the results are open or closed to one line.
   showRun: boolean;
   setShowRun: (show: boolean) => void;
   // How every card is drawn while the diagram is being saved as an image.

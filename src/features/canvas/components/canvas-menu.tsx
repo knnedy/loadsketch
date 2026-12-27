@@ -28,6 +28,7 @@ function NodeItems({ id }: { id: string }) {
   const count = useTopologyStore((s) => s.nodes.filter((n) => n.selected).length);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const readOnly = useTopologyStore((s) => s.readOnly);
+  const running = useTopologyStore((s) => s.running);
   const down = useRun((s) => s.outages.some((outage) => outage.id === id));
   const takeDown = useRun((s) => s.takeDown);
   const bringBack = useRun((s) => s.bringBack);
@@ -43,7 +44,7 @@ function NodeItems({ id }: { id: string }) {
           Add after this
         </Item>
       )}
-      {single && lookOf(node.data).preset !== "client" && (
+      {running && single && lookOf(node.data).preset !== "client" && (
         <Item
           icon={down ? <Power /> : <PowerOff />}
           onSelect={() => (down ? bringBack(id) : takeDown(id))}>

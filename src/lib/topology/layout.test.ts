@@ -8,7 +8,7 @@ const card = (id: string, parentId?: string): AppNode => ({
   id,
   type: "component",
   position: { x: 0, y: 0 },
-  measured: { width: 216, height: 132 },
+  measured: { width: 176, height: 104 },
   data: { componentId: "redis", label: id, category: "cache" },
   ...(parentId && { parentId }),
 });
@@ -28,8 +28,8 @@ describe("tidyLayout", () => {
       newEdge({ source: "a", target: "c" }),
     ];
     const [a, b, c] = await tidyLayout(nodes, links);
-    expect(b.position.x).toBeGreaterThanOrEqual(a.position.x + 216);
-    expect(Math.abs(b.position.y - c.position.y)).toBeGreaterThanOrEqual(132);
+    expect(b.position.x).toBeGreaterThanOrEqual(a.position.x + 176);
+    expect(Math.abs(b.position.y - c.position.y)).toBeGreaterThanOrEqual(104);
   });
 
   it("puts a group after what sends it traffic, though the link crosses in", async () => {
@@ -38,8 +38,8 @@ describe("tidyLayout", () => {
     const tidy = await tidyLayout(nodes as AppNode[], links);
     const at = (id: string) =>
       boxOf(tidy.find((n) => n.id === id) as AppNode, tidy as AppNode[]);
-    expect(at("inside").x).toBeGreaterThanOrEqual(at("before").x + 216);
-    expect(at("inside").x + 216).toBeLessThanOrEqual(at("g").x + at("g").width);
+    expect(at("inside").x).toBeGreaterThanOrEqual(at("before").x + 176);
+    expect(at("inside").x + 176).toBeLessThanOrEqual(at("g").x + at("g").width);
   });
 
   it("moves notes that end up under a card, and leaves the others", async () => {
@@ -57,7 +57,7 @@ describe("tidyLayout", () => {
       note("clear", 0, -400),
     ];
     const [a, hit, too, clear] = await tidyLayout(nodes, []);
-    expect(hit.position.y).toBeGreaterThanOrEqual(a.position.y + 132);
+    expect(hit.position.y).toBeGreaterThanOrEqual(a.position.y + 104);
     expect(too.position.x).toBeGreaterThanOrEqual(hit.position.x + 200);
     expect(clear.position).toEqual({ x: 0, y: -400 });
   });

@@ -9,9 +9,9 @@ import type {
 } from "@/lib/topology/types";
 import { CARD, CLIENT } from "./kinds";
 
-const GAP = 56;
-const PAD = 24;
-const TITLE = 48;
+const GAP = 64;
+const PAD = 20;
+const TITLE = 44;
 const STEP = CARD.width + GAP;
 const AREA = {
   width: STEP + CARD.width + PAD * 2,

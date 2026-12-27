@@ -9,6 +9,7 @@ export const shortcuts: [string, [string, string[]][]][] = [
     ["Redo", ["mod", "Shift", "Z"]],
   ]],
   ["Run", [
+    ["Run, or go back to designing", ["mod", "Enter"]],
     ["Play or pause", ["Space"]],
     ["Back or forward a second", ["←", "→"]],
   ]],

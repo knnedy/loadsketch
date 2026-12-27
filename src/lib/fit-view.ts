@@ -1,2 +1,2 @@
-// How the whole diagram is shown.
-export const FIT = { minZoom: 0.24, maxZoom: 1.1, padding: "40px" } as const;
+// How the whole diagram is shown: never larger than life, with room around it.
+export const FIT = { minZoom: 0.24, maxZoom: 1, padding: "9%" } as const;

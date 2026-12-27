@@ -23,7 +23,7 @@ stage comes up.
 - **Engine** (`src/lib/simulation`): a pure function moves average flow through
   the diagram in 0.1 s ticks. It covers queues, retries, breakers, rate limits,
   timeouts and killed nodes. Latency percentiles are estimates, not measurements.
-- **Runs:** each change records a new five-minute run in a Web Worker
+- **Runs:** nothing runs until someone presses Run. Then each change records a new five-minute run in a Web Worker
   (`src/features/run/recorder`), and the page plays it back. A newer change drops
   the recording before it.
 - **Stores:** the topology store holds the diagram with 50 undo steps. The run store

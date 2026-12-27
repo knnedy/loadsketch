@@ -45,7 +45,9 @@ export interface RunState extends Subject {
   // The run on screen is not from the current diagram and settings yet.
   pending: boolean;
   findings: Findings;
+  // The components of that run, and those of the diagram as it is now.
   configs: Map<string, SimNode>;
+  parts: Map<string, SimNode>;
   message: Message | null;
   // The component whose size is being worked out.
   fixing: string | null;
@@ -56,6 +58,8 @@ export interface RunState extends Subject {
 
   setSubject: (subject: Subject) => void;
   finishRun: (run: Run) => void;
+  // Forgets the run, not the traffic and outages it was for.
+  clearRun: () => void;
   setLoad: (load: LoadProfile) => void;
   takeDown: (id: string) => void;
   bringBack: (id: string) => void;
@@ -72,6 +76,9 @@ export interface RunState extends Subject {
 export type RunStore = ReturnType<typeof createRunStore>;
 
 const EMPTY: SimGraph = { nodes: [], edges: [] };
+
+const byId = ({ nodes }: SimGraph) =>
+  new Map(nodes.map((node) => [node.id, node]));
 
 // Just before the change in traffic, so it is the first thing people see.
 const startOf = (load: LoadProfile) =>
@@ -101,6 +108,7 @@ export function createRunStore(
     pending: true,
     findings: findingsOf(emptyRun(EMPTY), new Map()),
     configs: new Map(),
+    parts: new Map(),
     message: null,
     fixing: null,
     second: startOf(settings.profile),
@@ -123,6 +131,7 @@ export function createRunStore(
       const kept = outages.filter(({ id }) => breakable.has(id));
       set({
         ...subject,
+        parts: byId(subject.graph),
         findings,
         outages: kept.length === outages.length ? outages : kept,
       });
@@ -132,8 +141,20 @@ export function createRunStore(
         run,
         pending: false,
         findings: findingsOf(run, get().names),
-        configs: new Map(run.graph.nodes.map((node) => [node.id, node])),
+        configs: byId(run.graph),
       }),
+    clearRun: () => {
+      const run = emptyRun(EMPTY);
+      set({
+        run,
+        pending: true,
+        findings: findingsOf(run, new Map()),
+        configs: new Map(),
+        message: null,
+        second: startOf(get().load),
+        playing: true,
+      });
+    },
     setLoad: (load) => set({ load: normalizeProfile(load) }),
     takeDown: (id) => {
       const { outages, second } = get();

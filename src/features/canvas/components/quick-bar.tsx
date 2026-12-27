@@ -40,6 +40,7 @@ export function QuickBar() {
   const updateGroupColor = useTopologyStore((s) => s.updateGroupColor);
   const writing = useTopologyStore((s) => s.writing);
   const readOnly = useTopologyStore((s) => s.readOnly);
+  const running = useTopologyStore((s) => s.running);
   const outages = useRun((s) => s.outages);
   const takeDown = useRun((s) => s.takeDown);
   const bringBack = useRun((s) => s.bringBack);
@@ -50,7 +51,7 @@ export function QuickBar() {
   const several = selected.length > 1;
   const canGroup = !readOnly && several && selected.every((item) => !isArea(item));
   const down = outages.some((outage) => outage.id === node.id);
-  const breakable = !several && isPart(node) && lookOf(node.data).preset !== "client";
+  const breakable = running && !several && isPart(node) && lookOf(node.data).preset !== "client";
   const colour = !readOnly && !several && !isPart(node) ? (node.data as { color: string }).color : null;
 
   if (readOnly && !breakable) return null;

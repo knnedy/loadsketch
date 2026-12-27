@@ -41,6 +41,7 @@
   /* White tools around a grey canvas, so the cards on it stand out. */
   --background: oklch(0.996 0.001 250);
   --canvas: oklch(0.96 0.005 250);
+  --dot: oklch(0.68 0.016 250);
   --card: oklch(1 0 0);
   --raised: oklch(1 0 0);
   --well: oklch(0.975 0.003 250);
@@ -88,6 +89,7 @@
 .dark {
   --background: oklch(0.205 0.013 258);
   --canvas: oklch(0.158 0.012 258);
+  --dot: oklch(0.36 0.014 255);
   --card: oklch(0.222 0.016 258);
   --raised: oklch(0.262 0.016 258);
   --well: oklch(0.172 0.012 258);

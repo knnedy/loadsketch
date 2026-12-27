@@ -4,7 +4,7 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 4 are done.** Stage 5 needs a plan and the user's go-ahead. The research is in `docs/STATUS.md`.
+- **Stages 0 to 3 are done.** Stage 4 is in use, and the user is reviewing it. The research is in `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, not pushed yet. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -66,12 +66,23 @@ was learned from the directions they turned down (`da9c6fb`, `0b46711`, `228c5d4
 - [x] Tested with 500 components, see `docs/STATUS.md`
 - [x] `docs/design-system.md`
 
+- [x] After the user's review: a project opens as a design, and runs only on request.
+  Export has its own button, and undo and redo sit with the tools. Component types on the
+  sidebar were tried and rejected as crowded. Cards are smaller and never open enlarged
+
 Editing, files, templates, history, saving, conflicts between tabs, outages and share links
 were tested in a browser against a throwaway Postgres.
 
 ## Next
 
-Stage 5, features. It starts with a plan.
+Agreed with the user, in this order:
+
+1. Components: more of them, and a logo for each. Four point to logos that don't exist, and
+   several share one. Let people make their own. Ship the logos with the app
+2. The other pages: home, sign-in, projects, empty, loading and error
+3. Stage 5, features. It starts with a plan
+
+The user doubts the name, because it only says that things break. Decide before launch.
 
 ## Open issues by stage
 

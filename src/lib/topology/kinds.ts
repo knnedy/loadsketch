@@ -68,8 +68,8 @@ export function lookOf({
   };
 }
 
-export const CARD = { width: 216, height: 132 };
-export const CLIENT = { width: 152, height: 132 };
+export const CARD = { width: 176, height: 104 };
+export const CLIENT = { width: 136, height: 104 };
 export const cardOf = (preset: PresetKey) =>
   preset === "client" ? CLIENT : CARD;
 

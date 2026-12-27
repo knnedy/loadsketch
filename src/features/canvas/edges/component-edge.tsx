@@ -53,7 +53,7 @@ export const ComponentEdge = memo(function ComponentEdge({
   selected,
 }: EdgeProps<LinkEdge>) {
   const now = useRun((s) => s.run.frames[s.second - 1]?.edges[id]);
-  const queued = useRun((s) => s.configs.get(source)?.role === "queue");
+  const queued = useRun((s) => s.parts.get(source)?.role === "queue");
   const playing = useRun((s) => s.playing);
   const far = useViewportStore((s) => s.transform[2] < FAR);
   const [hover, setHover] = useState(false);
@@ -80,7 +80,7 @@ export const ComponentEdge = memo(function ComponentEdge({
   const chip = [
     data?.label,
     share < 0.995 && `${Math.round(share * 100)}%`,
-    (hover || selected) && perSecond(flow),
+    now && (hover || selected) && perSecond(flow),
     retrying && `+${perSecond(now.retry)} retries`,
   ].filter(Boolean);
 

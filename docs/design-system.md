@@ -8,6 +8,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | Token | For |
 | --- | --- |
 | `--background`, `--canvas` | The tools, and the grey they surround |
+| `--dot` | The dots on the canvas |
 | `--card`, `--raised`, `--well` | Cards and menus, buttons, and fields |
 | `--foreground`, `--muted-foreground` | Text, and quieter text |
 | `--border`, `--line`, `--track` | Edges of things, links, and the rest of a slider |
@@ -28,9 +29,9 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 ## Type and shape
 
 - Geist, with figures of equal width everywhere. JetBrains Mono only for code and links.
-- 13px in tools, 14px for names, 16px for the figure on a card, 20px for the headline of a
-  run. 12px for labels, never below 11px.
-- Corners: 8px on buttons, 14px on cards and floating panels.
+- 13px in tools and for names on cards, 14px for the figure on a card, 20px for the headline
+  of a run. 12px for labels, never below 11px.
+- Corners: 8px on buttons, 12px on cards, 14px on floating panels.
 - Only things that float have a shadow: `.panel` gives them their surface.
 - `--side` is the width of the settings and of both ends of the run, so they line up.
 

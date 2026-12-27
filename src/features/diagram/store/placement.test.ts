@@ -3,7 +3,7 @@ import { componentCatalog } from "@/lib/catalog/components";
 import { boxOf } from "@/lib/topology/placement";
 import { createTopologyStore } from "./topology-store";
 
-const size = { width: 216, height: 132 };
+const size = { width: 176, height: 104 };
 const redis = componentCatalog.find((item) => item.id === "redis")!;
 
 function start() {
@@ -27,7 +27,7 @@ describe("placing something new", () => {
   it("goes to the right of what it follows, connected, in one undo step", () => {
     const { store, get, box, first } = start();
     const id = get().addComponent(redis, { size, after: first });
-    expect(box(id)).toMatchObject({ x: 280, y: 0 });
+    expect(box(id)).toMatchObject({ x: size.width + 64, y: 0 });
     expect(get().edges).toMatchObject([{ source: first, target: id }]);
     store.temporal.getState().undo();
     expect(get().nodes).toHaveLength(1);

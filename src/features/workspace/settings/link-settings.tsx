@@ -16,7 +16,7 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
   const data = edge.data!;
   const now = useRun((s) => s.run.frames[s.second - 1]?.edges[id]);
   const names = useRun((s) => s.names);
-  const queue = useRun((s) => s.configs.get(source)?.role === "queue");
+  const queue = useRun((s) => s.parts.get(source)?.role === "queue");
   const { edit } = useDiagram();
   const setShare = useTopologyStore((s) => s.updateEdgeShare);
   const setRetry = useTopologyStore((s) => s.updateEdgeRetry);

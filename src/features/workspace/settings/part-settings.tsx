@@ -145,6 +145,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const firstToBreak = useRun((s) => s.findings.problem?.id === id);
   const fixing = useRun((s) => s.fixing !== null);
   const showRun = useTopologyStore((s) => s.showRun);
+  const running = useTopologyStore((s) => s.running);
   const { edit } = useDiagram();
   const fix = useFix();
   const { config, now } = useNow(id);
@@ -267,7 +268,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
           />
         </Section>
       )}
-      {!source && <OutageControls id={id} name={data.label} />}
+      {running && !source && <OutageControls id={id} name={data.label} />}
       {more.length > 0 && (
         <Disclosure
           title="More settings"
