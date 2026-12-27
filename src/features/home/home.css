@@ -1,0 +1,22 @@
+/* The canvas shows once it is measured and the first run is worked out. */
+.stage {
+  animation: stage-in 500ms ease both;
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+  }
+}
+/* No zoom bar to make room for here. */
+.stage .player {
+  bottom: 20px;
+}
+@media (max-width: 1023px) {
+  .stage .player {
+    bottom: 26px;
+    inset-inline: 20px;
+  }
+  .stage .react-flow__attribution {
+    margin-bottom: 2px;
+  }
+}

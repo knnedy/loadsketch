@@ -1,7 +1,7 @@
 # Design direction
 
 - **Status:** chosen by the user and used by the workspace, shared diagrams, the
-  projects page and sign-in. Home, empty, loading and error screens come next.
+  projects page, sign-in and the home page. Empty, loading and error screens come next.
 - Tokens and shared parts are in `docs/design-system.md`.
 
 ## The page
@@ -65,6 +65,15 @@ and **Stop** goes back to the design.
 - **The form leads.** It has a plain side to itself, with one title and one button.
 - The picture beside it says nothing, and small screens leave it out. A failing system with
   its verdict was tried there, and nobody could tell it was a sign-in page.
+
+## The home page
+
+- **The app is the first screen.** The canvas fills it, with the headline on top and a real
+  system already running below. It breaks by itself, and one button fixes it.
+- This is the only place a run starts without being asked for. With reduced motion it opens
+  paused, at the moment things break.
+- A framed demo that waited for Run was tried first. It looked like any product page.
+- One section follows: large names to point at, with the system they stand for beside them.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.

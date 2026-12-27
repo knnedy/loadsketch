@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Tabs } from "@base-ui/react/tabs";
 import { LoaderCircle } from "lucide-react";
 import { primary } from "@/components/controls";
@@ -13,7 +14,7 @@ import {
   type Template,
 } from "@/lib/catalog/templates";
 import { markersForDirection } from "@/lib/topology/markers";
-import { buildProjectPreview } from "@/lib/topology/preview";
+import { buildProjectPreview, logosOf } from "@/lib/topology/preview";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { useCreateProject } from "../hooks/use-create-project";
 
@@ -26,10 +27,7 @@ function prepare(template: Template) {
     ...markersForDirection("forward"),
   })) as AppEdge[];
   const preview = buildProjectPreview(nodes, edges, { named: true })!;
-  const icons = [...new Set(preview.nodes.flatMap(({ icon }) => icon ?? []))];
-  // Named products say more about an example than plain shapes.
-  const logos = icons.filter((icon) => !icon.startsWith("lucide:")).slice(0, 4);
-  return { template, nodes, edges, preview, logos };
+  return { template, nodes, edges, preview, logos: logosOf(preview, 4) };
 }
 
 const examples = templates.map(prepare);
@@ -37,10 +35,14 @@ const examples = templates.map(prepare);
 // A list to pick from beside one large picture, so they can be compared quickly.
 export function Examples() {
   const { pending, error, createFromTemplate } = useCreateProject();
-  const [picked, setPicked] = useState(examples[0].template.id);
+  // The home page links to one of these.
+  const wanted = useSearchParams().get("example");
+  const [picked, setPicked] = useState(
+    () => (examples.find(({ template }) => template.id === wanted) ?? examples[0]).template.id,
+  );
   return (
     <section aria-labelledby="examples">
-      <h2 id="examples" className="text-xl font-semibold tracking-tight">
+      <h2 id="examples" className="scroll-mt-20 text-xl font-semibold tracking-tight">
         Start from an example
       </h2>
       <p className="mt-1 text-[13px] text-muted-foreground">

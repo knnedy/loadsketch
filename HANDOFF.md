@@ -83,7 +83,7 @@ Agreed with the user, in this order:
    words to search for. Typing a name that isn't there offers to add it as your own
 2. ~~Templates~~ Done: 12 (`src/lib/catalog/template-list.ts`). `template-notes.test.ts`
    runs each one and checks the main claims in its note
-3. The other pages. ~~Projects, sign-in and sign-up~~ are done. Next: home, then empty,
+3. The other pages. ~~Projects, sign-in, sign-up and home~~ are done. Next: empty,
    loading and error. What the page is for leads it
 4. Stage 5, features. It starts with a plan
 
@@ -107,13 +107,14 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Saving a large diagram as an image freezes the page: do it with the capacity report
 - [ ] Projects saved before Stage 4 have smaller cards, so they look cramped until Tidy up
 - [ ] The listed features do not exist yet (finding 12)
+- [ ] "Start designing" and "Use this system" on the home page lead to sign-up. With guest
+  mode they should open the canvas
 
 **Stage 6, screens and launch**
 
 - [ ] Opening a diagram with 500 components takes 2 to 4 s
 - [ ] Dragging from the library doesn't work on touch screens. Tapping does
 - [ ] Text sizes are written by hand in components instead of coming from tokens
-- [ ] The homepage is still boilerplate (finding 2)
 - [ ] No loading or error pages, `.env.example` or LICENSE
 - [ ] No security headers in `next.config.ts`
 - [ ] No component, server action or browser tests in the repo

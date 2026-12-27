@@ -43,7 +43,9 @@ const nodeTypes = {
 };
 const edgeTypes = { component: ComponentEdge };
 
-export function Canvas() {
+// `inPage` is for a page that scrolls: the view stays where it is, and nothing
+// opens that only the workspace has.
+export function Canvas({ inPage = false }: { inPage?: boolean }) {
   const store = useTopologyStoreApi();
   const nodes = useTopologyStore((s) => s.nodes);
   const edges = useTopologyStore((s) => s.edges);
@@ -63,6 +65,8 @@ export function Canvas() {
   const [target, setTarget] = useState<MenuTarget>({ kind: "canvas" });
   // Set while a link's end is dragged, until it lands somewhere valid.
   const loose = useRef(false);
+  const [touch] = useState(() => matchMedia("(pointer: coarse)").matches);
+  const linkable = !readOnly && !inPage;
 
   const valid = (link: Connection | Edge) =>
     isConnectionValid(link as Connection, store.getState().edges);
@@ -100,7 +104,7 @@ export function Canvas() {
   };
 
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root disabled={inPage}>
       <ContextMenu.Trigger
         className="absolute inset-0"
         onDragOver={(event) => {
@@ -133,9 +137,14 @@ export function Canvas() {
             onNodeDragStop={(_, __, dragged) => stopDrag(dragged)}
             onSelectionDragStart={drag.start}
             onSelectionDragStop={(_, dragged) => stopDrag(dragged)}
-            nodesDraggable={!readOnly}
-            nodesConnectable={!readOnly}
-            edgesReconnectable={!readOnly}
+            nodesDraggable={!readOnly && !(inPage && touch)}
+            nodesConnectable={linkable}
+            edgesReconnectable={linkable}
+            panOnDrag={!inPage}
+            zoomOnPinch={!inPage}
+            zoomOnDoubleClick={!inPage}
+            zoomOnScroll={!inPage}
+            preventScrolling={!inPage}
             onNodeContextMenu={(event, node) => {
               // Someone viewing a design has nothing to do to one item.
               if (readOnly && !(running && isPart(node))) {
@@ -168,7 +177,7 @@ export function Canvas() {
             maxZoom={2}
             fitView
             fitViewOptions={FIT}
-            className="bg-(--canvas)!">
+            className={`bg-(--canvas)! ${inPage ? "in-page" : ""}`}>
             <Dots />
             {showMiniMap && (
               <MiniMap
@@ -185,9 +194,9 @@ export function Canvas() {
             <QuickBar />
           </ReactFlow>
         </EdgeRoutesProvider>
-        {nodes.length === 0 && <EmptyCanvas />}
-        <ZoomBar />
-        <Finder />
+        {nodes.length === 0 && !inPage && <EmptyCanvas />}
+        {!inPage && <ZoomBar />}
+        {!inPage && <Finder />}
       </ContextMenu.Trigger>
       <CanvasMenu target={target} />
     </ContextMenu.Root>

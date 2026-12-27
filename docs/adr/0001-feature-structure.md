@@ -24,7 +24,7 @@ diagram types were declared inside the store.
 A feature may import only from those listed under it, plus `components`, `lib`
 and `server`:
 
-- `workspace` and `share`: `canvas`, `run`, `diagram`. `workspace` also uses
+- `workspace`, `share` and `home`: `canvas`, `run`, `diagram`. `workspace` also uses
   `projects` and `auth`.
 - `canvas`: `run`, `diagram`
 - `run`: `diagram`

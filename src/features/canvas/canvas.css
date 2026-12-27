@@ -244,3 +244,12 @@
     animation: none;
   }
 }
+
+/* A finger on the canvas still scrolls the page it is part of. */
+.react-flow.in-page .react-flow__pane {
+  touch-action: pan-y pinch-zoom;
+}
+.react-flow.in-page .react-flow__attribution {
+  margin: 0 0 6px 12px;
+  background: none;
+}

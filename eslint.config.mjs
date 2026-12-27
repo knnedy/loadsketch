@@ -10,6 +10,7 @@ const FEATURE_IMPORTS = {
   run: ["diagram"],
   canvas: ["run", "diagram"],
   share: ["canvas", "run", "diagram"],
+  home: ["canvas", "run", "diagram"],
   workspace: ["canvas", "run", "diagram", "projects", "auth"],
 };
 

@@ -171,3 +171,9 @@ export function buildProjectPreview(
     connectionCount: previewEdges.length,
   };
 }
+
+// Named products say more about a diagram than plain shapes.
+export function logosOf({ nodes }: ProjectPreview, most: number) {
+  const icons = new Set(nodes.flatMap(({ icon }) => icon ?? []));
+  return [...icons].filter((icon) => !icon.startsWith("lucide:")).slice(0, most);
+}

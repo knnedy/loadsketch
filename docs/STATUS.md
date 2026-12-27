@@ -12,7 +12,7 @@ Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
   with its run summary.
 - **Half-done:** component realism, sharing (run settings are left out), mobile
   layout.
-- **Missing:** landing page, `.env.example`, LICENSE, loading and error
+- **Missing:** `.env.example`, LICENSE, loading and error
   pages, autoscaling, cost, replicas, run comparison, guest mode.
 
 Finished features are not frozen. Each one is reviewed and improved when its
@@ -47,8 +47,7 @@ stage comes up.
 The stage that fixes each open one is in `HANDOFF.md`.
 
 1. **Rejected:** the lockfile is in sync.
-2. **Partly fixed:** the README is real now. The homepage is still boilerplate and
-   waits for Stage 6.
+2. **Fixed:** the README and the home page are real now.
 3. **Fixed:** lint crashed because `eslint-plugin-react` 7 calls an API that
    ESLint 10 removed. Setting the React version avoids that call.
 4. **Deferred to the very end:** password reset and email verification need an
