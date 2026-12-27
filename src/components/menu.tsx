@@ -75,4 +75,35 @@ export function CheckItem({
   );
 }
 
+// One of a few, like a theme or an order.
+export function Choices<Value extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: Value;
+  options: readonly { value: Value; label: string }[];
+  onChange: (value: Value) => void;
+}) {
+  return (
+    <Menu.RadioGroup value={value} onValueChange={onChange} aria-label={label}>
+      <p aria-hidden className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
+        {label}
+      </p>
+      {options.map((option) => (
+        <Menu.RadioItem key={option.value} value={option.value} closeOnClick className={row}>
+          <span className="size-4 shrink-0">
+            <Menu.RadioItemIndicator>
+              <Check className="text-primary" />
+            </Menu.RadioItemIndicator>
+          </span>
+          {option.label}
+        </Menu.RadioItem>
+      ))}
+    </Menu.RadioGroup>
+  );
+}
+
 export const Divider = () => <Menu.Separator className="my-1.5 h-px bg-border" />;

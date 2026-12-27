@@ -1,24 +1,21 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { LoaderCircle, Plus } from "lucide-react";
+import { primary } from "@/components/controls";
 import { useCreateProject } from "../hooks/use-create-project";
 
-export function NewProjectButton() {
+export function NewProjectButton({ className = "" }: { className?: string }) {
   const { pending, create } = useCreateProject();
-
   return (
     <button
+      type="button"
       onClick={create}
       disabled={pending}
-      className="flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70"
-      style={{
-        boxShadow:
-          "inset 0 1px 0 0 color-mix(in oklch, var(--primary-foreground) 20%, transparent)",
-      }}>
+      className={`${primary} disabled:cursor-wait disabled:opacity-70 ${className}`}>
       {pending ? (
-        <Loader2 size={14} className="animate-spin" />
+        <LoaderCircle className="animate-spin motion-reduce:animate-none" />
       ) : (
-        <Plus size={14} />
+        <Plus />
       )}
       New project
     </button>

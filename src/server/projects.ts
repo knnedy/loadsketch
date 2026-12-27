@@ -21,9 +21,15 @@ export async function listProjects(userId: string) {
     .where(eq(projects.userId, userId))
     .orderBy(desc(projects.updatedAt));
 
+  // The latest one with something on it is drawn large, with its names.
+  const latest = rows.find(({ nodes }) =>
+    nodes?.some((node) => node.type === "component"),
+  );
   return rows.map(({ nodes, edges, ...project }) => ({
     ...project,
-    preview: buildProjectPreview(nodes ?? [], edges ?? []),
+    preview: buildProjectPreview(nodes ?? [], edges ?? [], {
+      named: project.id === latest?.id,
+    }),
   }));
 }
 

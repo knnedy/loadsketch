@@ -83,7 +83,8 @@ Agreed with the user, in this order:
    words to search for. Typing a name that isn't there offers to add it as your own
 2. ~~Templates~~ Done: 12 (`src/lib/catalog/template-list.ts`). `template-notes.test.ts`
    runs each one and checks the main claims in its note
-3. The other pages: home, sign-in, projects, empty, loading and error
+3. The other pages. ~~Projects~~ is done. Next: sign-in and sign-up, home, then empty,
+   loading and error. Each leads with a large, real diagram
 4. Stage 5, features. It starts with a plan
 
 The user doubts the name, because it only says that things break. Decide before launch.
@@ -110,7 +111,6 @@ Every issue found goes in the stage that will fix it. Details are in
 **Stage 6, screens and launch**
 
 - [ ] Opening a diagram with 500 components takes 2 to 4 s
-- [ ] "Settings" in the account menu does nothing
 - [ ] Dragging from the library doesn't work on touch screens. Tapping does
 - [ ] Text sizes are written by hand in components instead of coming from tokens
 - [ ] The homepage is still boilerplate (finding 2)

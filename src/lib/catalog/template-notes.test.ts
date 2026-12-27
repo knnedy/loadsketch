@@ -6,7 +6,7 @@ import { resolveGraph } from "@/lib/simulation/presets";
 import { recordRun } from "@/lib/simulation/recording";
 import type { NodeFrame } from "@/lib/simulation/types";
 import type { TopologyNodeData } from "@/lib/topology/types";
-import { buildTemplate, templates, type TemplateConfig } from "./templates";
+import { buildTemplate, firstTask, templates, type TemplateConfig } from "./templates";
 
 const STEADY: LoadProfile = { kind: "constant" };
 const SPIKE: LoadProfile = { kind: "spike", startS: 60, durationS: 120, factor: 3 };
@@ -68,6 +68,10 @@ const waiting = (frame: NodeFrame) => frame.queue;
 const refused = (frame: NodeFrame) => frame.dropped;
 
 describe("what the template notes promise", () => {
+  it("suggests something to try in each", () => {
+    for (const item of templates) expect(firstTask(item)).toMatch(/^[A-Z][^*[\]]{20,}$/);
+  });
+
   it.each([
     ["three-tier-web-app", "PostgreSQL", "full"],
     ["saas-starter", "Supabase", "full"],

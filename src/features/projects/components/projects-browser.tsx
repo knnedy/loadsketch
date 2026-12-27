@@ -1,217 +1,137 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowUpDown } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import type { ProjectPreview } from "@/lib/topology/preview";
-import { useViewMode } from "../hooks/use-view-mode";
-import { ContinueCard } from "./continue-card";
-import { NewProjectBar } from "./new-project-bar";
-import { NewProjectButton } from "./new-project-button";
-import { ProjectCard } from "./project-card";
-import { ProjectRow, ProjectRowHeader } from "./project-row";
-import { useProjectsSearch } from "./projects-search";
-import { RelativeTime } from "@/components/relative-time";
-import { TemplateSection } from "./template-section";
-import { ViewToggle } from "./view-toggle";
+import { useEffect, useRef, useState } from "react";
+import { Menu } from "@base-ui/react/menu";
+import { ArrowUpDown, Search } from "lucide-react";
+import { secondary } from "@/components/controls";
+import { Choices, Divider, popup } from "@/components/menu";
+import { useViewMode, type ViewMode } from "../hooks/use-view-mode";
+import { Examples } from "./examples";
+import { LastProject } from "./last-project";
+import { ProjectCard, ProjectRow, type ProjectItem } from "./project-card";
 
-type SortKey = "edited" | "name" | "size";
+type Order = "edited" | "name" | "size";
 
-interface ProjectItem {
-  id: string;
-  name: string;
-  updatedAt: Date;
-  preview: ProjectPreview | null;
-}
-
-const SORTS: { value: SortKey; label: string }[] = [
-  { value: "edited", label: "Recently edited" },
+const ORDERS: { value: Order; label: string }[] = [
+  { value: "edited", label: "Last edited" },
   { value: "name", label: "Name" },
   { value: "size", label: "Size" },
 ];
+const VIEWS: { value: ViewMode; label: string }[] = [
+  { value: "grid", label: "Pictures" },
+  { value: "list", label: "List" },
+];
 
-const sizeOf = (project: ProjectItem) =>
-  project.preview
-    ? project.preview.componentCount + project.preview.connectionCount
-    : 0;
-
+const sizeOf = ({ preview }: ProjectItem) => preview?.componentCount ?? 0;
 const byName = (a: ProjectItem, b: ProjectItem) =>
-  a.name.localeCompare(b.name, undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
+  a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
 
-const COMPARATORS: Record<SortKey, (a: ProjectItem, b: ProjectItem) => number> =
-  {
-    edited: (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
-    name: byName,
-    size: (a, b) => sizeOf(b) - sizeOf(a) || byName(a, b),
-  };
+const compare: Record<Order, (a: ProjectItem, b: ProjectItem) => number> = {
+  edited: (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
+  name: byName,
+  size: (a, b) => sizeOf(b) - sizeOf(a) || byName(a, b),
+};
+
+function SearchBox({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      const typing = (event.target as Element).closest?.("input, textarea");
+      const command = (event.metaKey || event.ctrlKey) && event.key === "k";
+      if (!command && (typing || event.key !== "/")) return;
+      event.preventDefault();
+      input.current?.select();
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, []);
+  return (
+    <label className="relative flex-1 basis-40 sm:flex-none sm:basis-56">
+      <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
+      <input
+        ref={input}
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => event.key === "Escape" && onChange("")}
+        placeholder="Search projects"
+        aria-label="Search projects"
+        className="h-9 w-full rounded-lg border bg-(--well) pr-3 pl-9 text-[13px] placeholder:text-muted-foreground max-sm:text-base [&::-webkit-search-cancel-button]:hidden"
+      />
+    </label>
+  );
+}
 
 export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
-  const { query, setQuery } = useProjectsSearch();
   const { view, setView } = useViewMode();
-  const [sort, setSort] = useState<SortKey>("edited");
-
+  const [query, setQuery] = useState("");
+  const [order, setOrder] = useState<Order>("edited");
   const needle = query.trim().toLowerCase();
-
-  const latest = useMemo(
-    () =>
-      projects.reduce<ProjectItem | null>(
-        (best, project) =>
-          !best || project.updatedAt.getTime() > best.updatedAt.getTime()
-            ? project
-            : best,
-        null,
-      ),
-    [projects],
-  );
-  const featured = needle ? null : latest;
-
-  const visible = useMemo(
-    () =>
-      projects
-        .filter(
-          (project) =>
-            project.id !== featured?.id &&
-            project.name.toLowerCase().includes(needle),
-        )
-        .sort(COMPARATORS[sort]),
-    [projects, featured, needle, sort],
-  );
-
-  const sortLabel = SORTS.find((option) => option.value === sort)?.label ?? "";
-  const noun = projects.length === 1 ? "project" : "projects";
+  // They arrive with the last edited first.
+  const last = projects.find(({ preview }) => preview?.componentCount);
+  const others = projects.filter((project) => project !== last);
+  const shown = (needle ? projects : others)
+    .filter(({ name }) => name.toLowerCase().includes(needle))
+    .sort(compare[order]);
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-            Projects
-          </h1>
-          <p className="mt-1.5 font-mono text-sm text-muted-foreground">
-            {needle
-              ? `${visible.length} of ${projects.length} ${noun}`
-              : `${projects.length} ${noun}`}
-            {latest && (
-              <>
-                {" · "}Last edited <RelativeTime date={latest.updatedAt} />
-              </>
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Sort projects"
-              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-[13px] text-muted-foreground transition-colors outline-none hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground">
-              <ArrowUpDown size={13} />
-              {sortLabel}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuRadioGroup
-                value={sort}
-                onValueChange={(value) => setSort(value as SortKey)}>
-                {SORTS.map((option) => (
-                  <DropdownMenuRadioItem
-                    key={option.value}
-                    value={option.value}>
-                    {option.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <ViewToggle value={view} onChange={setView} />
-          <NewProjectButton />
-        </div>
-      </div>
-
-      {featured && (
-        <section aria-label="Continue where you left off" className="mt-8">
-          <h2 className="mb-3 font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
-            Continue where you left off
-          </h2>
-          <ContinueCard
-            id={featured.id}
-            name={featured.name}
-            updatedAt={featured.updatedAt}
-            preview={featured.preview}
-          />
-        </section>
-      )}
-
-      {needle && visible.length === 0 && (
-        <p className="mt-8 text-sm text-muted-foreground">
-          No projects match &ldquo;{query.trim()}&rdquo;.{" "}
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            className="text-primary hover:underline">
-            Clear search
-          </button>
-        </p>
-      )}
-
-      {visible.length > 0 && (
-        <section aria-labelledby="all-projects" className="mt-14">
-          <h2
-            id="all-projects"
-            className="text-lg font-semibold tracking-tight text-foreground">
-            {needle ? "Results" : "All projects"}
-          </h2>
-
-          {view === "grid" ? (
-            <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visible.map((project) => (
-                <li key={project.id}>
-                  <ProjectCard
-                    id={project.id}
-                    name={project.name}
-                    updatedAt={project.updatedAt}
-                    preview={project.preview}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-4">
-              <ProjectRowHeader />
-              <ul className="flex flex-col gap-2">
-                {visible.map((project) => (
+      {last && <LastProject {...last} />}
+      <main className="mx-auto w-full max-w-304 flex-1 px-5 pt-10 pb-20 sm:px-8">
+        {others.length > 0 && (
+          <section aria-labelledby="projects" className="mb-16">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="projects" className="mr-auto text-xl font-semibold tracking-tight max-sm:w-full">
+                {needle ? "Found" : last ? "Other projects" : "Projects"}
+              </h2>
+              <SearchBox value={query} onChange={setQuery} />
+              <Menu.Root>
+                <Menu.Trigger className={secondary}>
+                  <ArrowUpDown className="text-muted-foreground" />
+                  {ORDERS.find((item) => item.value === order)!.label}
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Positioner align="end" sideOffset={6} className="z-50 outline-none">
+                    <Menu.Popup className={popup}>
+                      <Choices label="Order by" value={order} options={ORDERS} onChange={setOrder} />
+                      <Divider />
+                      <Choices label="Show as" value={view} options={VIEWS} onChange={setView} />
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
+            </div>
+            {shown.length > 0 ? (
+              <ul
+                className={
+                  view === "grid"
+                    ? "mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                    : "mt-5 divide-y overflow-hidden rounded-2xl border bg-card"
+                }>
+                {shown.map((project) => (
                   <li key={project.id}>
-                    <ProjectRow
-                      id={project.id}
-                      name={project.name}
-                      updatedAt={project.updatedAt}
-                      preview={project.preview}
-                    />
+                    {view === "grid" ? <ProjectCard {...project} /> : <ProjectRow {...project} />}
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-
-          {!needle && (
-            <div className="mt-5">
-              <NewProjectBar />
-            </div>
-          )}
-        </section>
-      )}
-
-      <div className="mt-14">
-        <TemplateSection />
-      </div>
+            ) : (
+              <p role="status" className="py-16 text-center text-sm text-muted-foreground">
+                No project is called “{query.trim()}”.{" "}
+                <button type="button" onClick={() => setQuery("")} className="font-medium text-primary hover:underline">
+                  Clear the search
+                </button>
+              </p>
+            )}
+          </section>
+        )}
+        <Examples />
+      </main>
     </>
   );
 }

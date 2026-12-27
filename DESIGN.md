@@ -1,7 +1,7 @@
 # Design direction
 
-- **Status:** chosen by the user and used by the workspace and shared diagrams. The
-  other screens have its colours and are redesigned in Stage 6.
+- **Status:** chosen by the user and used by the workspace, shared diagrams and the
+  projects page. Sign-in, home, empty, loading and error screens come next.
 - Tokens and shared parts are in `docs/design-system.md`.
 
 ## The page
@@ -48,6 +48,17 @@ and **Stop** goes back to the design.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
 - Zoomed out, a card keeps only its logo and its name or problem, drawn larger.
+
+## The projects page
+
+- **The project someone worked on last leads,** drawn large with its names and logos, and
+  traffic moving on its lines. A wide diagram goes under the title, a tall one beside it.
+- **The others are cards.** Their traffic moves while someone points at them.
+- **Examples are browsed, not listed:** a name on the left, one large picture and something
+  to try on the right. A new account gets these under one question.
+- The traffic there is decoration, so it never comes with a number.
+- An even grid was tried first. It was tidy and underwhelming: a page needs one thing that
+  leads, and each part its own shape.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.

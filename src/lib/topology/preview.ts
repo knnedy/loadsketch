@@ -1,6 +1,6 @@
-import { CARD, CLIENT } from "./kinds";
+import { cardOf, lookOf, nameOf, type Kind } from "./kinds";
 import type { AppEdge, AppNode } from "./types";
-import type { NodeCategory, TopologyNodeData } from "./types";
+import type { TopologyGroupData, TopologyNodeData } from "./types";
 
 export interface PreviewNode {
   x: number;
@@ -8,7 +8,12 @@ export interface PreviewNode {
   width: number;
   height: number;
   kind: "component" | "group";
-  category?: NodeCategory;
+  icon?: string;
+  tint?: Kind;
+  color?: string;
+  // Only for a picture large enough to read.
+  name?: string;
+  type?: string;
 }
 
 export interface PreviewEdge {
@@ -18,7 +23,6 @@ export interface PreviewEdge {
   y2: number;
   axis: "x" | "y";
   dashed: boolean;
-  category?: NodeCategory;
 }
 
 export interface ProjectPreview {
@@ -29,11 +33,7 @@ export interface ProjectPreview {
   connectionCount: number;
 }
 
-const DEFAULT_SIZE = {
-  component: CARD,
-  client: CLIENT,
-  group: { width: 320, height: 220 },
-} as const;
+const GROUP = { width: 320, height: 220 };
 
 // Notes carry text, which a thumbnail can't show, so they are left out.
 function kindOf(node: AppNode): PreviewNode["kind"] | null {
@@ -106,6 +106,7 @@ export function formatPreviewCounts(preview: ProjectPreview | null): string {
 export function buildProjectPreview(
   nodes: AppNode[],
   edges: AppEdge[],
+  { named = false } = {},
 ): ProjectPreview | null {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const placed = new Map<string, PreviewNode>();
@@ -118,11 +119,9 @@ export function buildProjectPreview(
 
     // Children of a group store positions relative to it.
     const parent = node.parentId ? byId.get(node.parentId) : undefined;
-    const category =
-      kind === "component"
-        ? (node.data as TopologyNodeData).category
-        : undefined;
-    const fallback = DEFAULT_SIZE[category === "client" ? "client" : kind];
+    const look =
+      kind === "component" ? lookOf(node.data as TopologyNodeData) : null;
+    const fallback = look ? cardOf(look.preset) : GROUP;
 
     placed.set(node.id, {
       kind,
@@ -138,7 +137,10 @@ export function buildProjectPreview(
         numberOrUndefined(node.height) ??
         numberOrUndefined(node.style?.height) ??
         fallback.height,
-      category,
+      ...(look
+        ? { icon: look.icon, tint: look.kind }
+        : { color: (node.data as TopologyGroupData).color }),
+      ...(named && { name: nameOf(node), type: look?.type }),
     });
   }
 
@@ -153,7 +155,6 @@ export function buildProjectPreview(
     previewEdges.push({
       ...connect(from, to),
       dashed: edge.data?.style === "async",
-      category: from.category,
     });
   }
 

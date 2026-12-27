@@ -19,8 +19,16 @@ function subscribe(tell: () => void) {
   return () => waiting.delete(tell);
 }
 
+const useLogos = () =>
+  useSyncExternalStore(subscribe, () => ready, () => false);
+
+// For inside another drawing, placed by its middle.
+export function LogoAt({ icon, x, y, size }: { icon: string; x: number; y: number; size: number }) {
+  if (!useLogos()) return null;
+  return <Icon icon={icon} x={x - size / 2} y={y - size / 2} width={size} height={size} />;
+}
+
 export function Logo({ icon, size }: { icon: string; size: number }) {
-  const loaded = useSyncExternalStore(subscribe, () => ready, () => false);
-  if (!loaded) return <span style={{ width: size, height: size }} />;
+  if (!useLogos()) return <span style={{ width: size, height: size }} />;
   return <Icon icon={icon} width={size} height={size} />;
 }

@@ -203,4 +203,8 @@ export function buildTemplate(
   return { nodes: [...groupNodes, ...componentNodes, note], edges };
 }
 
+// The first thing a note suggests trying, without its markup.
+export const firstTask = ({ note }: Template) =>
+  note.match(/^- \[ \] (.+)$/m)?.[1].replaceAll("**", "") ?? "";
+
 export { templates } from "./template-list";

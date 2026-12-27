@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { Menu } from "@base-ui/react/menu";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,14 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Item, popup } from "@/components/menu";
 import { Input } from "@/components/ui/input";
-import { MAX_PROJECT_NAME_LENGTH, cn } from "@/lib/utils";
+import { MAX_PROJECT_NAME_LENGTH } from "@/lib/utils";
 import {
   deleteProject,
   renameProject,
@@ -178,7 +174,7 @@ function DeleteDialog({
 export function ProjectActions({
   id,
   name,
-  className,
+  className = "",
 }: {
   id: string;
   name: string;
@@ -189,30 +185,21 @@ export function ProjectActions({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <Menu.Root>
+        <Menu.Trigger
           aria-label={`Actions for ${name}`}
-          className={cn(
-            "flex size-8 items-center justify-center rounded-lg border border-border bg-card/90 text-muted-foreground backdrop-blur-sm transition-opacity outline-none hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100",
-            className,
-          )}>
-          <MoreHorizontal size={16} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuItem
-            onClick={() => setRenameOpen(true)}
-            className="gap-2 text-sm">
-            <Pencil size={14} />
-            Rename
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setDeleteOpen(true)}
-            className="gap-2 text-sm text-destructive">
-            <Trash2 size={14} />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          className={`press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground data-popup-open:bg-(--hover) ${className}`}>
+          <MoreHorizontal className="size-4" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner align="end" sideOffset={4} className="z-50 outline-none">
+            <Menu.Popup className={popup}>
+              <Item icon={<Pencil />} onSelect={() => setRenameOpen(true)}>Rename</Item>
+              <Item icon={<Trash2 />} danger onSelect={() => setDeleteOpen(true)}>Delete</Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
 
       {renameOpen && (
         <RenameDialog
