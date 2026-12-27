@@ -110,6 +110,11 @@ describe("the average-flow engine agrees with the reference", () => {
       single(50, { latencyMs: 100, failRate: 0.3 }, { retries: 3 }),
       0.1,
     ],
+    [
+      "a retry storm",
+      single(120, { latencyMs: 100, buffer: 20 }, { retries: 3 }),
+      0.2,
+    ],
   ])("on latency: %s", (_, input, share) => {
     const estimate = flow(input).latency;
     const measured = requests(input);

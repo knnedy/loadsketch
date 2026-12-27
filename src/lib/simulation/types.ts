@@ -82,7 +82,8 @@ export interface SimState {
   behind: Record<string, number>;
 }
 
-// `latencyMs` is the mean latency from this node down, in milliseconds, and
+// `success` is the share of requests to this node that end well, with every call
+// it makes. `latencyMs` is how long those take on average, in milliseconds, and
 // `latencyVariance` is its variance in milliseconds squared. Together they
 // are what percentile estimates are built from. `ownLatencyMs` is the mean
 // delay this node adds by itself, service time and buffer wait, without the
@@ -103,6 +104,7 @@ export interface NodeFrame {
   down: boolean;
   queue: number;
   utilization: number;
+  success: number;
   latencyMs: number;
   latencyVariance: number;
   ownLatencyMs: number;

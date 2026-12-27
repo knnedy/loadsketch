@@ -102,10 +102,10 @@ export function Details() {
         <p className="text-xs leading-4.5 text-muted-foreground">
           The run is simulated in steps of 0.1 seconds with average traffic, so
           read it as the shape of a failure and not a forecast. Capacities are
-          assumptions until you set them. Response times are estimates: each
-          component works on capacity × time per request at once, and components
-          are slow independently of each other. Waiting only adds time where
-          there is a waiting line.
+          assumptions until you set them. Response times are estimates for the
+          requests that were answered: each component works on capacity × time
+          per request at once, and components are slow independently of each
+          other. Waiting only adds time where there is a waiting line.
           {looped && " Work that goes round a loop arrives one step later."}
         </p>
       </Section>

@@ -2,15 +2,22 @@ import {
   ZERO,
   constant,
   exponential,
-  mixture,
   sum,
-  thin,
   waitForWorker,
-  withRetries,
   type Moments,
 } from "./latency-estimate";
 import { isAsyncEdge, isLooped } from "./graph";
 import { planHandover } from "./handover";
+import {
+  DONE,
+  REFUSED,
+  after,
+  latencyOf,
+  oneOf,
+  together,
+  withRetries,
+  type Outcome,
+} from "./outcome";
 import type {
   BreakerState,
   EdgeFrame,
@@ -504,33 +511,26 @@ export function step(
     }
   }
 
-  const success = new Map<string, number>();
-  // Each node's latency from there down, as a mean and a variance, and the
-  // mean delay the node adds by itself.
-  const moments = new Map<string, Moments>();
+  // How a request to each node ends, worked out from the last node back, and
+  // the mean delay each node adds by itself.
+  const outcomes = new Map<string, Outcome>();
   const owns = new Map<string, number>();
-  const momentsOf = (id: string) => moments.get(id) ?? ZERO;
+  const successOf = (id: string) => outcomes.get(id)?.ok ?? 1;
 
-  // A call succeeds only if the breaker lets it through and the target
-  // answers, and one that may be retried succeeds if any attempt does.
-  const attemptSuccess = (edge: SimEdge) => {
-    const single = gateOf(edge) * (success.get(edge.target) ?? 1);
-    return edge.retries > 0 ? 1 - (1 - single) ** (1 + edge.retries) : single;
-  };
-
-  // The latency of one call over an edge: an attempt, and for a call that may
-  // be retried, the waits before the attempts that follow a failure. The
-  // waits are the whole-tick delays the engine really schedules.
-  const callMoments = (edge: SimEdge): Moments => {
-    const attempt = thin(momentsOf(edge.target), gateOf(edge));
-    if (edge.retries <= 0) return attempt;
-
-    const single = gateOf(edge) * (success.get(edge.target) ?? 1);
-    return withRetries(
-      attempt,
-      1 - single,
-      plan.retryDelaysMs.get(edge.id) ?? [],
-    );
+  // One call over an edge, with its retries. An open breaker fails it at once.
+  // The waits are the whole-tick delays the engine really schedules.
+  const callOver = (edge: SimEdge): Outcome => {
+    if (isAsync(edge)) return DONE;
+    const open = gateOf(edge);
+    const target = outcomes.get(edge.target) ?? DONE;
+    const attempt =
+      open >= 1
+        ? target
+        : oneOf([
+            { weight: open, outcome: target },
+            { weight: 1 - open, outcome: REFUSED },
+          ]);
+    return withRetries(attempt, plan.retryDelaysMs.get(edge.id) ?? []);
   };
 
   for (let i = order.length - 1; i >= 0; i--) {
@@ -540,45 +540,29 @@ export function step(
     if (!node || !pass) continue;
 
     const edges = outgoing.get(id) ?? [];
-    let calls = 1;
-    let call: Moments = ZERO;
-
-    if (node.fanout === "split") {
-      const weight = plan.weights.get(id) ?? 0;
-      if (weight > 0) {
-        calls = 0;
-        const parts: { weight: number; moments: Moments }[] = [];
-        for (const edge of edges) {
-          const portion = edge.share / weight;
-          if (isAsync(edge)) {
-            calls += portion;
-            parts.push({ weight: portion, moments: ZERO });
-          } else {
-            calls += portion * attemptSuccess(edge);
-            parts.push({ weight: portion, moments: callMoments(edge) });
-          }
-        }
-        call = mixture(parts);
-      }
-    } else {
-      // Parallel calls take the slowest path, judged by its mean.
-      for (const edge of edges) {
-        if (isAsync(edge)) continue;
-        calls *= 1 - edge.share + edge.share * attemptSuccess(edge);
-        if (edge.share > 0) {
-          const candidate = callMoments(edge);
-          if (candidate.mean > call.mean) call = candidate;
-        }
-      }
+    const weight = plan.weights.get(id) ?? 0;
+    let calls = DONE;
+    if (node.fanout === "all") {
+      calls = together(
+        edges
+          .filter((edge) => edge.share > 0 && !isAsync(edge))
+          .map((edge) =>
+            edge.share >= 1
+              ? callOver(edge)
+              : oneOf([
+                  { weight: edge.share, outcome: callOver(edge) },
+                  { weight: 1 - edge.share, outcome: DONE },
+                ]),
+          ),
+      );
+    } else if (weight > 0) {
+      calls = oneOf(
+        edges.map((edge) => ({
+          weight: edge.share / weight,
+          outcome: callOver(edge),
+        })),
+      );
     }
-
-    success.set(
-      id,
-      pass.admission *
-        (1 - node.failRate) *
-        (1 - pass.timeoutShare) *
-        (node.hitRatio + (1 - node.hitRatio) * calls),
-    );
 
     // A node's own delay is its service time plus a wait: for a free worker,
     // or behind the line in its buffer. A killed node refuses at once.
@@ -597,7 +581,33 @@ export function step(
             lineMs > forWorker.mean ? constant(lineMs) : forWorker,
           );
     owns.set(id, own.mean);
-    moments.set(id, sum(own, pass.down ? ZERO : thin(call, 1 - node.hitRatio)));
+
+    // Refused at once, given up in the line, or handled. What is handled can
+    // still fail, here or in the calls it makes.
+    const handled = after(
+      own,
+      oneOf([
+        { weight: node.hitRatio, outcome: DONE },
+        { weight: 1 - node.hitRatio, outcome: calls },
+      ]),
+    );
+    const gaveUpMs = pass.timeoutShare > 0 ? pass.maxWait * 1000 : 0;
+    const inTime = pass.admission * (1 - pass.timeoutShare);
+    outcomes.set(
+      id,
+      oneOf([
+        { weight: 1 - pass.admission, outcome: REFUSED },
+        {
+          weight: pass.admission * pass.timeoutShare,
+          outcome: { ok: 0, good: ZERO, bad: constant(gaveUpMs) },
+        },
+        { weight: inTime * (1 - node.failRate), outcome: handled },
+        {
+          weight: inTime * node.failRate,
+          outcome: { ok: 0, good: ZERO, bad: latencyOf(handled) },
+        },
+      ]),
+    );
   }
 
   const nodeFrames: Record<string, NodeFrame> = {};
@@ -619,6 +629,7 @@ export function step(
     const pass = passes.get(id);
     if (!node || !pass) continue;
 
+    const { ok, good } = outcomes.get(id) ?? DONE;
     queues[id] = pass.queue;
     nodeFrames[id] = {
       offered: pass.arrivals / DT,
@@ -631,13 +642,14 @@ export function step(
       down: pass.down,
       queue: pass.queue,
       utilization: Math.min(1, pass.utilization),
-      latencyMs: momentsOf(id).mean,
-      latencyVariance: momentsOf(id).variance,
+      success: ok,
+      latencyMs: good.mean,
+      latencyVariance: good.variance,
       ownLatencyMs: owns.get(id) ?? 0,
     };
 
     generated += pass.generated / DT;
-    goodput += (pass.generated / DT) * (success.get(id) ?? 1);
+    goodput += (pass.generated / DT) * successOf(id);
     throttled += pass.limited / DT;
 
     const viaAsync =
@@ -670,7 +682,7 @@ export function step(
       target && pass
         ? pass.admission * (1 - target.failRate) * (1 - pass.timeoutShare)
         : 1;
-    const targetFail = 1 - (success.get(edge.target) ?? 1);
+    const targetFail = 1 - successOf(edge.target);
     // Attempts the breaker blocked fail too, so they are retried like any
     // other failure.
     const attemptFail = 1 - open * (1 - targetFail);

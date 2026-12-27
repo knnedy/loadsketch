@@ -63,8 +63,8 @@ export interface LatencyHop {
 }
 
 // All of this is an estimate. It assumes capacity x latency workers per
-// node, exponential service times and independent nodes, and covers every request as the model sees it,
-// including those that fail fast. The run-wide figures mix the seconds of the
+// node, exponential service times and independent nodes, and covers the requests
+// that were answered. The run-wide figures mix the seconds of the
 // run in proportion to the traffic each carried.
 export interface LatencySummary {
   meanMs: number;
@@ -277,7 +277,8 @@ export function summarizeRun(
     // one sent this second.
     const parts = sources
       .map((id) => ({
-        weight: frame.nodes[id]?.offered ?? 0,
+        weight:
+          (frame.nodes[id]?.offered ?? 0) * (frame.nodes[id]?.success ?? 0),
         moments: {
           mean: frame.nodes[id]?.latencyMs ?? 0,
           variance: frame.nodes[id]?.latencyVariance ?? 0,

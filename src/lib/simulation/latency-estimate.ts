@@ -20,6 +20,7 @@ const MIN_HEADROOM = 0.05;
 const LARGE_SHAPE = 500;
 const MIN_SHAPE = 0.01;
 const DETERMINISTIC = 1e-9;
+const WIDE = 1.05;
 const SERIES_LIMIT = 500;
 const FRACTION_LIMIT = 500;
 const EPSILON = 1e-12;
@@ -95,41 +96,6 @@ export function mixture(
     second += share * (moments.variance + moments.mean ** 2);
   }
   return { mean, variance: Math.max(0, second - mean ** 2) };
-}
-
-// The latency of a call that may be retried. Every attempt takes `attempt`
-// and fails with probability `failShare`; a failed attempt is followed by a
-// fixed wait before the next one, with one retry allowed per entry in
-// `delaysMs`. The number of retries used is geometric and capped, so the call
-// is a mixture over that number: n + 1 attempts and the first n waits.
-export function withRetries(
-  attempt: Moments,
-  failShare: number,
-  delaysMs: number[],
-): Moments {
-  if (delaysMs.length === 0) return attempt;
-
-  const fail = Number.isFinite(failShare)
-    ? Math.min(1, Math.max(0, failShare))
-    : 0;
-  const parts: { weight: number; moments: Moments }[] = [];
-  let reach = 1;
-  let waited = 0;
-
-  for (let n = 0; n <= delaysMs.length; n++) {
-    const last = n === delaysMs.length;
-    const weight = last ? reach : reach * (1 - fail);
-    if (weight > 0) {
-      parts.push({
-        weight,
-        moments: sum(repeat(attempt, n + 1), constant(waited)),
-      });
-    }
-    reach *= fail;
-    if (!last) waited += Math.max(0, delaysMs[n]);
-  }
-
-  return parts.length === 1 ? parts[0].moments : mixture(parts);
 }
 
 function logGamma(x: number): number {
@@ -228,8 +194,16 @@ export function quantile(moments: Moments, p: number): number {
   if (!(mean > 0)) return 0;
   if (!(variance > mean * mean * DETERMINISTIC)) return mean;
 
-  const shape = Math.max(MIN_SHAPE, (mean * mean) / variance);
-  return (variance / mean) * gammaQuantile(shape, p);
+  const spread = variance / (mean * mean);
+  const shape = Math.max(MIN_SHAPE, 1 / spread);
+  const gamma = (variance / mean) * gammaQuantile(shape, p);
+  if (spread < WIDE) return gamma;
+
+  // A rare slow path makes a gamma crowd towards zero. A lognormal with the same
+  // moments keeps the usual case realistic.
+  const deviation = Math.sqrt(Math.log(1 + spread));
+  const usual = mean / Math.sqrt(1 + spread);
+  return Math.max(gamma, usual * Math.exp(normalQuantile(p) * deviation));
 }
 
 export function estimateLatency(moments: Moments): LatencyEstimate {

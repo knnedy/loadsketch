@@ -185,6 +185,21 @@ describe("estimateLatency", () => {
   });
 });
 
+describe("a slow call that only some requests make", () => {
+  it("leaves the typical time near the usual path", () => {
+    // 25 ms for everyone and 500 ms more for one in ten. The reference
+    // simulator measured 24, 374 and 1208 ms.
+    const usual = exponential(25);
+    const { p50, p95, p99 } = estimateLatency(
+      sum(usual, thin(exponential(500), 0.1)),
+    );
+    expect(p50).toBeGreaterThan(15);
+    expect(p50).toBeLessThan(35);
+    expect(p95).toBeGreaterThan(300);
+    expect(p99).toBeGreaterThan(p95);
+  });
+});
+
 describe("waitForWorker", () => {
   const load = {
     capacity: 100,

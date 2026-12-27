@@ -81,7 +81,7 @@ The stage that fixes each open one is in `HANDOFF.md`.
 - **Open: no buffer by default (high confidence).** Most components lose nothing to
   bursts and show flat latency until 100% load. At 80% load the engine reports 100%
   success where a request-by-request simulation gives 87%.
-- **Open: latency in retry storms is about 2.5 times too high at p95.**
+- **Fixed: latency in retry storms was about 2.5 times too high at p95.**
 - **Open: huge diagrams open slowly (high confidence).** 500 components and 450 links
   take about 2 to 4 s to appear.
 - **Open: saving a large diagram as an image freezes the page (high confidence).**

@@ -85,7 +85,7 @@ Option B, chosen by the user on 2026-12-24. The formula is `waitForWorker` in
 - With no buffer there is nowhere to wait, so latency stays flat as load rises. The
   reference agrees, but it also refuses requests and the engine does not until 100%
   load. Realistic buffers in Stage 5 are the fix.
-- Retry storms remain about 2.5 times too high at p95, also for Stage 5.
+- Retry storms remained about 2.5 times too high at p95. Fixed below.
 
 ## Queues, December 2026
 
@@ -102,3 +102,19 @@ they were lost and the queue stayed empty. Now (`src/lib/simulation/handover.ts`
 - A queue with no reader empties at its own speed, as if something outside reads it.
 - **Left out:** a message whose worker fails is not put back in the queue, and a
   worker does not slow down when what it calls is slow.
+
+## Response times, December 2026
+
+Each node now tracks how long a request takes when it succeeds and when it fails
+(`src/lib/simulation/outcome.ts`), because a refusal is instant and a success is not.
+Shown response times cover **answered requests only**, here and in the reference.
+
+| p95, ms | Before | Now | Reference |
+|---|---|---|---|
+| Retry storm, 120% load | 2362 | 1067 | 984 |
+| A 500 ms call made for 1 in 10 requests | 1518 | 417 | 374 |
+
+The last row was wrong because a call that only some requests make counted for all
+of them. Its typical time was 374 ms and is now 23, against 24. When about half the requests take
+the slow path the typical time is still too high, 145 against 60, because one curve
+stands for two groups.

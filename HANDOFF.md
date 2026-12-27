@@ -103,8 +103,10 @@ Agreed with the user, in this order:
 - [x] Queues keep what their readers can't take (`src/lib/simulation/handover.ts`, ADR 2). A full
   queue names the worker behind it, and the fix grows or brings back that worker
 
-Next: room to wait, retry storms, then defaults with sources, then the templates and the
-home page demo.
+- [x] Response times cover answered requests only, and an instant refusal no longer counts
+  as a full wait. Retry storms are within 20% of the reference (`outcome.ts`, ADR 2)
+
+Next: room to wait, then defaults with sources, then the templates and the home page demo.
 
 **Part C, new features.** Suggested order: copy a shared design, compare two runs,
 autoscaling, slow or cut links, capacity report. Choose with `/grill-with-docs`.
@@ -122,7 +124,6 @@ Every issue found goes in the stage that will fix it. Details are in
   until 100% load. Fix first, with realistic component defaults
 - [ ] 193 components share 8 presets (finding 5)
 - [ ] A message whose worker fails is not put back in the queue
-- [ ] Latency in retry storms is about 2.5 times too high at p95
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components
 - [ ] Saving a large diagram as an image freezes the page: do it with the capacity report

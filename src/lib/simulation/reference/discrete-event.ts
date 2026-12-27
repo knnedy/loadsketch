@@ -215,7 +215,8 @@ export function simulateRequests(
       if (counted) generated += 1;
       callAll(node, (ok) => {
         if (!counted) return;
-        if (ok) succeeded += 1;
+        if (!ok) return;
+        succeeded += 1;
         latencies.push((now - born) * 1000);
       });
       agenda.add(now + exponential(1 / rate), next);
