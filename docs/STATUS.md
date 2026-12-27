@@ -53,7 +53,7 @@ The stage that fixes each open one is in `HANDOFF.md`.
    ESLint 10 removed. Setting the React version avoids that call.
 4. **Deferred to the very end:** password reset and email verification need an
    email provider.
-5. **Open:** 75 components share 8 presets (`src/lib/simulation/presets.ts`), so
+5. **Open:** 193 components share 8 presets (`src/lib/simulation/presets.ts`), so
    PostgreSQL, DynamoDB and Cassandra simulate identically.
 6. **Fixed:** a loop runs if an async call or a queue closes it, and its work
    arrives one tick later. Fully synchronous loops are refused by name.

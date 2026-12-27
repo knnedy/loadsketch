@@ -79,8 +79,8 @@ were tested in a browser against a throwaway Postgres.
 
 Agreed with the user, in this order:
 
-1. Components: more of them, and a logo for each. Four point to logos that don't exist, and
-   several share one. Let people make their own. Ship the logos with the app
+1. ~~Components~~ Done: 193, each with a logo that ships with the app, a type and other
+   words to search for. Typing a name that isn't there offers to add it as your own
 2. Templates: good examples, once the components are done
 3. The other pages: home, sign-in, projects, empty, loading and error
 4. Stage 5, features. It starts with a plan
@@ -96,11 +96,8 @@ Every issue found goes in the stage that will fix it. Details are in
 
 - [ ] Most components have no buffer, so bursts lose nothing and latency stays flat
   until 100% load. Fix first, with realistic component defaults
-- [ ] 75 components share 8 presets (finding 5)
+- [ ] 193 components share 8 presets (finding 5)
 - [ ] Latency in retry storms is about 2.5 times too high at p95
-- [ ] Cassandra, Fastly, PlanetScale and Hugging Face have no icon: those names do not
-  exist in the icon set. These do: `logos:cassandra`, `logos:fastly`,
-  `logos:planetscale`, `logos:hugging-face-icon`
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components
 - [ ] Saving a large diagram as an image freezes the page: do it with the capacity report
@@ -115,8 +112,6 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Text sizes are written by hand in components instead of coming from tokens
 - [ ] The homepage is still boilerplate (finding 2)
 - [ ] No loading or error pages, `.env.example` or LICENSE
-- [ ] Icons load from api.iconify.design at runtime, so they arrive late and depend on
-  a third party. Bundle them
 - [ ] No security headers in `next.config.ts`
 - [ ] No component, server action or browser tests in the repo
 - [ ] CI has not run on GitHub, because the branch is not pushed

@@ -4,7 +4,6 @@ import { Tile } from "@/components/tile";
 import {
   categories,
   componentCatalog,
-  getAnnotation,
 } from "@/lib/catalog/components";
 import { kindOf } from "@/lib/topology/kinds";
 import { cn } from "@/lib/utils";
@@ -52,7 +51,7 @@ export function CanvasIllustration({ className }: { className?: string }) {
         category,
         name: component?.label ?? label,
         icon: component?.icon,
-        note: component ? getAnnotation(component) : undefined,
+        note: component?.type,
       };
     });
   const edges = links.filter(

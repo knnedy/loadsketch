@@ -1,18 +1,3 @@
-import type { LucideIcon } from "lucide-react";
-import {
-  Users,
-  Network,
-  Server,
-  Database,
-  Zap,
-  MessageSquare,
-  Lock,
-  HardDrive,
-  Search,
-  Activity,
-  Brain,
-  Cable,
-} from "lucide-react";
 import type { NodeCategory } from "@/lib/topology/types";
 
 export type CategoryFamily =
@@ -27,698 +12,266 @@ export interface ComponentDef {
   id: string;
   label: string;
   category: NodeCategory;
-  group?: string;
+  // What it is in a word or two, shown under its name.
+  type: string;
+  // An Iconify name. `pnpm logos` copies it into the app.
   icon: string;
-  /** Static tech-level fact (e.g. "LRU eviction"), not config- or sim-derived */
-  annotation?: string;
+  // Other words people search for.
+  words: string[];
 }
 
 export interface CategoryDef {
   category: NodeCategory;
   label: string;
-  icon: LucideIcon;
   family: CategoryFamily;
-  shape: "capsule" | "rect";
-  defaultAnnotation: string;
 }
 
+// The most used come first, in the list and inside each category.
 export const categories: CategoryDef[] = [
-  {
-    category: "client",
-    label: "Client",
-    icon: Users,
-    family: "transport",
-    shape: "capsule",
-    defaultAnnotation: "originates traffic",
-  },
-  {
-    category: "networking",
-    label: "Networking",
-    icon: Network,
-    family: "transport",
-    shape: "rect",
-    defaultAnnotation: "routes traffic",
-  },
-  {
-    category: "compute",
-    label: "Compute",
-    icon: Server,
-    family: "compute",
-    shape: "rect",
-    defaultAnnotation: "processes requests",
-  },
-  {
-    category: "database",
-    label: "Database",
-    icon: Database,
-    family: "persistence",
-    shape: "rect",
-    defaultAnnotation: "persists state",
-  },
-  {
-    category: "cache",
-    label: "Cache",
-    icon: Zap,
-    family: "persistence",
-    shape: "rect",
-    defaultAnnotation: "ephemeral, fast",
-  },
-  {
-    category: "messaging",
-    label: "Messaging",
-    icon: MessageSquare,
-    family: "coordination",
-    shape: "rect",
-    defaultAnnotation: "decouples flow",
-  },
-  {
-    category: "auth",
-    label: "Auth",
-    icon: Lock,
-    family: "trust",
-    shape: "rect",
-    defaultAnnotation: "gatekeeps access",
-  },
-  {
-    category: "storage",
-    label: "Storage",
-    icon: HardDrive,
-    family: "persistence",
-    shape: "rect",
-    defaultAnnotation: "stores blobs",
-  },
-  {
-    category: "search",
-    label: "Search",
-    icon: Search,
-    family: "persistence",
-    shape: "rect",
-    defaultAnnotation: "indexes for query",
-  },
-  {
-    category: "monitoring",
-    label: "Monitoring",
-    icon: Activity,
-    family: "trust",
-    shape: "rect",
-    defaultAnnotation: "observes the system",
-  },
-  {
-    category: "ai",
-    label: "AI & ML",
-    icon: Brain,
-    family: "compute",
-    shape: "rect",
-    defaultAnnotation: "runs inference",
-  },
-  {
-    category: "integrations",
-    label: "Integrations",
-    icon: Cable,
-    family: "external",
-    shape: "rect",
-    defaultAnnotation: "external, no capacity",
-  },
+  { category: "client", label: "Clients", family: "transport" },
+  { category: "networking", label: "Networking", family: "transport" },
+  { category: "compute", label: "Compute", family: "compute" },
+  { category: "database", label: "Databases", family: "persistence" },
+  { category: "cache", label: "Caches", family: "persistence" },
+  { category: "messaging", label: "Queues and events", family: "coordination" },
+  { category: "storage", label: "File storage", family: "persistence" },
+  { category: "search", label: "Search", family: "persistence" },
+  { category: "auth", label: "Sign-in", family: "trust" },
+  { category: "ai", label: "AI", family: "compute" },
+  { category: "integrations", label: "Outside services", family: "external" },
+  { category: "monitoring", label: "Monitoring", family: "trust" },
 ];
 
-export const componentCatalog: ComponentDef[] = [
-  // --- Client ---
-  {
-    id: "client",
-    label: "Client",
-    category: "client",
-    icon: "lucide:users",
-  },
-  {
-    id: "browser",
-    label: "Web Browser",
-    category: "client",
-    group: "Platforms",
-    icon: "lucide:monitor",
-  },
-  {
-    id: "mobile-app",
-    label: "Mobile App",
-    category: "client",
-    group: "Platforms",
-    icon: "lucide:smartphone",
-  },
-  {
-    id: "iot-device",
-    label: "IoT Device",
-    category: "client",
-    group: "Platforms",
-    icon: "lucide:cpu",
-  },
+type Row = [id: string, label: string, type: string, icon: string, words?: string];
 
-  // --- Networking ---
-  // Load balancing
-  {
-    id: "load-balancer",
-    label: "Generic",
-    category: "networking",
-    group: "Load balancing",
-    icon: "lucide:scale",
-    annotation: "round robin",
-  },
-  {
-    id: "aws-alb",
-    label: "AWS Application LB",
-    category: "networking",
-    group: "Load balancing",
-    icon: "logos:aws",
-    annotation: "least outstanding requests",
-  },
-  {
-    id: "cloudflare-lb",
-    label: "Cloudflare Load Balancing",
-    category: "networking",
-    group: "Load balancing",
-    icon: "logos:cloudflare-icon",
-  },
-  {
-    id: "reverse-proxy",
-    label: "Nginx",
-    category: "networking",
-    group: "Load balancing",
-    icon: "logos:nginx",
-  },
-  {
-    id: "haproxy",
-    label: "HAProxy",
-    category: "networking",
-    group: "Load balancing",
-    icon: "lucide:scale",
-    annotation: "least connections",
-  },
+const catalog: Record<NodeCategory, Row[]> = {
+  client: [
+    ["client", "Client", "Traffic", "lucide:users", "users people visitors"],
+    ["browser", "Web browser", "Traffic", "lucide:monitor", "website frontend spa"],
+    ["mobile-app", "Mobile app", "Traffic", "lucide:smartphone", "ios android phone"],
+    ["iot-device", "IoT devices", "Traffic", "lucide:cpu", "sensors hardware"],
+    ["partner-system", "Partner system", "Traffic", "lucide:building", "b2b api consumer webhook"],
+    ["scheduled-job", "Scheduled job", "Traffic", "lucide:calendar-clock", "cron timer batch"],
+    ["bots", "Bots and crawlers", "Traffic", "lucide:bot", "scraper spider"],
+    ["desktop-app", "Desktop app", "Traffic", "lucide:laptop", "windows mac electron"],
+  ],
+  networking: [
+    ["load-balancer", "Load balancer", "Load balancer", "lucide:scale", "lb balancing"],
+    ["api-gateway", "API gateway", "Gateway", "lucide:route", "entry routing"],
+    ["cdn", "CDN", "CDN", "lucide:globe", "edge content delivery static"],
+    ["reverse-proxy", "Nginx", "Load balancer", "devicon:nginx", "reverse proxy web server"],
+    ["dns-generic", "DNS", "DNS", "lucide:signpost", "domain name resolver"],
+    ["cloudflare-cdn", "Cloudflare CDN", "CDN", "logos:cloudflare-icon", "edge content delivery"],
+    ["aws-cloudfront", "AWS CloudFront", "CDN", "logos:aws-cloudfront", "edge content delivery amazon"],
+    ["aws-alb", "AWS Load Balancer", "Load balancer", "logos:aws-elb", "alb nlb elb amazon"],
+    ["aws-api-gateway", "AWS API Gateway", "Gateway", "logos:aws-api-gateway", "amazon"],
+    ["rate-limiter", "Rate limiter", "Gateway", "lucide:gauge", "throttle quota"],
+    ["cloudflare-lb", "Cloudflare Load Balancing", "Load balancer", "logos:cloudflare-icon"],
+    ["haproxy", "HAProxy", "Load balancer", "simple-icons:haproxy", "proxy"],
+    ["traefik", "Traefik", "Load balancer", "logos:traefik-proxy-icon", "proxy ingress"],
+    ["envoy", "Envoy", "Load balancer", "logos:envoy-icon", "proxy sidecar mesh"],
+    ["caddy", "Caddy", "Load balancer", "simple-icons:caddy", "proxy web server"],
+    ["istio", "Istio", "Service mesh", "simple-icons:istio", "sidecar"],
+    ["kong", "Kong", "Gateway", "logos:kong-icon", "api"],
+    ["graphql-gateway", "GraphQL gateway", "Gateway", "logos:graphql", "apollo federation"],
+    ["fastly", "Fastly", "CDN", "simple-icons:fastly", "edge varnish"],
+    ["akamai", "Akamai", "CDN", "simple-icons:akamai", "edge"],
+    ["cloudflare-waf", "Cloudflare WAF", "Firewall", "logos:cloudflare-icon", "security ddos"],
+    ["aws-waf", "AWS WAF", "Firewall", "logos:aws-waf", "security amazon"],
+    ["captcha", "Captcha", "Bot check", "lucide:shield-check", "recaptcha turnstile"],
+    ["aws-route53", "AWS Route 53", "DNS", "logos:aws-route53", "domain amazon"],
+  ],
+  compute: [
+    ["api-server", "API server", "Server", "lucide:server", "backend app web service"],
+    ["background-worker", "Worker", "Worker", "lucide:cog", "background jobs consumer"],
+    ["microservice", "Service", "Service", "lucide:box", "microservice backend"],
+    ["serverless-function", "Function", "Function", "lucide:cloud-lightning", "serverless faas"],
+    ["websocket-server", "WebSocket server", "Realtime server", "lucide:arrow-left-right", "socket realtime live chat"],
+    ["container", "Kubernetes pod", "Container", "logos:kubernetes", "k8s"],
+    ["docker", "Docker container", "Container", "logos:docker-icon"],
+    ["aws-lambda", "AWS Lambda", "Function", "logos:aws-lambda", "serverless amazon"],
+    ["aws-ec2", "AWS EC2", "Server", "logos:aws-ec2", "virtual machine vm amazon"],
+    ["aws-ecs", "AWS ECS", "Container", "logos:aws-ecs", "amazon"],
+    ["aws-fargate", "AWS Fargate", "Container", "logos:aws-fargate", "ecs amazon"],
+    ["aws-eks", "AWS EKS", "Container", "logos:aws-eks", "kubernetes k8s amazon"],
+    ["gcp-cloud-run", "Google Cloud Run", "Container", "logos:google-cloud-run", "gcp"],
+    ["gcp-functions", "Google Cloud Functions", "Function", "logos:google-cloud-functions", "gcp serverless"],
+    ["azure-functions", "Azure Functions", "Function", "logos:microsoft-azure", "microsoft serverless"],
+    ["azure-app-service", "Azure App Service", "Server", "logos:microsoft-azure", "microsoft"],
+    ["cloudflare-workers", "Cloudflare Workers", "Function", "simple-icons:cloudflareworkers", "edge serverless"],
+    ["vercel-functions", "Vercel Functions", "Function", "simple-icons:vercel", "serverless"],
+    ["fly", "Fly.io", "Container", "simple-icons:flydotio"],
+    ["railway", "Railway", "Container", "simple-icons:railway"],
+    ["render", "Render", "Container", "simple-icons:render"],
+    ["heroku", "Heroku", "Container", "logos:heroku-icon", "dyno"],
+    ["nextjs-server", "Next.js", "Web app", "devicon:nextjs", "react ssr frontend"],
+    ["nodejs", "Node.js", "Server", "logos:nodejs-icon", "javascript express"],
+    ["nestjs", "NestJS", "Server", "logos:nestjs", "node typescript"],
+    ["go-server", "Go", "Server", "simple-icons:go", "golang"],
+    ["python", "Python", "Server", "logos:python"],
+    ["fastapi", "FastAPI", "Server", "logos:fastapi-icon", "python"],
+    ["django", "Django", "Server", "logos:django-icon", "python"],
+    ["rails", "Ruby on Rails", "Server", "simple-icons:rubyonrails", "ruby"],
+    ["spring", "Spring Boot", "Server", "logos:spring-icon", "java kotlin"],
+    ["laravel", "Laravel", "Server", "simple-icons:laravel", "php"],
+    ["dotnet", ".NET", "Server", "simple-icons:dotnet", "c# asp microsoft"],
+    ["rust", "Rust", "Server", "simple-icons:rust", "actix axum"],
+    ["elixir", "Elixir", "Server", "logos:elixir-icon", "phoenix erlang"],
+    ["media-processor", "Media processing", "Worker", "lucide:film", "video image transcoding ffmpeg encoder"],
+    ["temporal", "Temporal", "Workflow", "simple-icons:temporal", "orchestration saga"],
+    ["aws-step-functions", "AWS Step Functions", "Workflow", "logos:aws-step-functions", "orchestration saga amazon"],
+    ["airflow", "Apache Airflow", "Workflow", "logos:airflow-icon", "pipeline etl"],
+    ["spark", "Apache Spark", "Data processing", "simple-icons:apachespark", "etl batch"],
+    ["flink", "Apache Flink", "Stream processing", "simple-icons:apacheflink", "etl"],
+    ["aws-amplify", "AWS Amplify", "Web app", "logos:aws-amplify", "amazon"],
+  ],
+  database: [
+    ["sql-database", "SQL database", "Database", "lucide:database", "relational generic"],
+    ["postgresql", "PostgreSQL", "Database", "logos:postgresql", "postgres sql relational"],
+    ["mysql", "MySQL", "Database", "simple-icons:mysql", "sql relational"],
+    ["mongodb", "MongoDB", "Document database", "logos:mongodb-icon", "nosql atlas"],
+    ["dynamodb", "AWS DynamoDB", "Key-value database", "logos:aws-dynamodb", "nosql amazon"],
+    ["nosql-database", "NoSQL database", "Database", "lucide:braces", "document key value generic"],
+    ["supabase", "Supabase", "Database", "logos:supabase-icon", "postgres sql"],
+    ["neon", "Neon", "Database", "logos:neon-icon", "postgres sql serverless"],
+    ["aws-rds", "AWS RDS", "Database", "logos:aws-rds", "sql amazon postgres mysql"],
+    ["aws-aurora", "AWS Aurora", "Database", "logos:aws-aurora", "sql amazon postgres mysql"],
+    ["planetscale", "PlanetScale", "Database", "simple-icons:planetscale", "mysql sql vitess"],
+    ["cockroachdb", "CockroachDB", "Database", "simple-icons:cockroachlabs", "sql distributed"],
+    ["mariadb", "MariaDB", "Database", "simple-icons:mariadb", "mysql sql"],
+    ["sql-server", "SQL Server", "Database", "devicon:microsoftsqlserver", "microsoft mssql azure"],
+    ["oracle", "Oracle", "Database", "simple-icons:oracle", "sql"],
+    ["sqlite-turso", "Turso (SQLite)", "Database", "simple-icons:turso", "libsql edge"],
+    ["sqlite", "SQLite", "Database", "devicon:sqlite", "embedded sql"],
+    ["cassandra", "Cassandra", "Column database", "simple-icons:apachecassandra", "nosql"],
+    ["scylladb", "ScyllaDB", "Column database", "simple-icons:scylladb", "nosql cassandra"],
+    ["firestore", "Firestore", "Document database", "logos:firebase-icon", "firebase nosql google gcp"],
+    ["cosmosdb", "Azure Cosmos DB", "Document database", "devicon:cosmosdb", "nosql microsoft"],
+    ["neo4j", "Neo4j", "Graph database", "simple-icons:neo4j", "relationships"],
+    ["timescale", "TimescaleDB", "Time-series database", "simple-icons:timescale", "postgres metrics"],
+    ["influxdb", "InfluxDB", "Time-series database", "simple-icons:influxdb", "metrics"],
+    ["clickhouse", "ClickHouse", "Analytics database", "devicon:clickhouse", "olap columns"],
+    ["snowflake", "Snowflake", "Data warehouse", "logos:snowflake-icon", "analytics olap"],
+    ["bigquery", "Google BigQuery", "Data warehouse", "simple-icons:googlebigquery", "gcp analytics olap"],
+    ["redshift", "AWS Redshift", "Data warehouse", "logos:aws-redshift", "amazon analytics olap"],
+  ],
+  cache: [
+    ["cache", "Cache", "Cache", "lucide:zap", "memory generic"],
+    ["redis", "Redis", "Cache", "logos:redis", "memory key value"],
+    ["memcached", "Memcached", "Cache", "devicon:memcached", "memory"],
+    ["valkey", "Valkey", "Cache", "logos:valkey-icon", "redis memory"],
+    ["aws-elasticache", "AWS ElastiCache", "Cache", "logos:aws-elasticache", "redis amazon"],
+    ["upstash-redis", "Upstash Redis", "Cache", "logos:upstash-icon", "serverless"],
+    ["cloudflare-kv", "Cloudflare KV", "Cache", "logos:cloudflare-icon", "key value edge"],
+  ],
+  messaging: [
+    ["queue", "Queue", "Queue", "lucide:rows-3", "jobs tasks generic"],
+    ["kafka", "Kafka", "Event stream", "simple-icons:apachekafka", "log events topic"],
+    ["rabbitmq", "RabbitMQ", "Queue", "logos:rabbitmq-icon", "amqp broker"],
+    ["sqs", "AWS SQS", "Queue", "logos:aws-sqs", "amazon"],
+    ["topic", "Topic", "Topic", "lucide:radio", "pub sub publish subscribe events generic"],
+    ["sns", "AWS SNS", "Topic", "logos:aws-sns", "pub sub notifications amazon"],
+    ["eventbridge", "AWS EventBridge", "Event bus", "logos:aws-eventbridge", "amazon"],
+    ["kinesis", "AWS Kinesis", "Event stream", "logos:aws-kinesis", "amazon"],
+    ["aws-msk", "AWS MSK", "Event stream", "logos:aws-msk", "kafka amazon"],
+    ["pubsub", "Google Pub/Sub", "Topic", "simple-icons:googlepubsub", "gcp events"],
+    ["azure-service-bus", "Azure Service Bus", "Queue", "logos:microsoft-azure", "microsoft"],
+    ["nats", "NATS", "Topic", "logos:nats-icon", "events jetstream"],
+    ["pulsar", "Apache Pulsar", "Event stream", "simple-icons:apachepulsar", "events"],
+    ["mqtt", "MQTT broker", "Topic", "simple-icons:mqtt", "iot sensors"],
+  ],
+  storage: [
+    ["object-storage", "Object storage", "File storage", "lucide:archive", "files blob bucket generic"],
+    ["s3", "AWS S3", "File storage", "logos:aws-s3", "files bucket amazon object"],
+    ["cloudflare-r2", "Cloudflare R2", "File storage", "logos:cloudflare-icon", "files bucket object"],
+    ["gcs", "Google Cloud Storage", "File storage", "simple-icons:googlecloudstorage", "gcp files bucket object"],
+    ["blob-storage", "Azure Blob Storage", "File storage", "logos:microsoft-azure", "microsoft files bucket object"],
+    ["minio", "MinIO", "File storage", "simple-icons:minio", "files bucket s3 object"],
+    ["backblaze", "Backblaze B2", "File storage", "simple-icons:backblaze", "files bucket object"],
+    ["file-system", "Shared files", "File storage", "lucide:folder", "nfs efs disk network drive"],
+    ["cloudinary", "Cloudinary", "Images and video", "simple-icons:cloudinary", "media files"],
+  ],
+  search: [
+    ["search-engine", "Search engine", "Search", "lucide:search", "index generic"],
+    ["elasticsearch", "Elasticsearch", "Search", "logos:elasticsearch", "elk index"],
+    ["opensearch", "OpenSearch", "Search", "simple-icons:opensearch", "aws amazon index"],
+    ["algolia", "Algolia", "Search", "simple-icons:algolia", "index hosted"],
+    ["meilisearch", "Meilisearch", "Search", "simple-icons:meilisearch", "index"],
+    ["typesense", "Typesense", "Search", "logos:typesense-icon", "index"],
+    ["solr", "Apache Solr", "Search", "simple-icons:apachesolr", "lucene index"],
+  ],
+  auth: [
+    ["auth-service", "Auth service", "Sign-in", "lucide:key-round", "login identity generic"],
+    ["auth0", "Auth0", "Sign-in", "simple-icons:auth0", "login identity"],
+    ["clerk", "Clerk", "Sign-in", "logos:clerk-icon", "login identity"],
+    ["cognito", "AWS Cognito", "Sign-in", "logos:aws-cognito", "login identity amazon"],
+    ["firebase-auth", "Firebase Auth", "Sign-in", "logos:firebase-icon", "login identity google"],
+    ["better-auth", "Better Auth", "Sign-in", "simple-icons:betterauth", "login identity"],
+    ["next-auth", "Auth.js", "Sign-in", "lucide:shield", "nextauth login"],
+    ["custom-jwt", "Token service", "Sign-in", "lucide:lock", "jwt login session"],
+    ["keycloak", "Keycloak", "Sign-in", "devicon:keycloak", "login identity sso"],
+    ["okta", "Okta", "Sign-in", "simple-icons:okta", "login identity sso"],
+    ["workos", "WorkOS", "Sign-in", "logos:workos-icon", "login identity sso"],
+  ],
+  ai: [
+    ["model-server", "AI model", "Model server", "lucide:brain", "llm inference gpu generic self-hosted"],
+    ["vector-database", "Vector database", "Vector database", "lucide:waypoints", "embeddings rag generic"],
+    ["openai", "OpenAI", "AI model", "logos:openai-icon", "gpt llm chatgpt"],
+    ["anthropic", "Claude", "AI model", "logos:claude-icon", "anthropic llm"],
+    ["gemini", "Google Gemini", "AI model", "logos:google-gemini-icon", "llm"],
+    ["aws-bedrock", "AWS Bedrock", "AI model", "logos:aws-bedrock", "llm amazon"],
+    ["mistral", "Mistral", "AI model", "logos:mistral-ai-icon", "llm"],
+    ["huggingface", "Hugging Face", "AI model", "simple-icons:huggingface", "llm models"],
+    ["ollama", "Ollama", "Model server", "simple-icons:ollama", "llm local self-hosted"],
+    ["pinecone", "Pinecone", "Vector database", "logos:pinecone-icon", "embeddings rag"],
+    ["qdrant", "Qdrant", "Vector database", "logos:qdrant-icon", "embeddings rag"],
+    ["weaviate", "Weaviate", "Vector database", "logos:weaviate-icon", "embeddings rag"],
+    ["milvus", "Milvus", "Vector database", "logos:milvus-icon", "embeddings rag"],
+  ],
+  integrations: [
+    ["outside-api", "Outside API", "Outside service", "lucide:plug", "third party external generic"],
+    ["stripe", "Stripe", "Payments", "simple-icons:stripe", "cards billing"],
+    ["paypal", "PayPal", "Payments", "simple-icons:paypal", "checkout"],
+    ["adyen", "Adyen", "Payments", "lucide:credit-card", "cards"],
+    ["daraja-api", "M-Pesa (Daraja)", "Payments", "lucide:smartphone-nfc", "mpesa safaricom mobile money"],
+    ["twilio", "Twilio", "SMS and calls", "logos:twilio-icon", "messages phone"],
+    ["email-service", "Email service", "Email", "lucide:mail", "smtp generic"],
+    ["push-notifications", "Push notifications", "Notifications", "lucide:bell", "apns fcm firebase"],
+    ["sendgrid", "SendGrid", "Email", "logos:sendgrid-icon"],
+    ["resend", "Resend", "Email", "simple-icons:resend"],
+    ["aws-ses", "AWS SES", "Email", "logos:aws-ses", "amazon"],
+    ["mailgun", "Mailgun", "Email", "logos:mailgun-icon"],
+    ["slack", "Slack", "Chat", "logos:slack-icon", "messages"],
+    ["whatsapp", "WhatsApp", "Chat", "logos:whatsapp-icon", "messages"],
+    ["github", "GitHub", "Code", "simple-icons:github", "git"],
+    ["google-maps", "Google Maps", "Maps", "logos:google-maps", "location geocoding"],
+    ["shopify", "Shopify", "Shop", "logos:shopify", "ecommerce"],
+    ["salesforce", "Salesforce", "CRM", "logos:salesforce", "customers"],
+    ["hubspot", "HubSpot", "CRM", "simple-icons:hubspot", "customers"],
+  ],
+  monitoring: [
+    ["monitoring", "Logs and metrics", "Monitoring", "lucide:activity", "observability generic"],
+    ["datadog", "Datadog", "Monitoring", "simple-icons:datadog", "apm logs"],
+    ["grafana", "Grafana", "Monitoring", "logos:grafana", "dashboards"],
+    ["prometheus", "Prometheus", "Monitoring", "logos:prometheus", "metrics"],
+    ["sentry", "Sentry", "Monitoring", "simple-icons:sentry", "errors"],
+    ["cloudwatch", "AWS CloudWatch", "Monitoring", "logos:aws-cloudwatch", "logs amazon"],
+    ["opentelemetry", "OpenTelemetry", "Monitoring", "logos:opentelemetry-icon", "tracing otel"],
+    ["loki", "Grafana Loki", "Monitoring", "devicon:grafanaloki", "logs"],
+    ["jaeger", "Jaeger", "Monitoring", "simple-icons:jaeger", "tracing"],
+    ["new-relic", "New Relic", "Monitoring", "simple-icons:newrelic", "apm"],
+    ["pagerduty", "PagerDuty", "Alerts", "simple-icons:pagerduty", "on-call"],
+  ],
+};
 
-  // CDN & edge
-  {
-    id: "cdn",
-    label: "Generic CDN",
-    category: "networking",
-    group: "CDN & edge",
-    icon: "lucide:globe",
-    annotation: "caches at the edge",
-  },
-  {
-    id: "aws-cloudfront",
-    label: "AWS CloudFront",
-    category: "networking",
-    group: "CDN & edge",
-    icon: "logos:aws-cloudfront",
-  },
-  {
-    id: "cloudflare-cdn",
-    label: "Cloudflare CDN",
-    category: "networking",
-    group: "CDN & edge",
-    icon: "logos:cloudflare-icon",
-  },
-  {
-    id: "fastly",
-    label: "Fastly",
-    category: "networking",
-    group: "CDN & edge",
-    icon: "logos:fastly-icon",
-  },
-
-  // API & security
-  {
-    id: "api-gateway",
-    label: "API Gateway",
-    category: "networking",
-    group: "API & security",
-    icon: "lucide:route",
-  },
-  {
-    id: "aws-api-gateway",
-    label: "AWS API Gateway",
-    category: "networking",
-    group: "API & security",
-    icon: "logos:aws-api-gateway",
-  },
-  {
-    id: "cloudflare-waf",
-    label: "Cloudflare WAF",
-    category: "networking",
-    group: "API & security",
-    icon: "logos:cloudflare-icon",
-  },
-  {
-    id: "captcha",
-    label: "Captcha",
-    category: "networking",
-    group: "API & security",
-    icon: "lucide:shield-check",
-  },
-
-  // DNS & Routing
-  {
-    id: "aws-route53",
-    label: "AWS Route 53",
-    category: "networking",
-    group: "DNS & Routing",
-    icon: "logos:aws-route53",
-  },
-  {
-    id: "dns-generic",
-    label: "DNS Provider",
-    category: "networking",
-    group: "DNS & Routing",
-    icon: "lucide:network",
-  },
-
-  // --- Compute ---
-  // Serverless
-  {
-    id: "serverless-function",
-    label: "Generic Serverless Function",
-    category: "compute",
-    group: "Serverless",
-    icon: "lucide:cloud-lightning",
-    annotation: "cold starts",
-  },
-  {
-    id: "aws-lambda",
-    label: "AWS Lambda",
-    category: "compute",
-    group: "Serverless",
-    icon: "logos:aws-lambda",
-    annotation: "cold starts",
-  },
-  {
-    id: "cloudflare-workers",
-    label: "Cloudflare Workers",
-    category: "compute",
-    group: "Serverless",
-    icon: "logos:cloudflare-icon",
-    annotation: "no cold starts",
-  },
-  {
-    id: "vercel-functions",
-    label: "Vercel Functions",
-    category: "compute",
-    group: "Serverless",
-    icon: "logos:vercel-icon",
-  },
-  {
-    id: "gcp-functions",
-    label: "Google Cloud Functions",
-    category: "compute",
-    group: "Serverless",
-    icon: "logos:google-cloud",
-  },
-
-  // Containers & platforms
-  {
-    id: "container",
-    label: "Kubernetes Pod",
-    category: "compute",
-    group: "Containers & platforms",
-    icon: "logos:kubernetes",
-    annotation: "horizontally scalable",
-  },
-  {
-    id: "docker",
-    label: "Docker Container",
-    category: "compute",
-    group: "Containers & platforms",
-    icon: "logos:docker-icon",
-  },
-  {
-    id: "aws-ecs",
-    label: "AWS ECS / Fargate",
-    category: "compute",
-    group: "Containers & platforms",
-    icon: "logos:aws-ecs",
-  },
-  {
-    id: "aws-amplify",
-    label: "AWS Amplify",
-    category: "compute",
-    group: "Containers & platforms",
-    icon: "logos:aws-amplify",
-  },
-
-  // Servers & Frameworks
-  {
-    id: "api-server",
-    label: "API Server",
-    category: "compute",
-    group: "Servers",
-    icon: "lucide:server",
-  },
-  {
-    id: "go-server",
-    label: "Go Backend",
-    category: "compute",
-    group: "Servers",
-    icon: "logos:go",
-  },
-  {
-    id: "nextjs-server",
-    label: "Next.js App",
-    category: "compute",
-    group: "Servers",
-    icon: "logos:nextjs-icon",
-  },
-  {
-    id: "background-worker",
-    label: "Background Worker",
-    category: "compute",
-    group: "Servers",
-    icon: "lucide:cog",
-  },
-  {
-    id: "aws-ec2",
-    label: "AWS EC2",
-    category: "compute",
-    group: "Servers",
-    icon: "logos:aws-ec2",
-  },
-
-  // --- Database ---
-  // Postgres-compatible
-  {
-    id: "postgresql",
-    label: "PostgreSQL",
-    category: "database",
-    group: "Postgres-compatible",
-    icon: "logos:postgresql",
-    annotation: "ACID, single writer",
-  },
-  {
-    id: "neon",
-    label: "Neon",
-    category: "database",
-    group: "Postgres-compatible",
-    icon: "logos:neon-icon",
-    annotation: "serverless, branchable",
-  },
-  {
-    id: "supabase",
-    label: "Supabase",
-    category: "database",
-    group: "Postgres-compatible",
-    icon: "logos:supabase-icon",
-  },
-
-  // MySQL-compatible
-  {
-    id: "mysql",
-    label: "MySQL",
-    category: "database",
-    group: "MySQL-compatible",
-    icon: "logos:mysql",
-    annotation: "ACID, single writer",
-  },
-  {
-    id: "planetscale",
-    label: "PlanetScale",
-    category: "database",
-    group: "MySQL-compatible",
-    icon: "logos:planetscale-icon",
-    annotation: "online schema changes",
-  },
-
-  // NoSQL & Edge
-  {
-    id: "mongodb",
-    label: "MongoDB",
-    category: "database",
-    group: "NoSQL",
-    icon: "logos:mongodb-icon",
-    annotation: "eventually consistent",
-  },
-  {
-    id: "dynamodb",
-    label: "DynamoDB",
-    category: "database",
-    group: "NoSQL",
-    icon: "logos:aws-dynamodb",
-    annotation: "auto-scales throughput",
-  },
-  {
-    id: "cassandra",
-    label: "Cassandra",
-    category: "database",
-    group: "NoSQL",
-    icon: "logos:apache-cassandra",
-    annotation: "no single point of failure",
-  },
-  {
-    id: "sqlite-turso",
-    label: "Turso (SQLite)",
-    category: "database",
-    group: "Edge & Embedded",
-    icon: "lucide:database",
-    annotation: "embedded, edge-replicated",
-  },
-
-  // --- Cache ---
-  {
-    id: "redis",
-    label: "Redis",
-    category: "cache",
-    icon: "logos:redis",
-    annotation: "LRU eviction",
-  },
-  {
-    id: "upstash-redis",
-    label: "Upstash Redis",
-    category: "cache",
-    icon: "logos:upstash-icon",
-    annotation: "LRU eviction",
-  },
-  {
-    id: "memcached",
-    label: "Memcached",
-    category: "cache",
-    icon: "lucide:database",
-    annotation: "no persistence",
-  },
-  {
-    id: "cloudflare-kv",
-    label: "Cloudflare KV",
-    category: "cache",
-    icon: "logos:cloudflare-icon",
-    annotation: "eventually consistent",
-  },
-
-  // --- Messaging ---
-  {
-    id: "kafka",
-    label: "Kafka",
-    category: "messaging",
-    icon: "logos:kafka-icon",
-    annotation: "ordered per partition",
-  },
-  {
-    id: "rabbitmq",
-    label: "RabbitMQ",
-    category: "messaging",
-    icon: "logos:rabbitmq-icon",
-    annotation: "AMQP broker",
-  },
-  {
-    id: "sqs",
-    label: "AWS SQS",
-    category: "messaging",
-    icon: "logos:aws-sqs",
-    annotation: "at-least-once delivery",
-  },
-  {
-    id: "sns",
-    label: "AWS SNS",
-    category: "messaging",
-    icon: "logos:aws-sns",
-    annotation: "fan-out pub/sub",
-  },
-  {
-    id: "eventbridge",
-    label: "AWS EventBridge",
-    category: "messaging",
-    icon: "logos:aws-eventbridge",
-  },
-  {
-    id: "pubsub",
-    label: "Google Pub/Sub",
-    category: "messaging",
-    icon: "logos:google-cloud",
-    annotation: "at-least-once delivery",
-  },
-
-  // --- Auth ---
-  { id: "auth0", label: "Auth0", category: "auth", icon: "logos:auth0-icon" },
-  { id: "clerk", label: "Clerk", category: "auth", icon: "lucide:lock" },
-  {
-    id: "cognito",
-    label: "AWS Cognito",
-    category: "auth",
-    icon: "logos:aws-cognito",
-  },
-  {
-    id: "firebase-auth",
-    label: "Firebase Auth",
-    category: "auth",
-    icon: "logos:firebase-icon",
-  },
-  {
-    id: "next-auth",
-    label: "NextAuth.js",
-    category: "auth",
-    icon: "lucide:shield",
-  },
-  {
-    id: "custom-jwt",
-    label: "Custom JWT Server",
-    category: "auth",
-    icon: "lucide:lock",
-    annotation: "stateless tokens",
-  },
-
-  // --- Storage ---
-  {
-    id: "s3",
-    label: "S3 / Object Storage",
-    category: "storage",
-    icon: "logos:aws-s3",
-    annotation: "eventually consistent",
-  },
-  {
-    id: "cloudflare-r2",
-    label: "Cloudflare R2",
-    category: "storage",
-    icon: "logos:cloudflare-icon",
-    annotation: "no egress fees",
-  },
-  {
-    id: "gcs",
-    label: "Google Cloud Storage",
-    category: "storage",
-    icon: "logos:google-cloud",
-  },
-  {
-    id: "blob-storage",
-    label: "Azure Blob Storage",
-    category: "storage",
-    icon: "logos:microsoft-azure",
-  },
-
-  // --- Search ---
-  {
-    id: "elasticsearch",
-    label: "Elasticsearch",
-    category: "search",
-    icon: "logos:elasticsearch",
-    annotation: "eventually consistent",
-  },
-  {
-    id: "algolia",
-    label: "Algolia",
-    category: "search",
-    icon: "logos:algolia",
-    annotation: "hosted, low-latency",
-  },
-  {
-    id: "meilisearch",
-    label: "Meilisearch",
-    category: "search",
-    icon: "lucide:search",
-  },
-
-  // --- Monitoring & Observability ---
-  {
-    id: "datadog",
-    label: "Datadog",
-    category: "monitoring",
-    icon: "logos:datadog-icon",
-  },
-  {
-    id: "grafana",
-    label: "Grafana",
-    category: "monitoring",
-    icon: "logos:grafana",
-  },
-  {
-    id: "prometheus",
-    label: "Prometheus",
-    category: "monitoring",
-    icon: "logos:prometheus",
-    annotation: "pull-based scraping",
-  },
-  {
-    id: "sentry",
-    label: "Sentry",
-    category: "monitoring",
-    icon: "logos:sentry-icon",
-  },
-  {
-    id: "cloudwatch",
-    label: "AWS CloudWatch",
-    category: "monitoring",
-    icon: "logos:aws-cloudwatch",
-  },
-
-  // --- AI & ML ---
-  {
-    id: "openai",
-    label: "OpenAI API",
-    category: "ai",
-    icon: "logos:openai-icon",
-    annotation: "external, rate-limited",
-  },
-  {
-    id: "huggingface",
-    label: "Hugging Face",
-    category: "ai",
-    icon: "logos:huggingface-icon",
-  },
-  {
-    id: "pinecone",
-    label: "Pinecone (Vector DB)",
-    category: "ai",
-    icon: "lucide:database",
-    annotation: "approximate nearest-neighbor",
-  },
-
-  // --- Integrations / Third-Party ---
-  {
-    id: "stripe",
-    label: "Stripe",
-    category: "integrations",
-    icon: "logos:stripe",
-  },
-  {
-    id: "twilio",
-    label: "Twilio",
-    category: "integrations",
-    icon: "logos:twilio-icon",
-  },
-  {
-    id: "sendgrid",
-    label: "SendGrid",
-    category: "integrations",
-    icon: "logos:sendgrid-icon",
-  },
-  {
-    id: "daraja-api",
-    label: "Daraja API",
-    category: "integrations",
-    icon: "lucide:plug",
-  },
-];
-
-export function getCategoryDef(category: NodeCategory): CategoryDef {
-  const def = categories.find((c) => c.category === category);
-  if (!def) throw new Error(`Unknown category: ${category}`);
-  return def;
-}
-
-/** Resolves the annotation to show for a component: its own override, or the category default. */
-export function getAnnotation(component: ComponentDef): string {
-  return (
-    component.annotation ?? getCategoryDef(component.category).defaultAnnotation
-  );
-}
+export const componentCatalog: ComponentDef[] = categories.flatMap(
+  ({ category }) =>
+    catalog[category].map(([id, label, type, icon, words = ""]) => ({
+      id,
+      label,
+      category,
+      type,
+      icon,
+      words: words.split(" ").filter(Boolean),
+    })),
+);

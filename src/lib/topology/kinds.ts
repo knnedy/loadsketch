@@ -46,7 +46,7 @@ const typeNames: Record<PresetKey, string> = {
   external: "Outside service",
 };
 
-const icons = new Map(componentCatalog.map(({ id, icon }) => [id, icon]));
+const known = new Map(componentCatalog.map((item) => [item.id, item]));
 
 export interface Look {
   icon: string;
@@ -60,10 +60,11 @@ export function lookOf({
   category,
 }: Pick<TopologyNodeData, "componentId" | "category">): Look {
   const preset = presetFor(componentId, category);
+  const item = known.get(componentId);
   return {
-    icon: icons.get(componentId) ?? "lucide:box",
+    icon: item?.icon ?? "lucide:box",
     kind: kinds[category],
-    type: typeNames[preset],
+    type: item?.type ?? typeNames[preset],
     preset,
   };
 }

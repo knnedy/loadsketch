@@ -20,6 +20,9 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 
 - Amber and red only ever mean trouble, and always come with words.
 - `data-health="warm"` or `"hot"` sets `--health` and `--health-text`.
+- Logos are in `src/lib/catalog/logos.json`, so no other site is asked for them. After
+  changing an icon in `components.ts`, run `pnpm logos`. A logo in one dark colour takes
+  the colour of the text on its tile, so it shows in dark too.
 - `data-kind` sets the soft tint behind a logo. There are six kinds, in
   `src/lib/topology/kinds.ts`. None is red or amber.
 - The names shadcn components use (`--popover`, `--accent`, `--destructive`) point at the
