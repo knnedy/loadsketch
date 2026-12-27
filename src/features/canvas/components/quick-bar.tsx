@@ -54,7 +54,10 @@ export function QuickBar() {
   const breakable = running && !several && isPart(node) && lookOf(node.data).preset !== "client";
   const colour = !readOnly && !several && !isPart(node) ? (node.data as { color: string }).color : null;
 
-  if (readOnly && !breakable) return null;
+  // The captions of a run appear in the same place, and matter more then.
+  const quietGroup = running && !several && isArea(node);
+
+  if ((readOnly && !breakable) || quietGroup) return null;
   return (
     <NodeToolbar
       nodeId={selected.map((item) => item.id)}

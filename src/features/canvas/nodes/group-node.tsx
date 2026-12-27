@@ -1,46 +1,19 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import {
   NodeResizer,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { useRun } from "@/features/run/run-provider";
+import { useGroupNow } from "@/features/run/use-group-now";
 import type { TopologyGroupData } from "@/lib/topology/types";
-import { healthOf, perSecond } from "@/lib/simulation/recording";
+import { perSecond } from "@/lib/simulation/recording";
 import { useFar } from "../hooks/use-far";
 import { EditableName } from "../components/editable-name";
 
 const words = { hot: "Losing requests", warm: "Close to its limit" };
-
-// What is inside, as one line: how much comes in, and the worst state.
-function useGroupState(id: string) {
-  const frame = useRun((s) => s.run.frames[s.second - 1]);
-  // A joined string is stable, so dragging doesn't redraw the group.
-  const key = useTopologyStore((s) => {
-    const inside = new Set(
-      s.nodes.filter((n) => n.parentId === id).map((n) => n.id),
-    );
-    const inbound = s.edges.filter(
-      (edge) => inside.has(edge.target) && !inside.has(edge.source),
-    );
-    return JSON.stringify([[...inside], inbound.map((edge) => edge.id)]);
-  });
-  const [inside, inbound] = useMemo(
-    () => JSON.parse(key) as [string[], string[]],
-    [key],
-  );
-  if (!frame) return { inflow: 0, worst: null };
-  const inflow = inbound.reduce(
-    (sum, edge) => sum + (frame.edges[edge]?.flow ?? 0),
-    0,
-  );
-  const states = inside.map((node) => healthOf(frame.nodes[node]));
-  const worst = (["hot", "warm"] as const).find((h) => states.includes(h));
-  return { inflow, worst: worst ?? null };
-}
 
 export const GroupNode = memo(function GroupNode({
   id,
@@ -49,7 +22,7 @@ export const GroupNode = memo(function GroupNode({
 }: NodeProps<Node<TopologyGroupData, "group-container">>) {
   const readOnly = useTopologyStore((s) => s.readOnly);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
-  const { inflow, worst } = useGroupState(id);
+  const { inflow = 0, worst } = useGroupNow(id) ?? {};
   const far = useFar();
   return (
     <>

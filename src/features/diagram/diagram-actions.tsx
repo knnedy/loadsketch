@@ -12,7 +12,7 @@ import type { Template } from "@/lib/catalog/templates";
 import { FIT } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
 import { cardOf, isNote, isPart, lookOf } from "@/lib/topology/kinds";
-import { boxOf, freeSpot, type Point } from "@/lib/topology/placement";
+import { boxOf, freeSpot, spotOutside, type Point } from "@/lib/topology/placement";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { useTopologyStoreApi } from "./store/topology-provider";
 import type { TopologyStore } from "./store/topology-store";
@@ -232,6 +232,13 @@ function createActions(
       const { x, y } = middle();
       const at = { x: x - 160, y: y - 110 };
       select([topology().addGroup({ around, at })]);
+    },
+    takeOut: (id: string) => {
+      const { nodes, reparentNode } = topology();
+      const node = nodes.find((item) => item.id === id);
+      if (!node?.parentId) return;
+      reparentNode(id, null, spotOutside(node, nodes));
+      setTimeout(() => reveal(id), 60);
     },
     addTemplate: (template: Template) => {
       topology().insertTemplate(template);

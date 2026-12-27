@@ -94,7 +94,7 @@ function sizeText(config: SimNode, now?: NodeFrame) {
   return running === 1 ? `1 copy of ${each}${starting}.` : `${copiesText(running)}, ${each} each${starting}.`;
 }
 
-const Big = ({ value, rest }: { value: string; rest: string }) => (
+export const Big = ({ value, rest }: { value: string; rest: string }) => (
   <p className="flex flex-wrap items-baseline gap-x-2">
     <span className="text-[26px] leading-8 font-semibold tracking-tight">{value}</span>
     <span className="text-muted-foreground">{rest}</span>

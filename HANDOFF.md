@@ -141,6 +141,9 @@ Search moved to the tools at the bottom. The full results lead with the slowest 
 rate, so 98% answered could stand beside 0 lost. It now counts every request without an answer.
 Traffic is chosen from four drawings of its shape, and going to steady and back keeps the size.
 The shortcuts window listed the arrow keys, but they did nothing until the timeline had the focus. Now they work.
+A group's settings say what each component inside can take, and in a run which one to look at
+(`src/lib/simulation/group.ts`). Its colours are only on the bar above it, while designing. Taking a
+component out moves it off the group as well (`spotOutside`).
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

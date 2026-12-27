@@ -70,7 +70,9 @@ and **Stop** goes back to the design.
 - **Traffic is chosen by its shape:** four drawings side by side, at one scale and with the
   size and timing that would be sent. The box is wide and low, so the design stays in view.
 - **Another kind of traffic plays at once,** from just before it changes.
-- **Groups** say how much comes in and the worst state inside. **Links** say their
+- **Groups** say how much comes in and the worst state inside. Their settings name the
+  component to look at, then show how each one is doing. Taking one out moves it out of
+  the box too, to the nearest clear place. **Links** say their
   protocol, share, retries and breaker. Dashed means the sender doesn't wait.
 - **Notes** are coloured paper, so they are never taken for a component. They are as
   tall as their text, and boxes can be ticked without opening them.

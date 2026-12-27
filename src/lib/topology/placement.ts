@@ -71,6 +71,45 @@ export function freeSpot(from: Point, size: Size, taken: Box[], margin = 24) {
   return { x: from.x, y };
 }
 
+// The bar over a selected group, which would cover what is right above it.
+const GROUP_BAR = 56;
+
+// Where something goes when it leaves its group: straight out of the nearest
+// side, and on until nothing is in the way.
+export function spotOutside(node: AppNode, nodes: AppNode[], margin = 24): Point {
+  const from = boxOf(node, nodes);
+  const group = nodes.find((item) => item.id === node.parentId);
+  if (!group) return { x: from.x, y: from.y };
+  const taken = nodes
+    .filter((item) => !item.parentId)
+    .map((item) => boxOf(item, nodes));
+  const { width, height } = from;
+  const past = {
+    down: (box: Box) => ({ x: from.x, y: box.y + box.height + margin }),
+    up: (box: Box) => ({ x: from.x, y: box.y - height - margin }),
+    right: (box: Box) => ({ x: box.x + box.width + margin, y: from.y }),
+    left: (box: Box) => ({ x: box.x - width - margin, y: from.y }),
+  };
+  const spots = Object.values(past).map((beyond) => {
+    const area = boxOf(group, nodes);
+    let spot = beyond({ ...area, y: area.y - GROUP_BAR, height: area.height + GROUP_BAR });
+    // Each step passes one more box for good, so this ends.
+    for (let hit: Box | undefined; ; spot = beyond(hit)) {
+      const { x, y } = spot;
+      hit = taken.find(
+        (box) =>
+          x < box.x + box.width + margin &&
+          box.x < x + width + margin &&
+          y < box.y + box.height + margin &&
+          box.y < y + height + margin,
+      );
+      if (!hit) return spot;
+    }
+  });
+  const distance = ({ x, y }: Point) => Math.abs(x - from.x) + Math.abs(y - from.y);
+  return spots.reduce((best, spot) => (distance(spot) < distance(best) ? spot : best));
+}
+
 // Where a new component goes: level with the one it follows, to its right.
 // Groups are kept clear, so nothing looks like it is inside one when it isn't.
 export function spotAfter(

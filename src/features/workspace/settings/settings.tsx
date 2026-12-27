@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Group, StickyNote, Trash2, X } from "lucide-react";
+import { Group, Trash2, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { Colours } from "@/components/colours";
 import { Field, secondary, Section } from "@/components/controls";
 import { Scroll } from "@/components/scroll";
 import { Tile } from "@/components/tile";
@@ -14,6 +13,7 @@ import { baseOf } from "@/lib/simulation/profiles";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import type { AppNode, TopologyNodeData } from "@/lib/topology/types";
 import { isNote, isPart, lookOf, nameOf } from "@/lib/topology/kinds";
+import { GroupSettings } from "./group-settings";
 import { LinkSettings } from "./link-settings";
 import { PartSettings, specs } from "./part-settings";
 
@@ -73,58 +73,16 @@ function Frame({
   );
 }
 
-const Sign = ({ children }: { children: ReactNode }) => (
-  <span className="grid size-9 shrink-0 place-items-center rounded-[28%] bg-(--track) text-muted-foreground [&_svg]:size-4.5">
+const Sign = ({ colour, children }: { colour?: string; children: ReactNode }) => (
+  <span
+    style={colour ? { background: `color-mix(in srgb, ${colour} 28%, var(--card))` } : undefined}
+    className={`grid size-9 shrink-0 place-items-center rounded-[28%] bg-(--track) [&_svg]:size-4.5 ${colour ? "" : "text-muted-foreground"}`}>
     {children}
   </span>
 );
 const Heading = ({ children }: { children: ReactNode }) => (
   <h2 className="truncate text-base leading-5.5 font-semibold tracking-tight">{children}</h2>
 );
-
-function Contents({ id }: { id: string }) {
-  const inside = useTopologyStore(
-    useShallow((s) => s.nodes.filter((node) => node.parentId === id)),
-  );
-  const reparent = useTopologyStore((s) => s.reparentNode);
-  const { select } = useDiagram();
-  const group = useTopologyStore((s) => s.nodes.find((node) => node.id === id));
-  if (!inside.length) {
-    return (
-      <Section title="Inside">
-        <p className="text-muted-foreground">Drag components onto it to add them.</p>
-      </Section>
-    );
-  }
-  return (
-    <Section title="Inside" aside={`${inside.length}`}>
-      <ul className="-mx-2">
-        {inside.map((node) => {
-          const look = isPart(node) ? lookOf(node.data) : null;
-          return (
-            <li key={node.id} className="group/row flex items-center rounded-lg pr-1 hover:bg-(--hover)">
-              <button type="button" onClick={() => select([node.id])} className="flex h-10 min-w-0 flex-1 items-center gap-2.5 px-2 text-left font-medium">
-                {look ? <Tile icon={look.icon} kind={look.kind} size={26} /> : <StickyNote className="size-4" />}
-                <span className="truncate">{nameOf(node)}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  reparent(node.id, null, {
-                    x: node.position.x + group!.position.x,
-                    y: node.position.y + group!.position.y,
-                  })
-                }
-                className="press h-7 rounded-md px-2 text-xs text-muted-foreground opacity-0 group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100">
-                Take out
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
-  );
-}
 
 const hasLimit = (data: TopologyNodeData) =>
   Number.isFinite(baseOf(data.componentId, data.category).capacity);
@@ -172,7 +130,6 @@ export function Settings() {
   const edges = useTopologyStore(useShallow((s) => s.edges.filter((e) => e.selected)));
   const renameNode = useTopologyStore((s) => s.renameNode);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
-  const setGroupColour = useTopologyStore((s) => s.updateGroupColor);
   const names = useRun((s) => s.names);
   const count = nodes.length + edges.length;
   const [node] = nodes;
@@ -219,18 +176,10 @@ export function Settings() {
   return (
     <Frame
       key={node.id}
-      sign={<Sign><Group /></Sign>}
+      sign={<Sign colour={color}><Group /></Sign>}
       title={<NameField value={nameOf(node)} onChange={(name) => renameGroup(node.id, name)} />}
       subtitle="Group">
-      <Section title="Colour">
-        <div className="-ml-1.5">
-          <Colours
-            value={color}
-            onChange={(next) => setGroupColour(node.id, next)}
-          />
-        </div>
-      </Section>
-      <Contents id={node.id} />
+      <GroupSettings group={node} />
     </Frame>
   );
 }
