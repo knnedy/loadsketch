@@ -1,0 +1,140 @@
+import { profileLabel, type LoadProfile } from "./load-profile";
+import { clock } from "./recording";
+import type { Outage } from "./run-settings";
+import type { SimEdge, SimGraph, SimNode } from "./types";
+
+// Everything that decides how a run turns out.
+export interface Tested {
+  graph: SimGraph;
+  names: Map<string, string>;
+  load: LoadProfile;
+  outages: Outage[];
+}
+
+export interface Change {
+  // What changed: a component, a link or the traffic.
+  subject: string;
+  text: string;
+  // Traffic and outages test a design. Everything else is the design.
+  kind: "test" | "design";
+}
+
+const number = (value: number) =>
+  Number.isFinite(value) ? value.toLocaleString("en", { maximumFractionDigits: 3 }) : "no limit";
+const rate = (value: number) => (Number.isFinite(value) ? `${number(value)}/s` : "no limit");
+const share = (value: number) => `${number(value * 100)}%`;
+const time = (value: number) => `${number(value)} ms`;
+const or = (none: string, show: (value: number) => string) => (value: number) =>
+  value === 0 ? none : show(value);
+
+type Row<T> = { name: string; of: (item: T) => string; matters?: (item: T) => boolean };
+
+// The same words as in the settings.
+const parts: Row<SimNode>[] = [
+  { name: "sends", of: (n) => rate(n.rps), matters: (n) => n.role === "source" },
+  { name: "can pass on", of: (n) => rate(n.capacity), matters: (n) => n.role === "queue" },
+  { name: "can handle", of: (n) => rate(n.capacity), matters: (n) => n.role === "service" },
+  { name: "copies", of: (n) => number(n.instances) },
+  { name: "answers itself", of: (n) => share(n.hitRatio) },
+  { name: "can keep waiting", of: (n) => or("none", number)(n.buffer) },
+  { name: "gives up after", of: (n) => or("never", time)(n.timeoutMs) },
+  { name: "rate limit", of: (n) => or("off", rate)(n.rateLimit) },
+  { name: "burst", of: (n) => or("auto", number)(n.rateBurst), matters: (n) => n.rateLimit > 0 },
+  { name: "time per request", of: (n) => time(n.latencyMs) },
+  { name: "fails anyway", of: (n) => share(n.failRate) },
+  { name: "sends each request to", of: (n) => (n.fanout === "all" ? "every link" : "one of them") },
+];
+
+const waits = (edge: SimEdge) => edge.mode === "sync";
+const links: Row<SimEdge>[] = [
+  { name: "after sending", of: (e) => (waits(e) ? "waits" : "moves on") },
+  { name: "used by", of: (e) => share(e.share) },
+  { name: "tries again", of: (e) => or("never", (n) => `${n}×`)(e.retries), matters: waits },
+  { name: "waits before retrying", of: (e) => time(e.backoffMs), matters: (e) => waits(e) && e.retries > 0 },
+  { name: "circuit breaker", of: (e) => or("off", share)(e.breakerThreshold), matters: waits },
+  { name: "tests again after", of: (e) => time(e.breakerCooldownMs), matters: (e) => waits(e) && e.breakerThreshold > 0 },
+];
+
+// A setting counts only when it does something on both sides.
+const differences = <T>(rows: Row<T>[], before: T, now: T) =>
+  rows
+    .filter(({ matters }) => !matters || (matters(before) && matters(now)))
+    .map(({ name, of }) => ({ name, from: of(before), to: of(now) }))
+    .filter(({ from, to }) => from !== to)
+    .map(({ name, from, to }) => `${name} ${from} → ${to}`);
+
+function timing(load: LoadProfile) {
+  if (load.kind === "constant") return "";
+  const start = `at ${clock(load.startS)}`;
+  return "durationS" in load ? `${start} for ${number(load.durationS)} s` : start;
+}
+
+function trafficChange(before: LoadProfile, now: LoadProfile): Change[] {
+  const labels = [before, now].map(profileLabel);
+  const times = [before, now].map(timing);
+  if (labels[0] !== labels[1]) return [{ kind: "test", subject: "Traffic", text: labels.join(" → ") }];
+  if (times[0] !== times[1]) {
+    return [{ kind: "test", subject: "Traffic", text: `${labels[1]} ${times.join(" → ")}` }];
+  }
+  return [];
+}
+
+const down = (outage?: Outage) =>
+  outage ? `down ${clock(outage.from)} to ${clock(outage.until)}` : "";
+
+// What makes the second run different from the first. The traffic and outages
+// come first, because they can make a design look better than it is.
+export function changesBetween(before: Tested, now: Tested): Change[] {
+  const changes = trafficChange(before.load, now.load);
+  const old = new Map(before.graph.nodes.map((node) => [node.id, node]));
+  const current = new Map(now.graph.nodes.map((node) => [node.id, node]));
+  const nameOf = (id: string) => now.names.get(id) ?? before.names.get(id) ?? "Component";
+
+  for (const id of current.keys()) {
+    if (!old.has(id)) continue;
+    const [from, to] = [before, now].map(({ outages }) => down(outages.find((o) => o.id === id)));
+    if (from === to) continue;
+    const text = !from ? `taken ${to}` : !to ? "brought back" : `${from} → ${to}`;
+    changes.push({ kind: "test", subject: nameOf(id), text });
+  }
+
+  for (const [id, node] of current) {
+    const was = old.get(id);
+    if (!was) changes.push({ kind: "design", subject: nameOf(id), text: "added" });
+    else for (const text of differences(parts, was, node)) changes.push({ kind: "design", subject: nameOf(id), text });
+  }
+  for (const id of old.keys()) {
+    if (!current.has(id)) changes.push({ kind: "design", subject: nameOf(id), text: "removed" });
+  }
+
+  // A link that was drawn again between the same two is the same link.
+  const left = [...before.graph.edges];
+  const take = (match: (edge: SimEdge) => boolean) => {
+    const at = left.findIndex(match);
+    return at < 0 ? undefined : left.splice(at, 1)[0];
+  };
+  const linkOf = ({ source, target }: SimEdge) => `${nameOf(source)} to ${nameOf(target)}`;
+  // Links of a component that came or went say nothing new.
+  const known = ({ source, target }: SimEdge) =>
+    [source, target].every((id) => old.has(id) && current.has(id));
+  const same = now.graph.edges.map((edge) => take(({ id }) => id === edge.id));
+  now.graph.edges.forEach((edge, i) => {
+    const was =
+      same[i] ?? take(({ source, target }) => source === edge.source && target === edge.target);
+    if (was) {
+      const queue = current.get(edge.source)?.role === "queue";
+      const rows = queue ? links.filter(({ name }) => name === "used by") : links;
+      for (const text of differences(rows, was, edge)) changes.push({ kind: "design", subject: linkOf(edge), text });
+    } else if (known(edge)) changes.push({ kind: "design", subject: linkOf(edge), text: "linked" });
+  });
+  for (const edge of left) {
+    if (known(edge)) changes.push({ kind: "design", subject: linkOf(edge), text: "link removed" });
+  }
+  return changes;
+}
+
+// True when one list only tests the design and the other changes it.
+export const differInKind = (a: Change[], b: Change[]) =>
+  [a, b].every((list) => list.length > 0) &&
+  new Set([...a, ...b].map(({ kind }) => kind)).size > 1 &&
+  [a, b].every((list) => new Set(list.map(({ kind }) => kind)).size === 1);

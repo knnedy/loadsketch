@@ -2,26 +2,62 @@
 
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
-import { useRun } from "../run-provider";
+import { useComparison, useRun } from "../run-provider";
 
 const percent = (share: number) =>
   `${share < 1 ? Math.min(99.9, Math.floor(share * 1000) / 10) : 100}%`;
 
-// The whole run in three figures. The first two also name the colours.
+// The whole run in three figures. The first two also name the colours. After a
+// change they stand next to the same figures from before it.
 export function Totals() {
   const { answered, lost } = useRun((s) => s.findings);
-  const p99 = useRun((s) => s.run.summary?.latency?.p99);
-  const items: { name: string; value: string; sign?: string; hot?: boolean }[] = [
-    { name: "answered", value: percent(answered), sign: "var(--answered)" },
-    { name: "lost", value: formatRateCompact(lost), sign: "var(--hot-fill)", hot: lost >= 1 },
-  ];
-  if (p99) items.push({ name: "slowest 1%", value: formatLatency(p99) });
+  const summary = useRun((s) => s.run.summary);
+  const before = useComparison()?.before;
+  const slowest = (latency?: { p99: number } | null) => (latency ? formatLatency(latency.p99) : "–");
+  const items = [
+    { name: "answered", sign: "var(--answered)", now: percent(answered), was: before && percent(before.answered) },
+    { name: "lost", sign: "var(--hot-fill)", now: formatRateCompact(lost), was: before && formatRateCompact(before.lost), hot: lost >= 1 },
+    { name: "slowest 1%", now: slowest(summary?.latency), was: before && slowest(before.run.summary?.latency) },
+  ].filter(({ now, was }) => now !== "–" || (was && was !== "–"));
+
+  if (before) {
+    return (
+      <table className="mx-4 my-3 shrink-0 border-t-0 text-right">
+        <caption className="sr-only">The whole run, before and after the change</caption>
+        <thead className="text-xs leading-4 text-muted-foreground">
+          <tr>
+            <td />
+            <th scope="col" className="pb-1 font-normal">
+              {/* The same dashed line as on the player. */}
+              <span aria-hidden className="mr-1.5 inline-block w-3 border-t-[1.5px] border-dashed border-foreground align-middle" />
+              Before
+            </th>
+            <th scope="col" className="pb-1 font-medium text-foreground">Now</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map(({ name, sign, now, was, hot }) => (
+            <tr key={name}>
+              <th scope="row" className="py-0.5 text-left font-normal text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  {sign && <span aria-hidden className="size-2 rounded-xs" style={{ background: sign }} />}
+                  <span className="first-letter:uppercase">{name}</span>
+                </span>
+              </th>
+              <td className="py-0.5">{was}</td>
+              <td className={`py-0.5 text-[15px] leading-5 font-semibold ${hot ? "text-(--hot)" : ""}`}>{now}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
   return (
     <ul aria-label="The whole run" className="flex shrink-0 gap-5 border-t px-4 py-3">
-      {items.map(({ name, value, sign, hot }) => (
+      {items.map(({ name, sign, now, hot }) => (
         <li key={name}>
           <span className={`block text-[15px] leading-5 font-semibold ${hot ? "text-(--hot)" : ""}`}>
-            {value}
+            {now}
           </span>
           <span className="flex items-center gap-1.5 text-xs leading-4 whitespace-nowrap text-muted-foreground">
             {sign && <span aria-hidden className="size-2 rounded-xs" style={{ background: sign }} />}

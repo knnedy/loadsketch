@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import {
   useTopologyStore,
@@ -14,7 +14,7 @@ import { isPart } from "@/lib/topology/kinds";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppNode } from "@/lib/topology/types";
 import { createRecorder, type Recorder } from "./recorder/recorder";
-import { createRunStore, type RunState, type RunStore } from "./store/run-store";
+import { comparisonOf, createRunStore, type RunState, type RunStore } from "./store/run-store";
 
 interface Run {
   store: RunStore;
@@ -176,6 +176,18 @@ export function useShare(id: string) {
 export function useMessage() {
   const message = useRun((s) => (s.message?.input === s.input ? s.message : null));
   return message;
+}
+
+// The run from before the latest changes, and what is different now.
+export function useComparison() {
+  const before = useRun((s) => s.before);
+  const run = useRun((s) => s.run);
+  const names = useRun((s) => s.names);
+  const tested = useRun((s) => s.tested);
+  return useMemo(
+    () => (run.summary ? comparisonOf({ before, run, names, tested }) : null),
+    [before, run, names, tested],
+  );
 }
 
 export const useReadOnly = () => useTopologyStore((s) => s.readOnly);

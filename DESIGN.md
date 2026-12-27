@@ -45,6 +45,8 @@ and **Stop** goes back to the design.
 - **Notes** are coloured paper, so they are never taken for a component. They are as
   tall as their text, and boxes can be ticked without opening them.
 - **Quick actions** sit above a selection and in the right-click menu.
+- **Comparing** has no button. After a change, the results card says "You changed" and turns
+  its totals into a table with Before and Now. The player gets a dashed line for before.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
   **Make a copy** gives them what is on their screen, to change as their own.

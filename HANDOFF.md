@@ -109,11 +109,14 @@ Agreed with the user, in this order:
 - [x] The settings say where the numbers come from. The templates and the home page demo use
   the new numbers, and a test checks that they lose nothing at first and one fix is enough
 
-**Part C, new features.** Suggested order: compare two runs, autoscaling, slow or cut
-links, capacity report. Choose with `/grill-with-docs`.
+**Part C, new features.** Suggested order: autoscaling, slow or cut links, capacity
+report. Choose with `/grill-with-docs`.
 
 - [x] Anyone with a share link can make their own copy, with the traffic and outages on
   their screen. It says nothing about the original or its owner (`copy-button.tsx`)
+- [x] After any change, the results say what changed and show Before and Now (`changes.ts`).
+  Before is the run just before those changes, or the last one before Stop. A change to the
+  design is never mixed with one to the traffic or outages. No button, and nothing is saved
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

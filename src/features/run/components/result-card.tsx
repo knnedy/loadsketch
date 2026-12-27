@@ -5,10 +5,40 @@ import { ChevronDown, X } from "lucide-react";
 import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { useRun } from "../run-provider";
+import { useComparison, useRun } from "../run-provider";
 import { Answer, Sign, useAnswer } from "./answer";
 import { Details } from "./details";
 import { Totals } from "./totals";
+
+const SHOWN = 3;
+
+// What someone changed, above what came of it.
+function Changes() {
+  const comparison = useComparison();
+  const [all, setAll] = useState(false);
+  if (!comparison) return null;
+  const { changes } = comparison;
+  const more = changes.length - SHOWN;
+  return (
+    <div className="shrink-0 border-t px-4 pt-3">
+      <h3 className="font-medium">You changed</h3>
+      <Scroll className="mt-1 max-h-36">
+        <ul className="space-y-1 leading-4.5">
+          {(all ? changes : changes.slice(0, SHOWN)).map(({ subject, text }) => (
+            <li key={`${subject} ${text}`} className="wrap-anywhere text-muted-foreground">
+              <span className="text-foreground">{subject}</span> {text}
+            </li>
+          ))}
+        </ul>
+      </Scroll>
+      {more > 0 && (
+        <button type="button" onClick={() => setAll(!all)} className="press mt-1.5 font-medium text-primary">
+          {all ? "Show fewer" : `Show ${more} more`}
+        </button>
+      )}
+    </div>
+  );
+}
 
 // What happened, in one card. Closed, it keeps only the headline.
 export function ResultCard() {
@@ -48,6 +78,7 @@ export function ResultCard() {
       </button>
       {done && (
         <>
+          <Changes />
           <Totals />
           {more && (
             <Scroll className="flex-1 border-t [&_section:first-child]:border-t-0">

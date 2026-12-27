@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import { changesBetween, differInKind, type Tested } from "@/lib/simulation/changes";
 import { findingsOf, type Findings } from "@/lib/simulation/findings";
 import {
   normalizeProfile,
@@ -36,6 +37,14 @@ export interface Message {
   input: string;
 }
 
+// The run from before the latest changes, to compare with. Those are all to the
+// design or all to the traffic and outages, so it is clear what made the difference.
+export interface Before extends Tested {
+  run: Run;
+  answered: number;
+  lost: number;
+}
+
 export interface RunState extends Subject {
   // Saved with the project.
   load: LoadProfile;
@@ -45,6 +54,9 @@ export interface RunState extends Subject {
   // The run on screen is not from the current diagram and settings yet.
   pending: boolean;
   findings: Findings;
+  // The traffic and outages of the run on screen.
+  tested: RunSettings;
+  before: Before | null;
   // The components of that run, and those of the diagram as it is now.
   configs: Map<string, SimNode>;
   parts: Map<string, SimNode>;
@@ -86,6 +98,30 @@ const startOf = (load: LoadProfile) =>
     ? 1
     : Math.min(SECONDS, Math.max(1, load.startS - LEAD_SECONDS));
 
+type Compared = Pick<RunState, "before" | "run" | "names" | "tested">;
+
+const testedOf = ({ run, names, tested }: Omit<Compared, "before">): Tested => ({
+  graph: run.graph,
+  names,
+  load: tested.profile,
+  outages: tested.outages,
+});
+
+// Null until something is different from the run before.
+export function comparisonOf(state: Compared) {
+  const { before } = state;
+  if (!before) return null;
+  const changes = changesBetween(before, testedOf(state));
+  return changes.length > 0 ? { before, changes } : null;
+}
+
+const asBefore = (state: RunState): Before => ({
+  ...testedOf(state),
+  run: state.run,
+  answered: state.findings.answered,
+  lost: state.findings.lost,
+});
+
 export const settingsOf = ({
   load,
   outages,
@@ -107,6 +143,8 @@ export function createRunStore(
     run: emptyRun(EMPTY),
     pending: true,
     findings: findingsOf(emptyRun(EMPTY), new Map()),
+    tested: settings,
+    before: null,
     configs: new Map(),
     parts: new Map(),
     message: null,
@@ -136,14 +174,29 @@ export function createRunStore(
         outages: kept.length === outages.length ? outages : kept,
       });
     },
-    finishRun: (run) =>
+    finishRun: (run) => {
+      const last = get().run.summary ? asBefore(get()) : null;
       set({
         run,
         pending: false,
         findings: findingsOf(run, get().names),
+        tested: settingsOf(get()),
         configs: byId(run.graph),
-      }),
+      });
+      const { before } = get();
+      const ids = new Set(run.graph.nodes.map((node) => node.id));
+      // The first run, or another design altogether.
+      if (run.summary && !before?.graph.nodes.some(({ id }) => ids.has(id))) {
+        set({ before: asBefore(get()) });
+      } else if (before && last) {
+        const step = changesBetween(last, testedOf(get()));
+        if (differInKind(changesBetween(before, last), step)) set({ before: last });
+      }
+    },
     clearRun: () => {
+      // The next run is compared with how this one ended.
+      const state = get();
+      if (!state.pending && state.run.summary) set({ before: asBefore(state) });
       const run = emptyRun(EMPTY);
       set({
         run,

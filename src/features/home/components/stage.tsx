@@ -106,7 +106,7 @@ export default function Stage() {
             <Fit />
             <div className="stage absolute inset-0">
               <Canvas inPage />
-              <Player />
+              <Player compare={false} />
             </div>
             <Verdict />
           </DiagramActionsProvider>

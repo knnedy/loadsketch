@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fromTopology } from "@/lib/simulation/from-topology";
 import { resolveGraph } from "@/lib/simulation/presets";
 import { recordRun } from "@/lib/simulation/recording";
+import { STEADY } from "@/lib/simulation/load-profile";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import { isPart } from "@/lib/topology/kinds";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import { sample, SPIKE } from "@/lib/topology/sample";
 import type { AppNode } from "@/lib/topology/types";
 import {
+  comparisonOf,
   createRunStore,
   settingsOf,
   type RunStore,
@@ -83,6 +85,77 @@ describe("findings", () => {
     expect(JSON.stringify(store.getState().findings.problem)).toContain(
       "Main store",
     );
+  });
+});
+
+describe("comparing", () => {
+  const state = () => store.getState();
+  const finish = () => {
+    store.setState({ pending: true });
+    state().finishRun(recordRun(state().graph, state().load, state().outages));
+  };
+  const bigger = (capacity?: number) =>
+    subjectOf(sample.nodes.map((node) =>
+      isPart(node) && node.id === DB ? { ...node, data: { ...node.data, capacity } } : node,
+    ));
+  const original = sample.nodes.filter(isPart).find((node) => node.id === DB)!.data.capacity;
+
+  it("shows nothing until something is different", () => {
+    finish();
+    expect(comparisonOf(state())).toBeNull();
+    const { lost } = state().findings;
+    state().setSubject(bigger(9000));
+    expect(comparisonOf(state())).toBeNull();
+    finish();
+    expect(comparisonOf(state())).toMatchObject({ before: { lost }, changes: [{}] });
+    expect(state().findings.lost).toBeLessThan(lost);
+    state().setSubject(bigger(original));
+    finish();
+    expect(comparisonOf(state())).toBeNull();
+  });
+
+  it("adds up changes of one kind", () => {
+    finish();
+    state().setSubject(bigger(5000));
+    finish();
+    state().setSubject(bigger(9000));
+    finish();
+    expect(comparisonOf(state())?.changes[0].text).toContain(`${original}/s → 9,000/s`);
+  });
+
+  it("never mixes a change to the design with a change to its test", () => {
+    finish();
+    state().setLoad(STEADY);
+    finish();
+    expect(comparisonOf(state())?.changes).toMatchObject([{ subject: "Traffic" }]);
+    const { lost } = state().findings;
+    state().setSubject(bigger(9000));
+    finish();
+    expect(comparisonOf(state())).toMatchObject({ before: { lost }, changes: [{ kind: "design" }] });
+    state().takeDown(DB);
+    finish();
+    expect(comparisonOf(state())?.changes).toMatchObject([{ kind: "test" }]);
+    state().bringBack(DB);
+    finish();
+    expect(comparisonOf(state())).toBeNull();
+  });
+
+  it("compares the next run with how the last one ended", () => {
+    finish();
+    state().setSubject(bigger(5000));
+    finish();
+    state().clearRun();
+    expect(comparisonOf(state())?.before.graph.nodes.find(({ id }) => id === DB)?.capacity).toBe(5000);
+    state().setSubject(bigger(9000));
+    finish();
+    expect(comparisonOf(state())?.changes[0].text).toContain("5,000/s → 9,000/s");
+  });
+
+  it("starts over when another design is opened", () => {
+    finish();
+    state().setSubject(subjectOf(sample.nodes.map((node) => ({ ...node, id: `x-${node.id}` }))));
+    finish();
+    expect(comparisonOf(state())).toBeNull();
   });
 });
 

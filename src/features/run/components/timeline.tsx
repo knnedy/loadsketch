@@ -5,14 +5,15 @@ import { Pause, Play } from "lucide-react";
 import type { Frame } from "@/lib/simulation/types";
 import { clock, perSecond } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
-import { useRun } from "../run-provider";
+import { useComparison, useRun } from "../run-provider";
 import { useGoTo } from "../use-run-actions";
 import { linePath, peaksOf } from "./load-chart";
 
 const lostIn = ({ totals }: Frame) => totals.dropped + totals.lost;
 const place = (second: number) => `${((second - 1) / (SECONDS - 1)) * 100}%`;
 
-export function Scrubber() {
+// After a change, a dashed line shows what was answered before it.
+export function Scrubber({ compare }: { compare: boolean }) {
   const frames = useRun((s) => s.run.frames);
   const outages = useRun((s) => s.outages);
   const names = useRun((s) => s.names);
@@ -20,12 +21,15 @@ export function Scrubber() {
   const goTo = useGoTo();
   const second = useRun((s) => s.second);
   const seek = useRun((s) => s.seek);
+  const comparison = useComparison();
+  const earlier = compare ? comparison?.before.run.frames : undefined;
   const [hover, setHover] = useState<number | null>(null);
   const drawn = useMemo(() => {
     if (!frames.length) return null;
     const sent = peaksOf(frames, (frame) => frame.totals.generated);
     const lost = peaksOf(frames, lostIn);
-    const top = Math.max(1, ...sent) * 1.05;
+    const before = earlier && peaksOf(earlier, (frame) => frame.totals.generated - lostIn(frame));
+    const top = Math.max(1, ...sent, ...(before ?? [])) * 1.05;
     // Lost requests hang from the top of the sent line.
     const answered = sent.map((value, i) => Math.max(0, value - lost[i]));
     // Small losses are a thin line at true scale, so a strip marks when.
@@ -36,10 +40,12 @@ export function Scrubber() {
     return {
       sent: linePath(sent, top),
       answered: linePath(answered, top),
+      before: before && linePath(before.map((value) => Math.max(0, value)), top),
       strip: `linear-gradient(to right, ${marks.join(",")})`,
     };
-  }, [frames]);
+  }, [frames, earlier]);
   const peek = hover ? frames[hover - 1] : null;
+  const past = hover ? earlier?.[hover - 1] : null;
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -61,6 +67,9 @@ export function Scrubber() {
             <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--card)" />
             <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--answered)" opacity=".24" />
             <path d={drawn.answered} fill="none" stroke="var(--answered)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+            {drawn.before && (
+              <path d={drawn.before} fill="none" stroke="var(--foreground)" strokeWidth="1.5" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+            )}
           </svg>
         )}
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-(--now) bg-(--card) opacity-55" />
@@ -97,6 +106,12 @@ export function Scrubber() {
               <span className="text-muted-foreground">Lost</span>
               {perSecond(lostIn(peek))}
             </div>
+            {past && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Lost before</span>
+                {perSecond(lostIn(past))}
+              </div>
+            )}
           </div>
         )}
         <input

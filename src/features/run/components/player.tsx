@@ -26,7 +26,7 @@ function Speed() {
 }
 
 // The run as something to play, where the tools are while designing.
-export function Player() {
+export function Player({ compare = true }: { compare?: boolean }) {
   const running = useTopologyStore((s) => s.running);
   const second = useRun((s) => s.second);
   if (!running) return null;
@@ -34,7 +34,7 @@ export function Player() {
     <section aria-label="Run" className="player panel absolute z-20 flex h-15 items-center gap-3 pr-2 pl-3 text-[13px]">
       <PlayButton />
       <span className="w-8 shrink-0 text-right font-semibold">{clock(second)}</span>
-      <Scrubber />
+      <Scrubber compare={compare} />
       <span className="shrink-0 text-muted-foreground max-sm:hidden">{clock(SECONDS)}</span>
       <span aria-hidden className="h-5 w-px shrink-0 bg-border max-sm:hidden" />
       <span className="flex shrink-0 items-center">

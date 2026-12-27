@@ -23,6 +23,16 @@ A separate **Design** made from a **Shared diagram**, as it was on the visitor's
 Neither one changes the other, and the copy doesn't say where it came from.
 _Avoid_: Fork, clone, duplicate
 
+**Run**:
+Five minutes of traffic sent through a **Design**. The same design, traffic and outages
+always give the same run.
+_Avoid_: Simulation in anything people read, test
+
+**Before**:
+The **Run** from before the latest changes, which the one on screen is compared with.
+Those changes are all to the **Design**, or all to the traffic and outages that test it.
+_Avoid_: Baseline, snapshot
+
 **Copies**:
 How many of one component run side by side. Nothing to do with a **Copy**.
 _Avoid_: Instances, replicas in anything people read
