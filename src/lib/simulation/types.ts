@@ -20,6 +20,12 @@ export interface SimNode {
   timeoutMs: number;
   rateLimit: number;
   rateBurst: number;
+  // With `maxInstances` above 0 the number of copies follows the load, and
+  // `instances` is the least there are.
+  maxInstances: number;
+  targetBusy: number;
+  startupS: number;
+  quietS: number;
 }
 
 export interface SimEdge {
@@ -61,6 +67,15 @@ export interface BreakerState {
   probeFailed: number;
 }
 
+// The copies of a component that adds and removes them by itself. `busy` adds up
+// between two checks, and `wanted` is what recent checks asked for.
+export interface Fleet {
+  ready: number;
+  starting: { due: number; count: number }[];
+  busy: number;
+  wanted: { tick: number; copies: number }[];
+}
+
 export interface SimGraph {
   nodes: SimNode[];
   edges: SimEdge[];
@@ -80,6 +95,7 @@ export interface SimState {
   handed: Record<string, number>;
   // How many messages each reader of a queue still has to get, by edge.
   behind: Record<string, number>;
+  fleets: Record<string, Fleet>;
 }
 
 // `success` is the share of requests to this node that end well, with every call
@@ -108,6 +124,9 @@ export interface NodeFrame {
   latencyMs: number;
   latencyVariance: number;
   ownLatencyMs: number;
+  // Only for components that add copies by themselves.
+  copies?: number;
+  starting?: number;
 }
 
 // `flow` counts every attempt that reached the target, original and retry.

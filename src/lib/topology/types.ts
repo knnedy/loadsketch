@@ -30,6 +30,10 @@ export interface TopologyNodeData extends Record<string, unknown> {
   timeoutMs?: number;
   rateLimit?: number;
   rateBurst?: number;
+  maxInstances?: number;
+  targetBusy?: number;
+  startupS?: number;
+  quietS?: number;
 }
 
 export interface TopologyGroupData extends Record<string, unknown> {

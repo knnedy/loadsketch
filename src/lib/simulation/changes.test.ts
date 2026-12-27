@@ -34,6 +34,7 @@ describe("what changed between two runs", () => {
 
   it("says a setting with its old and new value", () => {
     expect(said(tested({ nodes: set("api", { instances: 3 }) }))).toEqual(["API: copies 1 → 3"]);
+    expect(said(tested({ nodes: set("api", { instances: 2, maxInstances: 8, startupS: 90 }) }))).toEqual(["API: copies 1 → 2 to 8"]);
     expect(said(tested({ nodes: set("db", { rateLimit: 1200 }) }))).toEqual(["Postgres: rate limit off → 1,200/s"]);
     expect(said(tested({ nodes: set("c", { rps: 101 }) }))).toEqual(["Clients: sends 100/s → 101/s"]);
     expect(said(tested({ edges: link("2", { share: 0.1 }) }))).toEqual(["API to Postgres: used by 100% → 10%"]);

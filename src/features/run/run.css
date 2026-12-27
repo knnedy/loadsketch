@@ -27,3 +27,34 @@
   );
   border-inline: 1px solid var(--hot-fill);
 }
+
+/* One block for each copy. Those still starting are only an outline. */
+.copy-block {
+  width: 18px;
+  height: 12px;
+  border: 1.5px solid var(--answered);
+  border-radius: 3px;
+  background: var(--answered);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.copy-block[data-tone="hot"] {
+  border-color: var(--hot-fill);
+  background: var(--hot-fill);
+}
+.copy-block[data-starting] {
+  border-color: var(--muted-foreground);
+  border-style: dashed;
+  background: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copy-block[data-starting] {
+    animation: copy-starting 900ms ease-in-out infinite alternate;
+  }
+}
+@keyframes copy-starting {
+  from {
+    opacity: 0.4;
+  }
+}

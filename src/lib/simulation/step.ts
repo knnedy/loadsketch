@@ -6,6 +6,7 @@ import {
   waitForWorker,
   type Moments,
 } from "./latency-estimate";
+import { copiesIn, freshFleet, review, scales, wake } from "./autoscale";
 import { isAsyncEdge, isLooped } from "./graph";
 import { planHandover } from "./handover";
 import {
@@ -21,6 +22,7 @@ import {
 import type {
   BreakerState,
   EdgeFrame,
+  Fleet,
   Frame,
   NodeFrame,
   RetryEntry,
@@ -84,6 +86,7 @@ export function createState(): SimState {
     looped: {},
     handed: {},
     behind: {},
+    fleets: {},
   };
 }
 
@@ -187,6 +190,7 @@ interface Plan {
   retried: SimEdge[];
   breakable: SimEdge[];
   retryDelaysMs: Map<string, number[]>;
+  scaled: SimNode[];
   // Edges that leave a queue, by the queue and by who reads from it.
   readers: Map<string, SimEdge[]>;
   reads: Map<string, SimEdge[]>;
@@ -214,6 +218,7 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     retried: [],
     breakable: [],
     retryDelaysMs: new Map(),
+    scaled: graph.nodes.filter(scales),
     readers: new Map(),
     reads: new Map(),
   };
@@ -273,6 +278,14 @@ export function step(
     return node !== undefined && node.role !== "source" && faults.has(id);
   };
   const isAsync = (edge: SimEdge) => plan.async.has(edge.id);
+
+  // How many copies are ready is settled before the tick starts.
+  const fleets = new Map<string, Fleet>();
+  for (const node of plan.scaled) {
+    fleets.set(node.id, wake(state.fleets[node.id] ?? freshFleet(node), nextTick));
+  }
+  const capacityOf = (node: SimNode) =>
+    node.capacity * (fleets.get(node.id)?.ready ?? node.instances);
 
   // Each breaker is a gate on its edge: closed passes everything, open
   // blocks everything, half-open passes a probing share. Its mode is known
@@ -363,7 +376,7 @@ export function step(
     if (!target || isDown(target.id)) return 0;
     const past = passes.get(target.id);
     const held = past ? past.queue : (state.queues[target.id] ?? 0);
-    const work = target.capacity * target.instances * DT;
+    const work = capacityOf(target) * DT;
     const space =
       target.role === "queue" ? Math.max(work, target.buffer) : work;
     const tokens = tokensOf(target, past ? tokensNext : state.tokens);
@@ -379,7 +392,7 @@ export function step(
     const down = isDown(id);
     const generated = node.role === "source" ? node.rps * factor * DT : 0;
     const direct = generated + (inflow.get(id) ?? 0);
-    const capacity = node.capacity * node.instances;
+    const capacity = capacityOf(node);
     const budget = down ? 0 : capacity * DT;
     const readers = plan.readers.get(id);
     const handover = readers
@@ -615,6 +628,7 @@ export function step(
   const queues: Record<string, number> = {};
   const retries: Record<string, RetryEntry[]> = {};
   const breakersNext: Record<string, BreakerState> = {};
+  const fleetsNext: Record<string, Fleet> = {};
   let generated = 0;
   let goodput = 0;
   let dropped = 0;
@@ -647,6 +661,15 @@ export function step(
       latencyVariance: good.variance,
       ownLatencyMs: owns.get(id) ?? 0,
     };
+    const fleet = fleets.get(id);
+    if (fleet) {
+      Object.assign(nodeFrames[id], copiesIn(fleet));
+      const busy = Math.min(1, pass.served / (pass.capacity * DT));
+      // Nothing measures a component that is down.
+      fleetsNext[id] = pass.down
+        ? fleet
+        : review(node, fleet, nextTick, busy, Math.round(1 / DT));
+    }
 
     generated += pass.generated / DT;
     goodput += (pass.generated / DT) * successOf(id);
@@ -740,6 +763,7 @@ export function step(
         [...handed].filter(([, volume]) => volume > 0),
       ),
       behind: behindNext,
+      fleets: fleetsNext,
     },
     frame: {
       t: nextTick * DT,

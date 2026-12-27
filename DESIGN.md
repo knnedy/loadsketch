@@ -40,6 +40,10 @@ and **Stop** goes back to the design.
 - **While designing, a card** has its logo, name and how it is set up.
 - **While running, a card shows its whole run:** traffic against its limit as a dashed
   line, red above it. A queue shows how much is waiting. The future is dimmed.
+- **A component that adds copies** says so above its card as the run plays, with one block per
+  copy, at a size that can be read at any zoom. The results tell the same story as timed
+  steps that follow the player. A small +2 on the card was tried first, and nobody saw it.
+- **Another kind of traffic plays at once,** from just before it changes.
 - **Groups** say how much comes in and the worst state inside. **Links** say their
   protocol, share, retries and breaker. Dashed means the sender doesn't wait.
 - **Notes** are coloured paper, so they are never taken for a component. They are as

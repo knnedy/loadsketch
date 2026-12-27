@@ -44,6 +44,13 @@ function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
       timeoutMs: data.timeoutMs,
       rateLimit: data.rateLimit,
       rateBurst: data.rateBurst,
+      // Only servers and workers offer it.
+      ...(preset === "compute" && {
+        maxInstances: data.maxInstances,
+        targetBusy: data.targetBusy,
+        startupS: data.startupS,
+        quietS: data.quietS,
+      }),
     },
   };
 }

@@ -1,3 +1,4 @@
+import { mostCopies, scales } from "./autoscale";
 import { formatLatency } from "./latency-display";
 import { limitOf, perSecond } from "./recording";
 import type { SimNode } from "./types";
@@ -9,9 +10,14 @@ export function setupOf(node: SimNode): string {
     return `${formatLatency(node.latencyMs)} per request`;
   }
   const { instances, capacity, hitRatio } = node;
+  const most = mostCopies(node);
   const rate = perSecond(capacity);
   return [
-    instances > 1 ? `${instances} × ${rate}` : `Up to ${rate}`,
+    scales(node) && most > instances
+      ? `${instances} to ${most} × ${rate}`
+      : instances > 1
+        ? `${instances} × ${rate}`
+        : `Up to ${rate}`,
     hitRatio > 0 && `${Math.round(hitRatio * 100)}% cached`,
   ]
     .filter(Boolean)

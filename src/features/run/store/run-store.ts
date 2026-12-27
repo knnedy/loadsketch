@@ -208,12 +208,19 @@ export function createRunStore(
         playing: true,
       });
     },
-    setLoad: (load) => set({ load: normalizeProfile(load) }),
+    // What a fix said was about the traffic and outages there were then.
+    setLoad: (next) => {
+      const load = normalizeProfile(next);
+      // Another kind of traffic plays from where it starts to matter.
+      const replay = load.kind !== get().load.kind && { second: startOf(load), playing: true };
+      set({ load, message: null, ...replay });
+    },
     takeDown: (id) => {
       const { outages, second } = get();
       // The second on screen is the first one down, so it shows at once.
       const from = Math.min(second - 1, SECONDS - OUTAGE_SECONDS);
       set({
+        message: null,
         outages: [
           ...outages.filter((outage) => outage.id !== id),
           { id, from, until: from + OUTAGE_SECONDS },
@@ -221,9 +228,10 @@ export function createRunStore(
       });
     },
     bringBack: (id) =>
-      set({ outages: get().outages.filter((outage) => outage.id !== id) }),
+      set({ message: null, outages: get().outages.filter((outage) => outage.id !== id) }),
     changeOutage: (next) =>
       set({
+        message: null,
         outages: get().outages.map((outage) =>
           outage.id === next.id ? next : outage,
         ),

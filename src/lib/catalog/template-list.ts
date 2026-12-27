@@ -130,11 +130,11 @@ export const templates: Template[] = [
       { id: "live", label: "Live connections", color: blue },
       { id: "messages", label: "Messages", color: purple },
     ],
-    note: "# Chat app\n\nServers hold the open connections. Messages go through Kafka, so none are lost while a worker is busy.\n\n- [ ] Run a **3× spike**. The WebSocket servers run out first\n- [ ] Add copies of them until the delivery worker is what falls behind",
+    note: "# Chat app\n\nServers hold the open connections. More of them start when they get busy. Messages go through Kafka, so none are lost while a worker is busy.\n\n- [ ] Run a **3× spike**. More WebSocket servers start, but too late\n- [ ] Try a **ramp** instead. Now they keep up\n- [ ] Run the spike again with **at least 6**. Only the delivery worker falls behind",
     components: [
       { id: "phones", componentId: "mobile-app", label: "Phones", at: [0, 0], config: { rps: 3000 } },
       { id: "lb", componentId: "load-balancer", at: [1, 0], group: "live" },
-      { id: "sockets", componentId: "websocket-server", at: [2, 0], group: "live", config: { capacity: 2000, instances: 3, latencyMs: 5 } },
+      { id: "sockets", componentId: "websocket-server", at: [2, 0], group: "live", config: { capacity: 2000, instances: 3, maxInstances: 10, startupS: 15, latencyMs: 5 } },
       { id: "online", componentId: "redis", label: "Who is online", at: [3, 0], group: "live", config: { capacity: 20000, hitRatio: 1, latencyMs: 1 } },
       { id: "stream", componentId: "kafka", at: [3, 1], group: "messages" },
       { id: "delivery", componentId: "background-worker", label: "Delivery worker", at: [4, 1], group: "messages", config: { capacity: 4000, latencyMs: 10 } },

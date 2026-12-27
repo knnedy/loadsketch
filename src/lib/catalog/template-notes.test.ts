@@ -145,6 +145,16 @@ describe("what the template notes promise", () => {
     expect(down.answered(100)).toBeCloseTo(1, 6);
   });
 
+  it("chat: more servers start too late for a spike, and in time for a ramp", () => {
+    const spike = run("chat-app", SPIKE);
+    expect(spike.findings.problem!.why).toBe("It adds copies by itself, but new ones take time to start. 90K requests were lost.");
+    expect(spike.peak("WebSocket server", (now) => now.copies!)).toBeGreaterThan(4);
+    const ramp = run("chat-app", { kind: "ramp", startS: 60, durationS: 120, from: 1, to: 3 });
+    expect(ramp.breaks).toBeNull();
+    expect(ramp.peak("WebSocket server", (now) => now.copies!)).toBeGreaterThan(4);
+    expect(ramp.findings.growth!.steps[0].text).toMatch(/^It is getting busy, so it adds/);
+  });
+
   it("chat: with more copies, only the delivery worker falls behind", () => {
     const more = run("chat-app", SPIKE, {
       change: { "WebSocket server": { instances: 6 } },

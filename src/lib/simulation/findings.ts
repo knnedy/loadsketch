@@ -1,5 +1,7 @@
+import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
+import { growthOf, type Growth } from "@/lib/simulation/growth";
 import type { NodeSummary } from "@/lib/simulation/summary";
 import type { NodeFrame, SimNode } from "@/lib/simulation/types";
 import { clock, limitOf, perSecond, type Run } from "./recording";
@@ -34,6 +36,8 @@ export interface Findings {
   problem: Problem | null;
   // Everything else that failed, waited or came close, worst first.
   notes: Note[];
+  // How a component added copies by itself, if one did.
+  growth: Growth | null;
   answered: number;
   lost: number;
 }
@@ -60,6 +64,23 @@ function whyFull(config: SimNode, offered: number[], failedAt: number) {
     ? ` The ${count(config.buffer)} requests it can keep waiting filled up in ${seconds(filling)}.`
     : " It has no waiting line, so the rest is refused at once.";
   return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}.${line}`;
+}
+
+const copiesText = (value: number) => (value === 1 ? "1 copy" : `${count(value)} copies`);
+
+// A component that adds copies either ran out of copies to add, or got them
+// too late.
+function whyNotEnough(config: SimNode, run: Run, second: number) {
+  const nodes = run.frames.map((frame) => frame.nodes[config.id]);
+  const refused = run.summary!.nodes.find(({ id }) => id === config.id)!.refused;
+  const most = Math.max(...nodes.map((node) => node.copies ?? 0));
+  const now = nodes[second - 1];
+  const copies = now.copies ?? config.instances;
+  const peak = `It gets up to ${perSecond(Math.max(...nodes.map(({ offered }) => offered)))}.`;
+  const has = `${copiesText(copies)}, which can handle ${perSecond(limitOf(config, now))}`;
+  if (copies >= mostCopies(config)) return `${peak} It already had its most, ${has}.`;
+  if (most <= copies) return `${peak} It had ${has}. No new copy was ready before the end.`;
+  return `It adds copies by itself, but new ones take time to start. ${count(refused)} requests were lost.`;
 }
 
 // A queue fills up because of whoever reads from it, unless it gets more
@@ -135,7 +156,7 @@ function explain(
     ],
     full: [
       `${name} runs out of room at ${clock(second)}`,
-      whyFull(config, offered, second),
+      scales(config) ? whyNotEnough(config, run, second) : whyFull(config, offered, second),
     ],
     errors: [
       `${name} fails some requests`,
@@ -168,7 +189,7 @@ const shortly: Record<Cause, (node: NodeSummary) => string> = {
 // Turns a finished run into what a person needs to know, worst first.
 export function findingsOf(run: Run, names: Map<string, string>): Findings {
   const { summary, frames, graph } = run;
-  if (!summary) return { problem: null, notes: [], answered: 1, lost: 0 };
+  if (!summary) return { problem: null, notes: [], growth: null, answered: 1, lost: 0 };
 
   const configOf = new Map(graph.nodes.map((node) => [node.id, node]));
   const name = (id: string) => names.get(id) ?? id;
@@ -252,11 +273,22 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       );
     }
   }
+  const growth = growthOf(graph, frames, first?.node.id);
+  for (const config of graph.nodes.filter(scales)) {
+    if (config.id === growth?.id) continue;
+    const copies = frames.map(({ nodes }) => nodes[config.id].copies ?? 0);
+    const most = Math.max(...copies);
+    if (most > config.instances) {
+      warm(config.id, copies.indexOf(most) + 1, `Grew from ${count(config.instances)} to ${copiesText(most)}`);
+    }
+  }
   const busy = summary.nodes
     .filter(
       (node) =>
         !failed.has(node.id) &&
         !node.isQueue &&
+        // Growing starts with being busy, and that is said above.
+        !scales(configOf.get(node.id)!) &&
         node.peakUtilization >= NEAR_LIMIT,
     )
     .sort((a, b) => b.peakUtilization - a.peakUtilization);
@@ -271,6 +303,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   return {
     problem: first?.problem ?? null,
     notes,
+    growth,
     answered: summary.successRate,
     lost: summary.dropped + summary.lost,
   };

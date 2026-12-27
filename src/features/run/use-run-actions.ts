@@ -3,6 +3,8 @@
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import type { Target } from "@/lib/simulation/findings";
+import { sizesToTry, type SizeKey } from "@/lib/simulation/recording";
+import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { isPart, lookOf } from "@/lib/topology/kinds";
 import { inputTextOf, useRecorder, useRunApi } from "./run-provider";
 
@@ -31,14 +33,15 @@ export function useFix() {
       topology.getState().nodes.filter(isPart).find((node) => node.id === id);
     const node = part();
     if (!node || !config || store.getState().fixing) return;
-    const key =
-      lookOf(node.data).preset === "compute" ? "instances" : "capacity";
+    const copies = lookOf(node.data).preset === "compute";
+    const keys = sizesToTry(config, store.getState().run.frames, copies);
     setFixing(id);
-    const size = await recorder.findSize(key, id, watch, {
-      graph,
-      load,
-      outages,
-    });
+    let key: SizeKey = keys[0];
+    let size: number | null | undefined = null;
+    for (key of keys) {
+      size = await recorder.findSize(key, id, watch, { graph, load, outages });
+      if (size !== null) break;
+    }
     setFixing(null);
     const name = part()?.data.label;
     if (size === undefined || !name) return;
@@ -51,17 +54,25 @@ export function useFix() {
       return;
     }
     edit(`fix:${id}`, () =>
-      topology.getState().updateNodeConfig(id, { [key]: size }),
+      topology.getState().updateNodeConfig(id, {
+        [key]: size,
+        ...(key === "instances" && scales(config) && { maxInstances: Math.max(size, mostCopies(config)) }),
+      }),
     );
     const [old, next] = [config[key], size].map((n) => n.toLocaleString("en"));
     const each = config.instances > 1 ? " per copy" : "";
     setMessage({
       changed: true,
       input: inputTextOf(topology),
-      text:
-        key === "instances"
-          ? `${name} now runs ${next} copies, was ${old}. That leaves some room.`
-          : `${name} now handles ${next}/s${each}, was ${old}/s. That leaves some room.`,
+      text: `${name} now ${
+        key === "capacity"
+          ? `handles ${next}/s${each}, was ${old}/s`
+          : key === "maxInstances"
+            ? `grows to ${next} copies at most, was ${old}`
+            : scales(config)
+              ? `starts with ${next} copies, was ${old}, so it doesn't have to wait for new ones`
+              : `runs ${next} copies, was ${old}`
+      }. That leaves some room.`,
     });
   };
 }

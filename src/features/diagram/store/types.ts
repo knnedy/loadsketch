@@ -35,6 +35,10 @@ export type NodeConfigPatch = Partial<
     | "timeoutMs"
     | "rateLimit"
     | "rateBurst"
+    | "maxInstances"
+    | "targetBusy"
+    | "startupS"
+    | "quietS"
   >
 >;
 

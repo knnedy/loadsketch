@@ -11,6 +11,7 @@ import {
 import { PowerOff } from "lucide-react";
 import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { CopiesCaption } from "@/features/run/components/copies-caption";
 import { LoadChart } from "@/features/run/components/load-chart";
 import { useNow, useRun } from "@/features/run/run-provider";
 import {
@@ -44,6 +45,8 @@ export const ComponentNode = memo(function ComponentNode({
   const alert = health === "hot" || health === "warm";
   const p99 = now && !now.down ? estimateNodeLatency(now)?.p99 : null;
   const source = preset === "client";
+  const copies = now?.copies ?? config?.instances ?? 1;
+  const starting = now?.starting ?? 0;
 
   return (
     <div
@@ -86,11 +89,12 @@ export const ComponentNode = memo(function ComponentNode({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[13px] leading-4 font-semibold">
                 <span title={data.label} className="truncate">{data.label}</span>
-                {config && config.instances > 1 && (
+                {(copies > 1 || starting > 0) && (
                   <span
-                    title={`${config.instances} copies`}
-                    className="ml-auto rounded bg-(--track) px-1 text-[11px] leading-4 font-medium">
-                    ×{config.instances}
+                    title={`${copies} ${copies === 1 ? "copy" : "copies"}${starting ? `, and ${starting} starting` : ""}`}
+                    className="ml-auto rounded bg-(--track) px-1 text-[11px] leading-4 font-medium whitespace-nowrap">
+                    ×{copies}
+                    {starting > 0 && <span className="text-muted-foreground"> +{starting}</span>}
                   </span>
                 )}
               </div>
@@ -121,6 +125,7 @@ export const ComponentNode = memo(function ComponentNode({
           )}
         </>
       )}
+      {running && config && <CopiesCaption id={id} config={config} raised={selected} />}
       <Handle id="out" type="source" position={Position.Right} />
     </div>
   );

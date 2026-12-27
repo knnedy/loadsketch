@@ -1,3 +1,4 @@
+import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { orderGraph } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
@@ -108,7 +109,21 @@ export function roundUp(value: number) {
 const ROOM_TO_SPARE = 1.3;
 const LARGEST = 64;
 
-export type SizeKey = "capacity" | "instances";
+export type SizeKey = "capacity" | "instances" | "maxInstances";
+
+const isCopies = (key: SizeKey) => key !== "capacity";
+
+// What to try, in order. More room to grow comes first, if it ran out of that.
+// Copies that come too late need more of them from the start.
+export function sizesToTry(node: SimNode, frames: Frame[], copies: boolean): SizeKey[] {
+  if (!copies) return ["capacity"];
+  if (!scales(node)) return ["instances"];
+  const full = frames.some(({ nodes }) => {
+    const { copies: ready = 0, starting = 0 } = nodes[node.id];
+    return ready + starting >= mostCopies(node);
+  });
+  return full ? ["maxInstances", "instances"] : ["instances"];
+}
 
 // The capacity or number of copies at which a component stops losing
 // requests, found by running the engine again. Null when no size does it.
@@ -138,10 +153,11 @@ export function* searchSize(
     }
     return true;
   }
-  const start = graph.nodes.find((node) => node.id === id)![key];
-  const smallest = key === "instances" ? 1 : start * 0.02;
+  const found = graph.nodes.find((node) => node.id === id)!;
+  const start = key === "maxInstances" ? mostCopies(found) : found[key];
+  const smallest = isCopies(key) ? 1 : start * 0.02;
   const middleOf = (low: number, high: number) =>
-    key === "instances" ? Math.floor((low + high) / 2) : (low + high) / 2;
+    isCopies(key) ? Math.floor((low + high) / 2) : (low + high) / 2;
   let low = start;
   let high = start * 2;
   while (!(yield* works(high))) {
@@ -155,7 +171,7 @@ export function* searchSize(
     else low = middle;
   }
   const roomy = high * ROOM_TO_SPARE;
-  return key === "instances" ? Math.ceil(roomy) : roundUp(roomy);
+  return isCopies(key) ? Math.ceil(roomy) : roundUp(roomy);
 }
 
 export const findSize = (...args: Parameters<typeof searchSize>) =>
@@ -170,8 +186,9 @@ export function healthOf(now: NodeFrame | undefined): Health {
   return now.queue >= 1 || now.utilization >= 0.85 ? "warm" : "fine";
 }
 
-export const limitOf = ({ capacity, instances }: SimNode) =>
-  capacity * instances;
+// With the copies there are at that moment, when their number changes.
+export const limitOf = ({ capacity, instances }: SimNode, now?: NodeFrame) =>
+  capacity * (now?.copies ?? instances);
 
 export const perSecond = (value: number) => `${formatRateCompact(value)}/s`;
 

@@ -12,7 +12,7 @@ Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
   with its run summary.
 - **Half-done:** component realism, sharing (run settings are left out), mobile
   layout.
-- **Missing:** `.env.example`, LICENSE, autoscaling, cost, replicas.
+- **Missing:** `.env.example`, LICENSE, cost, replicas.
 
 Finished features are not frozen. Each one is reviewed and improved when its
 stage comes up.
@@ -139,4 +139,4 @@ page could not be read.
 it break" explanation, and capacity reports with cost. Flow simulation also costs
 the same at any request rate.
 
-**What only brings us level:** guest mode, autoscaling and run comparison (done).
+**What only brings us level:** guest mode, autoscaling and run comparison (all done).

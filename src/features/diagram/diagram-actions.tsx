@@ -20,7 +20,7 @@ import type { TopologyStore } from "./store/topology-store";
 const SAME_EDIT_MS = 800;
 const NOTE_WIDTH = 240;
 // The results on the left and the settings on the right, with their margins.
-const RESULTS = 324;
+const RESULTS = 376;
 const SETTINGS = 360;
 // The bar at the bottom.
 const BAR = 88;

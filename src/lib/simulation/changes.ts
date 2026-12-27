@@ -1,3 +1,4 @@
+import { mostCopies, scales } from "./autoscale";
 import { profileLabel, type LoadProfile } from "./load-profile";
 import { clock } from "./recording";
 import type { Outage } from "./run-settings";
@@ -24,6 +25,7 @@ const number = (value: number) =>
 const rate = (value: number) => (Number.isFinite(value) ? `${number(value)}/s` : "no limit");
 const share = (value: number) => `${number(value * 100)}%`;
 const time = (value: number) => `${number(value)} ms`;
+const seconds = (value: number) => `${number(value)} s`;
 const or = (none: string, show: (value: number) => string) => (value: number) =>
   value === 0 ? none : show(value);
 
@@ -34,7 +36,10 @@ const parts: Row<SimNode>[] = [
   { name: "sends", of: (n) => rate(n.rps), matters: (n) => n.role === "source" },
   { name: "can pass on", of: (n) => rate(n.capacity), matters: (n) => n.role === "queue" },
   { name: "can handle", of: (n) => rate(n.capacity), matters: (n) => n.role === "service" },
-  { name: "copies", of: (n) => number(n.instances) },
+  { name: "copies", of: (n) => (scales(n) ? `${number(n.instances)} to ${number(mostCopies(n))}` : number(n.instances)) },
+  { name: "keeps copies busy", of: (n) => share(n.targetBusy), matters: scales },
+  { name: "new copy ready after", of: (n) => seconds(n.startupS), matters: scales },
+  { name: "removes extras after", of: (n) => seconds(n.quietS), matters: scales },
   { name: "answers itself", of: (n) => share(n.hitRatio) },
   { name: "can keep waiting", of: (n) => or("none", number)(n.buffer) },
   { name: "gives up after", of: (n) => or("never", time)(n.timeoutMs) },

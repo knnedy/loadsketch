@@ -8,6 +8,7 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useComparison, useRun } from "../run-provider";
 import { Answer, Sign, useAnswer } from "./answer";
 import { Details } from "./details";
+import { Story } from "./story";
 import { Totals } from "./totals";
 
 const SHOWN = 3;
@@ -23,7 +24,7 @@ function Changes() {
     <div className="shrink-0 border-t px-4 pt-3">
       <h3 className="font-medium">You changed</h3>
       <Scroll className="mt-1 max-h-36">
-        <ul className="space-y-1 leading-4.5">
+        <ul className="space-y-1 leading-5">
           {(all ? changes : changes.slice(0, SHOWN)).map(({ subject, text }) => (
             <li key={`${subject} ${text}`} className="wrap-anywhere text-muted-foreground">
               <span className="text-foreground">{subject}</span> {text}
@@ -64,7 +65,7 @@ export function ResultCard() {
   return (
     <section
       aria-label="Results"
-      className="panel absolute top-3 left-3 z-20 flex max-h-[calc(100%-6.5rem)] w-75 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-[13px]">
+      className="panel absolute top-3 left-3 z-20 flex max-h-[calc(100%-6.5rem)] w-88 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-sm">
       <div className="shrink-0 p-4">
         <Answer />
       </div>
@@ -78,13 +79,16 @@ export function ResultCard() {
       </button>
       {done && (
         <>
-          <Changes />
-          <Totals />
-          {more && (
-            <Scroll className="flex-1 border-t [&_section:first-child]:border-t-0">
-              <Details />
-            </Scroll>
-          )}
+          <Scroll className="flex-1">
+            <Story />
+            <Changes />
+            <Totals />
+            {more && (
+              <div className="border-t [&_section:first-child]:border-t-0">
+                <Details />
+              </div>
+            )}
+          </Scroll>
           <button
             type="button"
             aria-expanded={more}

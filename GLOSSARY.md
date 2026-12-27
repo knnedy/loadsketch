@@ -34,5 +34,6 @@ Those changes are all to the **Design**, or all to the traffic and outages that 
 _Avoid_: Baseline, snapshot
 
 **Copies**:
-How many of one component run side by side. Nothing to do with a **Copy**.
+How many of one component run side by side. The number is fixed, or automatic
+between a least and a most. Nothing to do with a **Copy**.
 _Avoid_: Instances, replicas in anything people read

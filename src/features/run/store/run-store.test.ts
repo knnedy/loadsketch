@@ -174,6 +174,30 @@ describe("playing", () => {
   });
 });
 
+it("plays a new kind of traffic from just before it changes", () => {
+  store.getState().setLoad(STEADY);
+  store.getState().seek(250);
+  store.getState().setLoad({ kind: "spike", startS: 60, durationS: 120, factor: 3 });
+  expect(store.getState()).toMatchObject({ second: 45, playing: true });
+  store.getState().seek(100);
+  store.getState().setLoad({ kind: "spike", startS: 60, durationS: 120, factor: 5 });
+  expect(store.getState()).toMatchObject({ second: 100, playing: false });
+});
+
+it("forgets what a fix said once the traffic or an outage changes", () => {
+  const says = () => store.getState().message;
+  const say = () => store.getState().setMessage({ text: "Fixed", changed: true, input: "" });
+  say();
+  store.getState().setLoad(STEADY);
+  expect(says()).toBeNull();
+  say();
+  store.getState().takeDown(DB);
+  expect(says()).toBeNull();
+  say();
+  store.getState().bringBack(DB);
+  expect(says()).toBeNull();
+});
+
 it("saves the traffic and the outages", () => {
   store.getState().takeDown(DB);
   const { outages } = store.getState();

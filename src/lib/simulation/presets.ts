@@ -1,3 +1,4 @@
+import { SCALING } from "./autoscale";
 import type { EdgeMode, Fanout, SimEdge, SimGraph, SimNode } from "./types";
 
 export type PresetKey =
@@ -10,7 +11,7 @@ export type PresetKey =
   | "queue"
   | "external";
 
-type Behaviour = Omit<SimNode, "id">;
+type Behaviour = Omit<SimNode, "id" | keyof typeof SCALING>;
 
 export type NodeOverrides = Partial<Omit<SimNode, "id" | "role">>;
 
@@ -54,6 +55,10 @@ const RANGES = {
   timeoutMs: { min: 0, max: 60_000 },
   rateLimit: { min: 0, max: MAX_RATE },
   rateBurst: { min: 0, max: MAX_RATE },
+  maxInstances: { min: 0, max: MAX_INSTANCES },
+  targetBusy: { min: 0.1, max: 1 },
+  startupS: { min: 0, max: 600 },
+  quietS: { min: 0, max: 3600 },
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
   backoffMs: { min: 0, max: 5000 },
@@ -74,6 +79,10 @@ const NUMERIC_KEYS = [
   "timeoutMs",
   "rateLimit",
   "rateBurst",
+  "maxInstances",
+  "targetBusy",
+  "startupS",
+  "quietS",
 ] as const;
 
 export const EDGE_DEFAULTS = {
@@ -213,7 +222,8 @@ export function sanitizeOverrides(raw: Record<string, unknown>): NodeOverrides {
   for (const key of NUMERIC_KEYS) {
     const value = bounded(raw[key], RANGES[key]);
     if (value === undefined) continue;
-    clean[key] = key === "instances" ? Math.round(value) : value;
+    const whole = key === "instances" || key === "maxInstances";
+    clean[key] = whole ? Math.round(value) : value;
   }
 
   if (raw.fanout === "all" || raw.fanout === "split") {
@@ -246,6 +256,7 @@ export function sanitizeBreakerCooldown(value: unknown): number | undefined {
 
 export function resolveNode(input: NodeInput): SimNode {
   return {
+    ...SCALING,
     ...PRESETS[input.preset],
     ...input.defaults,
     ...sanitizeOverrides(input.overrides ?? {}),

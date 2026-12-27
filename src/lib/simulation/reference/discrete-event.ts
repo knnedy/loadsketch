@@ -224,6 +224,43 @@ export function simulateRequests(
     agenda.add(exponential(1 / Math.max(node.rps, 1e-9)), next);
   }
 
+  // The same rules as Kubernetes, on requests that are really being handled.
+  for (const place of stations.values()) {
+    const { node } = place;
+    if (node.maxInstances === 0) continue;
+    const each = place.workers / node.instances;
+    let copies = node.instances;
+    let started = node.instances;
+    let sum = 0;
+    let samples = 0;
+    const sample = () => {
+      sum += Math.min(1, place.busy / place.workers);
+      samples += 1;
+      agenda.add(now + 0.1, sample);
+    };
+    const check = () => {
+      const busy = sum / samples;
+      sum = samples = 0;
+      const needed = Math.min(node.maxInstances, Math.ceil((copies * busy) / node.targetBusy));
+      if (busy > node.targetBusy * 1.1 && needed > started) {
+        const added = Math.min(needed - started, Math.max(started, 4));
+        started += added;
+        agenda.add(now + node.startupS, () => {
+          copies += added;
+          place.workers = copies * each;
+          let next = place.waiting.shift();
+          while (next) {
+            if (!next.expired) next.start();
+            next = place.busy < place.workers ? place.waiting.shift() : undefined;
+          }
+        });
+      }
+      agenda.add(now + 15, check);
+    };
+    agenda.add(0.1, sample);
+    agenda.add(15, check);
+  }
+
   for (let event = agenda.next(); event; event = agenda.next()) {
     if (event.time > seconds) break;
     now = event.time;

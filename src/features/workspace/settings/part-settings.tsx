@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Power, PowerOff } from "lucide-react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
@@ -41,7 +42,11 @@ export type Key =
   | "rateLimit"
   | "rateBurst"
   | "latencyMs"
-  | "failRate";
+  | "failRate"
+  | "maxInstances"
+  | "targetBusy"
+  | "startupS"
+  | "quietS";
 
 const MANY = 1_000_000_000;
 
@@ -54,16 +59,23 @@ export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   timeoutMs: { label: "Gives up after", hint: "Requests that wait longer than this fail.", unit: "ms", scale: "double", min: 0, max: 60000, off: "Never" },
   rateLimit: { label: "Rate limit", hint: "Refuses anything above this, before it takes up room.", unit: "/s", scale: "double", min: 0, max: 160000, limit: MANY, off: "Off" },
   rateBurst: { label: "Burst", hint: "Requests let through at once after a quiet moment.", scale: "double", min: 0, max: 160000, limit: MANY, off: "Auto" },
+  maxInstances: { label: "At most", hint: "It never adds more than this.", min: 1, max: 50, limit: 10000 },
+  startupS: { label: "New copy ready after", hint: "Until then it doesn't help.", unit: "s", min: 0, max: 120, step: 5, limit: 600 },
+  targetBusy: { label: "Keeps copies busy", hint: "Adds copies above this, and removes them below it.", unit: "%", min: 10, max: 100, step: 5, factor: 100 },
+  quietS: { label: "Removes extras after", hint: "How long it has to be quiet first.", unit: "s", min: 0, max: 300, step: 15, limit: 3600 },
   latencyMs: { label: "Time per request", hint: "When it isn't busy.", unit: "ms", min: 0, max: 500, limit: 600000 },
   failRate: { label: "Fails anyway", hint: "Requests that fail however busy it is.", unit: "%", min: 0, max: 100, step: 0.5, factor: 100 },
 };
+
+const HOW_MANY = { label: "How many", hint: "They share the work equally." };
+const LEAST = { label: "At least", hint: "It starts with these, and they always run." };
 
 const main: Record<PresetKey, Key[]> = {
   client: ["rps"],
   cache: ["capacity", "instances", "hitRatio"],
   loadBalancer: ["capacity", "instances"],
   gateway: ["capacity", "instances", "rateLimit"],
-  compute: ["capacity", "instances", "latencyMs"],
+  compute: ["capacity", "latencyMs"],
   database: ["capacity", "instances", "buffer"],
   queue: ["capacity", "instances", "buffer"],
   external: ["latencyMs", "failRate"],
@@ -78,7 +90,8 @@ const mainOf = (preset: PresetKey, base: SimNode) =>
 
 function moreOf(preset: PresetKey, data: TopologyNodeData, base: SimNode) {
   if (preset === "client") return [];
-  return every.filter((key) => {
+  const growing: Key[] = data.maxInstances ? ["targetBusy", "quietS"] : [];
+  return [...growing, ...every].filter((key) => {
     if (mainOf(preset, base).includes(key)) return false;
     if (key === "rateBurst") return !!(data.rateLimit ?? base.rateLimit);
     if (preset === "external") return key === "rateLimit";
@@ -96,6 +109,53 @@ function specOf(key: Key, preset: PresetKey) {
   if (key === "instances") return { ...spec, label: "Copies", hint: "Also called brokers, shards or partitions." };
   if (key === "timeoutMs") return { ...spec, label: "Drops after", hint: "Older messages are thrown away without telling anyone." };
   return spec;
+}
+
+const KUBERNETES =
+  "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/";
+const FIRST_MOST = 10;
+
+// A fixed number of copies, or one that follows the traffic.
+function Copies({
+  fields,
+  least,
+  automatic,
+  onChange,
+}: {
+  fields: (keys: Key[]) => ReactNode;
+  least: number;
+  automatic: boolean;
+  onChange: (patch: NodeConfigPatch) => void;
+}) {
+  return (
+    <Section title="Copies">
+      <Choice
+        label="Number of copies"
+        value={automatic ? "automatic" : "fixed"}
+        options={[
+          { value: "fixed", label: "Fixed", hint: "Always the same number." },
+          { value: "automatic", label: "Automatic", hint: "Adds copies when they get busy, and removes them when it's quiet." },
+        ]}
+        onChange={(next) =>
+          onChange(
+            next === "automatic"
+              ? { maxInstances: Math.max(FIRST_MOST, least) }
+              : { maxInstances: undefined, targetBusy: undefined, startupS: undefined, quietS: undefined },
+          )
+        }
+      />
+      {fields(automatic ? ["instances", "maxInstances", "startupS"] : ["instances"])}
+      {automatic && (
+        <p className="text-xs leading-4.5 text-pretty text-muted-foreground">
+          It checks every 15 seconds and at most doubles, or adds 4 if that is more, like Kubernetes.{" "}
+          <a href={KUBERNETES} target="_blank" rel="noreferrer" className="whitespace-nowrap text-primary hover:underline">
+            Read it<span className="sr-only"> (opens in a new tab)</span>
+          </a>{" "}
+          The times and how busy it keeps them are our estimates.
+        </p>
+      )}
+    </Section>
+  );
 }
 
 // Where the numbers come from before anyone changes them.
@@ -196,21 +256,29 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
     edit(`${id}:${key}`, () => update(id, patch));
   const fields = (keys: Key[]) =>
     keys.map((key) => {
-      const { factor = 1, ...spec } = specOf(key, preset);
+      const { factor = 1, ...spec } = {
+        ...specOf(key, preset),
+        ...(key === "instances" && preset === "compute" && (data.maxInstances ? LEAST : HOW_MANY)),
+      };
       const value = Math.round((data[key] ?? base[key]) * factor * 10) / 10;
       return (
         <Field
           key={key}
           {...spec}
           value={value}
-          changed={data[key] !== undefined}
+          changed={key === "maxInstances" ? data[key] !== FIRST_MOST : data[key] !== undefined}
           onChange={(next) => {
             const raw = next / factor;
-            set(key, { [key]: raw === base[key] ? undefined : raw });
+            set(key, {
+              [key]: raw === base[key] ? undefined : raw,
+              // The least never passes the most, whichever one is moved.
+              ...(key === "instances" && data.maxInstances && raw > data.maxInstances && { maxInstances: raw }),
+              ...(key === "maxInstances" && raw < (data.instances ?? base.instances) && { instances: raw }),
+            });
           }}
           onReset={() =>
             set(key, {
-              [key]: undefined,
+              [key]: key === "maxInstances" ? Math.max(FIRST_MOST, data.instances ?? base.instances) : undefined,
               ...(key === "rateLimit" && { rateBurst: undefined }),
             })
           }
@@ -244,6 +312,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
                 ? "Sent over the run"
                 : "Arriving over the run"}
             {limited && preset !== "queue" && ". The dashed line is its limit"}
+            {limited && !!now?.copies && ", which moves with its copies"}
           </p>
           <Figures
             items={[
@@ -269,6 +338,12 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
                 : []),
             ]}
           />
+          {!!now?.copies && (
+            <p className="mt-2 text-xs">
+              {now.copies === 1 ? "1 copy" : `${now.copies} copies`} running
+              {!!now.starting && `, ${now.starting} more starting`}.
+            </p>
+          )}
           {latency && (
             <p title={latencyTitle(latency)} className="mt-2 text-xs text-muted-foreground">
               Typical answer {formatLatency(latency.p50)}, estimated with
@@ -288,6 +363,14 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
         </div>
       )}
       <Section>{fields(mainOf(preset, base))}</Section>
+      {preset === "compute" && (
+        <Copies
+          fields={fields}
+          least={data.instances ?? base.instances}
+          automatic={!!data.maxInstances}
+          onChange={(patch) => set("maxInstances", patch)}
+        />
+      )}
       {!source && <Origin data={data} />}
       {(source || preset === "loadBalancer" || preset === "compute" || preset === "gateway") && (
         <Section title="Sends each request to">

@@ -104,22 +104,22 @@ export function Answer() {
   const { tone, title, why, next, other } = useAnswer();
   return (
     <>
-      <h2 aria-live="polite" className="flex gap-2 pr-7 text-[15px] leading-5 font-semibold tracking-[-0.015em] text-balance">
-        <Sign tone={tone} className="mt-px" />
+      <h2 aria-live="polite" className="flex gap-2 pr-8 text-[17px] leading-6 font-semibold tracking-[-0.015em] text-balance">
+        <Sign tone={tone} className="mt-0.75" />
         {title}
       </h2>
-      <p role="status" className="mt-1.5 leading-4.5 text-pretty text-muted-foreground">
+      <p role="status" className="mt-1.5 leading-5 text-pretty text-muted-foreground">
         {why}
       </p>
       {(next || other) && (
         <div className="mt-3 flex gap-2">
           {next && (
-            <button type="button" disabled={next.busy} onClick={next.run} className={`${primary} h-8! disabled:opacity-60`}>
+            <button type="button" disabled={next.busy} onClick={next.run} className={`${primary} h-9! disabled:opacity-60`}>
               {next.label}
             </button>
           )}
           {other && (
-            <button type="button" onClick={other.run} className={`${secondary} h-8!`}>
+            <button type="button" onClick={other.run} className={`${secondary} h-9!`}>
               {other.label}
             </button>
           )}

@@ -24,6 +24,10 @@ export type TemplateConfig = Partial<
     | "timeoutMs"
     | "rateLimit"
     | "rateBurst"
+    | "maxInstances"
+    | "targetBusy"
+    | "startupS"
+    | "quietS"
   >
 >;
 
