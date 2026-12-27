@@ -86,3 +86,19 @@ Option B, chosen by the user on 2026-12-24. The formula is `waitForWorker` in
   reference agrees, but it also refuses requests and the engine does not until 100%
   load. Realistic buffers in Stage 5 are the fix.
 - Retry storms remain about 2.5 times too high at p95, also for Stage 5.
+
+## Queues, December 2026
+
+A queue used to send at its own speed even when nothing could take the messages, so
+they were lost and the queue stayed empty. Now (`src/lib/simulation/handover.ts`):
+
+- A reader is given what it has room for in this tick, after its other traffic. It
+  is given nothing while it is down. The queue keeps the rest, up to its buffer.
+- Readers that share a queue ("one of its links") take each other's part when one is
+  busy. When each gets every message, the queue keeps a message until the slowest has
+  it, and a slow one never holds up the others.
+- When the queue is full, new messages are refused. Real ones differ: some refuse,
+  some drop the oldest. The amount lost is the same.
+- A queue with no reader empties at its own speed, as if something outside reads it.
+- **Left out:** a message whose worker fails is not put back in the queue, and a
+  worker does not slow down when what it calls is slow.

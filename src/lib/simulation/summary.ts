@@ -30,7 +30,6 @@ export interface NodeSummary {
   peakUtilization: number;
   saturatedSeconds: number;
   peakQueue: number;
-  peakLagSeconds: number;
   fullAt: number | null;
 }
 
@@ -203,7 +202,6 @@ export function summarizeRun(
       peakUtilization: 0,
       saturatedSeconds: 0,
       peakQueue: 0,
-      peakLagSeconds: 0,
       fullAt: null,
     });
     buffers.set(node.id, node.buffer);
@@ -316,7 +314,6 @@ export function summarizeRun(
       );
       if (nodeFrame.utilization >= SATURATED) node.saturatedSeconds += 1;
       node.peakQueue = Math.max(node.peakQueue, nodeFrame.queue);
-      node.peakLagSeconds = Math.max(node.peakLagSeconds, nodeFrame.lagSeconds);
       const buffer = buffers.get(id) ?? 0;
       if (
         node.fullAt === null &&

@@ -12,6 +12,7 @@ import { sample, SPIKE } from "@/lib/topology/sample";
 
 const DB = "postgresql-5";
 const API = "api-server-3";
+const QUEUE = "rabbitmq-6";
 const names = new Map(
   sample.nodes.filter(isPart).map((node) => [node.id, node.data.label]),
 );
@@ -65,6 +66,35 @@ describe("what went wrong", () => {
     expect(problem!.id).toBe(API);
     expect(problem!.why).toMatch(/no waiting line/);
     expect(notes[0]).toMatchObject({ target: { id: DB }, tone: "hot" });
+  });
+
+  it("blames a full queue on the worker that can't keep up", () => {
+    const worker = base.edges.find((e) => e.source === QUEUE)!.target;
+    const slow = {
+      ...base,
+      nodes: base.nodes.map((n) =>
+        n.id === worker ? { ...n, capacity: 50, instances: 1 }
+        : n.id === QUEUE ? { ...n, buffer: 1000, capacity: 5000 }
+        : n.id === DB ? { ...n, capacity: 5000 }
+        : n,
+      ),
+    };
+    const { problem } = find(slow);
+    expect(problem).toMatchObject({
+      id: QUEUE,
+      cause: "full",
+      fix: { kind: "grow", id: worker },
+    });
+    expect(problem!.why).toMatch(
+      /^It gets up to [\d.]+K?\/s, but Order worker only takes 50\/s\. The 1K messages it can keep filled up in \d+ seconds?\.$/,
+    );
+    const size = findSize("instances", worker, slow, SPIKE, [], QUEUE)!;
+    expect(size).toBeGreaterThan(1);
+
+    const outage = { id: worker, from: 20, until: 200 };
+    const stopped = find(slow, 1, [outage]).problem!;
+    expect(stopped.fix).toEqual({ kind: "revive", id: worker });
+    expect(stopped.why).toMatch(/while Order worker is down/);
   });
 
   it("explains an outage", () => {

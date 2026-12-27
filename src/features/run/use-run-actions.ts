@@ -16,15 +16,15 @@ export function useGoTo() {
   };
 }
 
-// Finds the size at which a component keeps up, and sets it. Servers grow by
-// adding copies. Everything else gets more capacity.
+// Finds the size at which a component keeps up, and sets it: more copies for
+// servers, more capacity for the rest. `watch` is where requests are refused.
 export function useFix() {
   const { edit } = useDiagram();
   const topology = useTopologyStoreApi();
   const store = useRunApi();
   const recorder = useRecorder();
 
-  return async (id: string) => {
+  return async (id: string, watch = id) => {
     const { graph, load, outages, setFixing, setMessage } = store.getState();
     const config = graph.nodes.find((node) => node.id === id);
     const part = () =>
@@ -34,7 +34,11 @@ export function useFix() {
     const key =
       lookOf(node.data).preset === "compute" ? "instances" : "capacity";
     setFixing(id);
-    const size = await recorder.findSize(key, id, { graph, load, outages });
+    const size = await recorder.findSize(key, id, watch, {
+      graph,
+      load,
+      outages,
+    });
     setFixing(null);
     const name = part()?.data.label;
     if (size === undefined || !name) return;

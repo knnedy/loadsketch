@@ -127,10 +127,9 @@ describe("S3a queue absorbs, then fails", () => {
     1600,
   );
 
-  it("grows by 40 per second with matching lag", () => {
+  it("grows by 40 per second", () => {
     near(frames[599].t, 60);
     near(frames[599].nodes.queue.queue, 2400);
-    near(frames[599].nodes.queue.lagSeconds, 60);
     near(frames[599].totals.goodput, 80);
   });
 
@@ -184,7 +183,7 @@ describe("S3b queue behind an async edge", () => {
 describe("S4 spike absorbed", () => {
   const spike = (tick: number) => (tick < 100 ? 4 : 1);
 
-  it("peaks at 1,000 deep and 10 s of lag, then drains with no drops", () => {
+  it("peaks at 1,000 deep, then drains with no drops", () => {
     const frames = run(
       {
         nodes: [
@@ -202,7 +201,6 @@ describe("S4 spike absorbed", () => {
     );
 
     near(Math.max(...frames.map((f) => f.nodes.queue.queue)), 1000);
-    near(Math.max(...frames.map((f) => f.nodes.queue.lagSeconds)), 10);
     near(frames[298].nodes.queue.queue, 5);
     near(frames[299].nodes.queue.queue, 0);
     expect(

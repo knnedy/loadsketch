@@ -130,11 +130,12 @@ describe("order pipeline", () => {
     expect(last.totals.lost).toBeCloseTo(0, 6);
   });
 
-  it("keeps goodput up but loses every delivered message with the worker killed", () => {
-    const { last } = simulate(source, 50, { down: ["background-worker"] });
+  it("keeps the orders waiting with the worker killed", () => {
+    const { last, idOf } = simulate(source, 50, { down: ["background-worker"] });
 
     expect(last.totals.goodput).toBeCloseTo(200, 6);
-    expect(last.totals.lost).toBeCloseTo(200, 6);
+    expect(last.totals.lost).toBeCloseTo(0, 6);
+    expect(last.nodes[idOf("sqs")].queue).toBeCloseTo(1000, 6);
   });
 
   it("retries, then short-circuits, with Stripe killed", () => {

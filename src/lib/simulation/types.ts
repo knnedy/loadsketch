@@ -76,6 +76,10 @@ export interface SimState {
   tokens: Record<string, number>;
   // Requests on their way round a loop, by edge. They arrive next tick.
   looped: Record<string, number>;
+  // Messages a queue gave a reader that the reader has not started, by edge.
+  handed: Record<string, number>;
+  // How many messages each reader of a queue still has to get, by edge.
+  behind: Record<string, number>;
 }
 
 // `latencyMs` is the mean latency from this node down, in milliseconds, and
@@ -102,7 +106,6 @@ export interface NodeFrame {
   latencyMs: number;
   latencyVariance: number;
   ownLatencyMs: number;
-  lagSeconds: number;
 }
 
 // `flow` counts every attempt that reached the target, original and retry.

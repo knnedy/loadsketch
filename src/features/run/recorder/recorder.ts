@@ -47,9 +47,9 @@ export function createRecorder() {
         });
       }),
     // Undefined when the diagram changed before the search was over.
-    findSize: (key: SizeKey, node: string, setup: Setup) =>
+    findSize: (key: SizeKey, node: string, watch: string, setup: Setup) =>
       new Promise<number | null | undefined>((resolve) => {
-        ask({ kind: "size", key, node, ...setup }, (answer) =>
+        ask({ kind: "size", key, node, watch, ...setup }, (answer) =>
           resolve(answer.kind === "size" ? answer.size : undefined),
         );
       }),

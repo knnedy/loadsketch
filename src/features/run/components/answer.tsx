@@ -57,15 +57,15 @@ export function useAnswer(): Reply {
     };
   }
   let next: Action | null = null;
-  const tooSmall = problem?.cause === "full" || problem?.cause === "timeout";
-  if (tooSmall && !readOnly) {
+  const change = problem?.fix;
+  if (problem && change?.kind === "grow" && !readOnly) {
     next = {
       label: fixing ? "Finding the right size" : "Find the right size",
-      run: () => void fix(problem.id),
+      run: () => void fix(change.id, problem.id),
       busy: fixing !== null,
     };
-  } else if (problem?.cause === "down") {
-    next = { label: "Bring it back", run: () => bringBack(problem.id) };
+  } else if (change?.kind === "revive") {
+    next = { label: "Bring it back", run: () => bringBack(change.id) };
   }
   let other: Action | null = problem && {
     label: "Show me",

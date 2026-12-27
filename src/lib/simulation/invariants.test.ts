@@ -14,9 +14,8 @@ import {
   createState,
   rateBucketSize,
   step,
-  timeoutTicks,
 } from "./step";
-import type { Frame, SimGraph } from "./types";
+import type { Frame, SimEdge, SimGraph, SimNode } from "./types";
 
 const NUM_RUNS = 200;
 
@@ -288,20 +287,12 @@ describe("engine invariants", () => {
     });
   });
 
-  it("7. timeouts only happen where a line and a timeout exist, stay within the timeout, and add up in the totals", () => {
+  it("7. timeouts only happen where a line and a timeout exist, and add up in the totals", () => {
     check((graph, frames) => {
       const inert = new Set(
         graph.nodes
           .filter((node) => node.timeoutMs === 0 || node.buffer === 0)
           .map((node) => node.id),
-      );
-      const limits = new Map(
-        graph.nodes
-          .filter(
-            (node) =>
-              node.role === "queue" && node.timeoutMs > 0 && node.buffer > 0,
-          )
-          .map((node) => [node.id, timeoutTicks(node.timeoutMs) * DT]),
       );
 
       for (const frame of frames) {
@@ -309,10 +300,6 @@ describe("engine invariants", () => {
         let refused = 0;
         for (const [id, node] of Object.entries(frame.nodes)) {
           if (inert.has(id)) expect(node.timedOut).toBe(0);
-          const limit = limits.get(id);
-          if (limit !== undefined) {
-            expect(node.lagSeconds).toBeLessThanOrEqual(limit + 1e-9);
-          }
           timedOut += node.timedOut;
           refused += node.dropped + node.timedOut;
         }
@@ -461,4 +448,45 @@ describe("engine invariants", () => {
       });
     });
   });
+
+  it("11. nothing a queue hands over is refused by its reader, and a queue hands over no more than it was given", () => {
+    check((graph, frames) => {
+      const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+      const into = new Map(graph.nodes.map(({ id }) => [id, [] as SimEdge[]]));
+      for (const edge of graph.edges) into.get(edge.target)!.push(edge);
+      const fed = graph.nodes.filter(({ id }) => {
+        const edges = into.get(id)!;
+        return (
+          edges.length > 0 &&
+          edges.every((edge) => nodes.get(edge.source)?.role === "queue")
+        );
+      });
+      const moved = new Map<string, number>();
+      const add = (key: string, value: number) =>
+        moved.set(key, (moved.get(key) ?? 0) + value * DT);
+
+      for (const frame of frames) {
+        for (const { id } of fed) {
+          const node = frame.nodes[id];
+          expect(node.dropped).toBeLessThanOrEqual(tolerance(node.offered));
+        }
+        for (const [id, node] of Object.entries(frame.nodes)) {
+          add(id, node.admitted);
+        }
+        for (const edge of graph.edges) {
+          const source = nodes.get(edge.source)!;
+          if (source.role !== "queue") continue;
+          add(edge.id, frame.edges[edge.id].flow);
+          const most = (moved.get(source.id) ?? 0) * (1 - source.hitRatio);
+          expect(moved.get(edge.id)!).toBeLessThanOrEqual(
+            most * edgeShare(edge, source) + tolerance(most),
+          );
+        }
+      }
+    });
+  });
 });
+
+// Readers that share a queue can take each other's part.
+const edgeShare = (edge: SimEdge, source: SimNode) =>
+  source.fanout === "split" ? 1 : edge.share;

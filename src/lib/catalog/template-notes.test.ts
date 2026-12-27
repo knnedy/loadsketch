@@ -150,6 +150,14 @@ describe("what the template notes promise", () => {
     expect(Math.max(...stopped)).toBeGreaterThan(50);
   });
 
+  it("orders: they wait for the worker, and none are lost", () => {
+    const down = run("order-pipeline", STEADY, { down: "Worker" });
+    expect(down.at("AWS SQS", 120).queue).toBeGreaterThan(11_000);
+    expect(down.at("AWS SQS", 245).queue).toBeLessThan(1);
+    expect(down.answered(100)).toBeCloseTo(1, 6);
+    expect(down.summary!.lost).toBe(0);
+  });
+
   it("ride: new trips fail without Google Maps", () => {
     const down = run("ride-hailing", STEADY, { down: "Google Maps" });
     expect(down.breaks).toBe("Google Maps");
@@ -160,7 +168,9 @@ describe("what the template notes promise", () => {
     const spike = run("iot-telemetry", SPIKE);
     expect(spike.peak("Kafka", waiting)).toBeGreaterThan(1_000_000);
     const down = run("iot-telemetry", STEADY, { down: "PagerDuty" });
-    expect(down.at("PagerDuty", 100).unavailable).toBeGreaterThan(0);
+    expect(down.at("Alerts", 100).queue).toBeGreaterThan(300);
+    expect(down.at("Alerts", 180).queue).toBeLessThan(1);
+    expect(down.summary!.lost).toBe(0);
     expect(down.peak("TimescaleDB", refused)).toBe(0);
   });
 

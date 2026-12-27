@@ -118,11 +118,13 @@ export function* searchSize(
   graph: SimGraph,
   profile: LoadProfile,
   outages: Outage[] = [],
+  // Where requests are being refused, when that is somewhere else.
+  watch = id,
 ): Work<number | null> {
   const ordered = orderGraph(graph);
   if (!ordered.ok) return null;
   const { order } = ordered;
-  const inbound = graph.edges.filter((edge) => edge.target === id);
+  const inbound = graph.edges.filter((edge) => edge.target === watch);
   function* works(value: number): Work<boolean> {
     const nodes = graph.nodes.map((node) =>
       node.id === id ? { ...node, [key]: value } : node,

@@ -67,7 +67,6 @@ describe("queue timeouts", () => {
       near(nodes.target.served, 40);
       near(nodes.target.timedOut, 40);
       near(nodes.target.queue, 804);
-      near(nodes.target.lagSeconds, 10);
       near(totals.timedOut, 40);
     }
   });
@@ -109,7 +108,6 @@ describe("timeouts that are not configured", () => {
 
     near(frames[299].nodes.target.timedOut, 0);
     near(frames[299].nodes.target.queue, 1200);
-    near(frames[299].nodes.target.lagSeconds, 30);
     near(frames[299].totals.timedOut, 0);
   });
 

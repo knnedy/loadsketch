@@ -98,8 +98,13 @@ Agreed with the user, in this order:
 - [x] Signing in moves the design to the account. It has its own id, so a repeat makes no
   second project, and the browser's copy goes only once the account has it
 
-**Part B, realistic components.** Next: queues, room to wait, retry storms, then defaults with
-sources, then the templates and the home page demo.
+**Part B, realistic components**
+
+- [x] Queues keep what their readers can't take (`src/lib/simulation/handover.ts`, ADR 2). A full
+  queue names the worker behind it, and the fix grows or brings back that worker
+
+Next: room to wait, retry storms, then defaults with sources, then the templates and the
+home page demo.
 
 **Part C, new features.** Suggested order: copy a shared design, compare two runs,
 autoscaling, slow or cut links, capacity report. Choose with `/grill-with-docs`.
@@ -116,8 +121,7 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Most components have no buffer, so bursts lose nothing and latency stays flat
   until 100% load. Fix first, with realistic component defaults
 - [ ] 193 components share 8 presets (finding 5)
-- [ ] A queue keeps sending to a worker that is down or too slow, so messages are lost and
-  the queue stays empty. Real ones (SQS, Kafka) keep them. The order pipeline's note says so until this is fixed
+- [ ] A message whose worker fails is not put back in the queue
 - [ ] Latency in retry storms is about 2.5 times too high at p95
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [ ] Finding the right size takes about 18 s with 500 components

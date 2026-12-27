@@ -18,6 +18,8 @@ export interface Problem {
   cause: Cause;
   title: string;
   why: string;
+  // What to change so it doesn't happen, when that is something simple.
+  fix: { kind: "grow" | "revive"; id: string } | null;
 }
 
 export interface Note {
@@ -60,12 +62,61 @@ function whyFull(config: SimNode, offered: number[], failedAt: number) {
   return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}.${line}`;
 }
 
+// A queue fills up because of whoever reads from it, unless it gets more
+// than it can move itself.
+function whyQueueFull(
+  config: SimNode,
+  run: Run,
+  failedAt: number,
+  nameOf: (id: string) => string,
+): Pick<Problem, "why" | "fix"> {
+  const { edges } = run.graph;
+  const frame = run.frames[failedAt - 1];
+  const readers = edges
+    .filter((edge) => edge.source === config.id && edge.share > 0)
+    .map((edge) => ({
+      id: edge.target,
+      node: frame.nodes[edge.target],
+      takes: frame.edges[edge.id].flow,
+    }));
+  const offered = run.frames.map(({ nodes }) => nodes[config.id].offered);
+  const own = {
+    why: whyFull(config, offered, failedAt),
+    fix: { kind: "grow", id: config.id } as const,
+  };
+  const busiest = readers.reduce<(typeof readers)[number] | null>(
+    (most, reader) =>
+      !most || reader.node.utilization > most.node.utilization ? reader : most,
+    null,
+  );
+  const stopped = readers.find(({ node }) => node.down);
+  if (!busiest || (!stopped && busiest.node.utilization < NEAR_LIMIT)) {
+    return own;
+  }
+
+  const waiting = run.frames
+    .slice(0, failedAt)
+    .findLastIndex(({ nodes }) => nodes[config.id].queue < 1);
+  const filled = `The ${count(config.buffer)} messages it can keep filled up in ${seconds(Math.max(1, failedAt - waiting - 1))}.`;
+  if (stopped) {
+    return {
+      why: `Nothing takes its messages while ${nameOf(stopped.id)} is down. ${filled}`,
+      fix: { kind: "revive", id: stopped.id },
+    };
+  }
+  return {
+    why: `It gets up to ${perSecond(Math.max(...offered))}, but ${nameOf(busiest.id)} only takes ${perSecond(busiest.takes)}. ${filled}`,
+    fix: { kind: "grow", id: busiest.id },
+  };
+}
+
 function explain(
   node: NodeSummary,
   config: SimNode,
   run: Run,
-  name: string,
+  nameOf: (id: string) => string,
 ): Problem {
+  const name = nameOf(node.id);
   const second = Math.max(1, Math.ceil(node.firstRefusedAt!));
   const cause = causeOf(run.frames[second - 1].nodes[node.id]);
   const offered = run.frames.map((frame) => frame.nodes[node.id].offered);
@@ -91,7 +142,19 @@ function explain(
       `It is set to fail ${Math.round(config.failRate * 1000) / 10}% of requests, however busy it is.`,
     ],
   }[cause];
-  return { id: node.id, second, cause, title: say[0], why: say[1] };
+  const grows = cause === "full" || cause === "timeout";
+  const kind = cause === "down" ? "revive" : grows ? "grow" : null;
+  return {
+    id: node.id,
+    second,
+    cause,
+    title: say[0],
+    why: say[1],
+    fix: kind && { kind, id: node.id },
+    ...(cause === "full" &&
+      node.isQueue &&
+      whyQueueFull(config, run, second, nameOf)),
+  };
 }
 
 const shortly: Record<Cause, (node: NodeSummary) => string> = {
@@ -125,7 +188,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
     .filter((node) => node.firstRefusedAt !== null)
     .map((node) => ({
       node,
-      problem: explain(node, configOf.get(node.id)!, run, name(node.id)),
+      problem: explain(node, configOf.get(node.id)!, run, name),
     }))
     .sort(
       (a, b) =>

@@ -83,7 +83,7 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
       <Section title="After sending">
         {queue ? (
           <p className="text-xs leading-4 text-muted-foreground">
-            A queue hands messages over and never waits for an answer.
+            A queue sends only what the other side has room for, and keeps the rest until then.
           </p>
         ) : (
           <Choice

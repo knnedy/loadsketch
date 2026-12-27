@@ -10,6 +10,7 @@ import {
   type Moments,
 } from "./latency-estimate";
 import { isAsyncEdge, isLooped } from "./graph";
+import { planHandover } from "./handover";
 import type {
   BreakerState,
   EdgeFrame,
@@ -22,11 +23,11 @@ import type {
   SimState,
   WaitingCohort,
 } from "./types";
+import { settleCohorts, settleScalar, type Serve } from "./waiting-line";
 
 export const DT = 0.1;
 
 const MIN_RETRY_VOLUME = 1e-9;
-const MIN_COHORT_VOLUME = 1e-12;
 const MIN_ATTEMPTS = 1e-9;
 
 // Loops through components with no capacity limit can multiply forever. This
@@ -65,15 +66,6 @@ interface Pass {
   maxWait: number;
 }
 
-interface Settled {
-  served: number;
-  overflow: number;
-  evicted: number;
-  expired: number;
-  queue: number;
-  cohorts: WaitingCohort[] | null;
-}
-
 export function createState(): SimState {
   return {
     tick: 0,
@@ -83,6 +75,8 @@ export function createState(): SimState {
     breakers: {},
     tokens: {},
     looped: {},
+    handed: {},
+    behind: {},
   };
 }
 
@@ -175,109 +169,6 @@ function schedule(
   else list.push({ due, attempt, volume });
 }
 
-function volumeOf(cohorts: WaitingCohort[]): number {
-  let total = 0;
-  for (const cohort of cohorts) total += cohort.volume;
-  return total;
-}
-
-function trimTail(cohorts: WaitingCohort[], amount: number) {
-  let cut = amount;
-  while (cut > MIN_COHORT_VOLUME && cohorts.length > 0) {
-    const last = cohorts[cohorts.length - 1];
-    const take = Math.min(last.volume, cut);
-    last.volume -= take;
-    cut -= take;
-    if (last.volume <= MIN_COHORT_VOLUME) cohorts.pop();
-  }
-}
-
-// A node with no timeout only needs the total waiting.
-function settleScalar(
-  node: SimNode,
-  state: SimState,
-  arrivals: number,
-  budget: number,
-): Settled {
-  const held = state.queues[node.id] ?? 0;
-  const kept = Math.min(held, node.buffer);
-  const demand = kept + arrivals;
-  const served = Math.min(demand, budget);
-  return {
-    served,
-    overflow: Math.min(arrivals, Math.max(0, demand - served - node.buffer)),
-    evicted: held - kept,
-    expired: 0,
-    queue: Math.min(demand - served, node.buffer),
-    cohorts: null,
-  };
-}
-
-// A node with a timeout keeps its line as batches by arrival tick, oldest
-// first. Batches that have waited the full timeout give up before service.
-function settleCohorts(
-  node: SimNode,
-  state: SimState,
-  nextTick: number,
-  arrivals: number,
-  budget: number,
-  limit: number,
-): Settled {
-  const stored = state.waiting[node.id];
-  const seed = state.queues[node.id] ?? 0;
-  let cohorts: WaitingCohort[] = stored
-    ? stored.map((cohort) => ({ ...cohort }))
-    : seed > MIN_COHORT_VOLUME
-      ? [{ tick: state.tick, volume: seed }]
-      : [];
-
-  let first = 0;
-  let expired = 0;
-  while (
-    first < cohorts.length &&
-    nextTick - 1 - cohorts[first].tick >= limit
-  ) {
-    expired += cohorts[first].volume;
-    first++;
-  }
-  cohorts = cohorts.slice(first);
-
-  const held = volumeOf(cohorts);
-  const kept = Math.min(held, node.buffer);
-  trimTail(cohorts, held - kept);
-
-  if (arrivals > 0) cohorts.push({ tick: nextTick, volume: arrivals });
-  const demand = kept + arrivals;
-  const served = Math.min(demand, budget);
-
-  let remaining = served;
-  let head = 0;
-  while (remaining > 0 && head < cohorts.length) {
-    const cohort = cohorts[head];
-    const take = Math.min(cohort.volume, remaining);
-    cohort.volume -= take;
-    remaining -= take;
-    if (cohort.volume <= MIN_COHORT_VOLUME) head++;
-    else break;
-  }
-  cohorts = cohorts.slice(head);
-
-  const overflow = Math.min(
-    arrivals,
-    Math.max(0, demand - served - node.buffer),
-  );
-  trimTail(cohorts, overflow);
-
-  return {
-    served,
-    overflow,
-    evicted: held - kept,
-    expired,
-    queue: Math.min(demand - served, node.buffer),
-    cohorts,
-  };
-}
-
 // Everything a tick needs that only depends on the diagram.
 interface Plan {
   order: string[];
@@ -289,6 +180,9 @@ interface Plan {
   retried: SimEdge[];
   breakable: SimEdge[];
   retryDelaysMs: Map<string, number[]>;
+  // Edges that leave a queue, by the queue and by who reads from it.
+  readers: Map<string, SimEdge[]>;
+  reads: Map<string, SimEdge[]>;
 }
 
 // Graphs are replaced, never changed, so a plan stays right for its graph.
@@ -313,10 +207,18 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     retried: [],
     breakable: [],
     retryDelaysMs: new Map(),
+    readers: new Map(),
+    reads: new Map(),
   };
 
   for (const edge of graph.edges) {
     outgoing.get(edge.source)?.push(edge);
+    if (nodes.get(edge.source)?.role === "queue" && edge.share > 0) {
+      const add = (map: Map<string, SimEdge[]>, id: string) =>
+        map.set(id, [...(map.get(id) ?? []), edge]);
+      add(plan.readers, edge.source);
+      add(plan.reads, edge.target);
+    }
     if (isLooped(edge, position)) plan.looped.add(edge.id);
     if (isAsyncEdge(edge, nodes.get(edge.source))) {
       plan.async.add(edge.id);
@@ -394,6 +296,10 @@ export function step(
   const waitingNext: Record<string, WaitingCohort[]> = {};
   const tokensNext: Record<string, number> = {};
   const loopedNext: Record<string, number> = {};
+  const behindNext: Record<string, number> = {};
+  // What each queue has handed over that its reader has not started on. It is
+  // never more than the reader does in a tick.
+  const handed = new Map(Object.entries(state.handed));
   const passes = new Map<string, Pass>();
 
   // Retries due this tick come out of per-edge state, so they are known
@@ -433,14 +339,72 @@ export function step(
     asyncInflow.set(edge.target, (asyncInflow.get(edge.target) ?? 0) + volume);
   }
 
+  // What a rate limiter can let through next.
+  const tokensOf = (node: SimNode, from: Record<string, number>) => {
+    if (node.role === "source" || node.rateLimit <= 0) return Infinity;
+    const bucket = rateBucketSize(node.rateLimit, node.rateBurst);
+    return Math.min(
+      bucket,
+      Math.min(from[node.id] ?? bucket, bucket) + node.rateLimit * DT,
+    );
+  };
+
+  // How much more to hand over. A reader takes only what it can start on now,
+  // after its other traffic. Another queue takes what it can store.
+  const roomFor = (edge: SimEdge) => {
+    const target = nodes.get(edge.target);
+    if (!target || isDown(target.id)) return 0;
+    const past = passes.get(target.id);
+    const held = past ? past.queue : (state.queues[target.id] ?? 0);
+    const work = target.capacity * target.instances * DT;
+    const space =
+      target.role === "queue" ? Math.max(work, target.buffer) : work;
+    const tokens = tokensOf(target, past ? tokensNext : state.tokens);
+    const room =
+      Math.min(space - held, tokens) - (inflow.get(target.id) ?? 0);
+    return Math.max(0, room - (handed.get(edge.id) ?? 0));
+  };
+
   for (const id of order) {
     const node = nodes.get(id);
     if (!node) continue;
 
     const down = isDown(id);
     const generated = node.role === "source" ? node.rps * factor * DT : 0;
-    const arrivals = generated + (inflow.get(id) ?? 0);
+    const direct = generated + (inflow.get(id) ?? 0);
     const capacity = node.capacity * node.instances;
+    const budget = down ? 0 : capacity * DT;
+    const readers = plan.readers.get(id);
+    const handover = readers
+      ? planHandover(node, readers, budget, roomFor, state.behind)
+      : null;
+
+    // Messages from queues only come in where there is room left for them.
+    let read = 0;
+    if (!down && plan.reads.has(id)) {
+      const ready = plan.reads.get(id)!.filter((edge) => !isDown(edge.source));
+      const offered = ready.reduce(
+        (sum, edge) => sum + (handed.get(edge.id) ?? 0),
+        0,
+      );
+      const held = state.queues[id] ?? 0;
+      const free =
+        node.role !== "queue"
+          ? budget - held
+          : handover
+            ? handover.space(held)
+            : node.buffer + budget - held;
+      const spare = Math.min(free, tokensOf(node, state.tokens)) - direct;
+      read = Math.min(offered, Math.max(0, spare));
+      for (const edge of ready) {
+        const waitingHere = handed.get(edge.id) ?? 0;
+        const taken = offered > 0 ? waitingHere * (read / offered) : 0;
+        edgeFlow.set(edge.id, taken);
+        handed.set(edge.id, waitingHere - taken);
+      }
+      asyncInflow.set(id, (asyncInflow.get(id) ?? 0) + read);
+    }
+    const arrivals = direct + read;
     const limit = node.buffer > 0 ? timeoutTicks(node.timeoutMs) : 0;
 
     // A rate limiter is a token bucket in front of capacity: it admits up to
@@ -451,26 +415,24 @@ export function step(
     if (down) {
       if (state.tokens[id] !== undefined) tokensNext[id] = state.tokens[id];
     } else if (node.role !== "source" && node.rateLimit > 0) {
-      const refill = node.rateLimit * DT;
-      const bucket = rateBucketSize(node.rateLimit, node.rateBurst);
-      const available = Math.min(
-        bucket,
-        Math.min(state.tokens[id] ?? bucket, bucket) + refill,
-      );
+      const available = tokensOf(node, state.tokens);
       const allowed = Math.min(arrivals, available);
       limited = arrivals - allowed;
       tokensNext[id] = available - allowed;
     }
     const entering = down ? 0 : arrivals - limited;
-    const budget = down ? 0 : capacity * DT;
     const unavailable = down ? arrivals : 0;
+
+    const serve: Serve =
+      handover?.serve ??
+      ((kept, extra) => Math.min(kept + extra, budget));
 
     // A killed node accepts and serves nothing, so its line is frozen:
     // requests already waiting stay put, and still time out.
     const settled =
       limit > 0
-        ? settleCohorts(node, state, nextTick, entering, budget, limit)
-        : settleScalar(node, state, entering, budget);
+        ? settleCohorts(node, state, nextTick, entering, serve, limit)
+        : settleScalar(node, state, entering, serve);
 
     if (settled.cohorts && settled.cohorts.length > 0) {
       waitingNext[id] = settled.cohorts;
@@ -503,6 +465,16 @@ export function step(
       utilization: entering / DT / capacity,
       maxWait: limit > 0 ? limit * DT : Infinity,
     });
+
+    if (handover) {
+      for (const { edge, volume } of handover.given(settled.served)) {
+        handed.set(edge.id, (handed.get(edge.id) ?? 0) + volume);
+      }
+      for (const { edge, messages } of handover.behind()) {
+        behindNext[edge.id] = messages;
+      }
+      continue;
+    }
 
     const edges = outgoing.get(id) ?? [];
     const weight = plan.weights.get(id) ?? 0;
@@ -662,10 +634,6 @@ export function step(
       latencyMs: momentsOf(id).mean,
       latencyVariance: momentsOf(id).variance,
       ownLatencyMs: owns.get(id) ?? 0,
-      lagSeconds:
-        node.role === "queue"
-          ? Math.min(pass.queue / pass.capacity, pass.maxWait)
-          : 0,
     };
 
     generated += pass.generated / DT;
@@ -756,6 +724,10 @@ export function step(
       breakers: breakersNext,
       tokens: tokensNext,
       looped: loopedNext,
+      handed: Object.fromEntries(
+        [...handed].filter(([, volume]) => volume > 0),
+      ),
+      behind: behindNext,
     },
     frame: {
       t: nextTick * DT,

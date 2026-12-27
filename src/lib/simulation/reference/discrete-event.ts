@@ -1,8 +1,8 @@
 import { isAsyncEdge } from "../graph";
 import type { SimEdge, SimGraph, SimNode } from "../types";
 
-// Follows every request on its own, to check the average-flow engine against.
-// Used only by tests. Breakers, rate limits and killed nodes are left out.
+// Follows every request on its own, for tests of the average-flow engine. No
+// breakers, rate limits, killed nodes or queues that wait for their readers.
 
 export interface ReferenceResult {
   generated: number;

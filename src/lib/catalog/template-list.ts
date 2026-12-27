@@ -261,12 +261,12 @@ export const templates: Template[] = [
       { id: "messaging", label: "Working on them", color: purple },
       { id: "backends", label: "Backends", color: amber },
     ],
-    note: "# Order pipeline\n\nCustomers only wait for the order to be written down. The rest happens after.\n\n- [ ] Take the worker down. Customers notice nothing. A real queue would keep those orders, but here they count as lost\n- [ ] Take Stripe down. Retries pile up until the breaker opens\n- [ ] Run a **3× spike**. The gateway's rate limit turns the extra away",
+    note: "# Order pipeline\n\nCustomers only wait for the order to be written down. The rest happens after.\n\n- [ ] Take the worker down. Customers notice nothing, and the orders wait until it is back\n- [ ] Take Stripe down. Retries pile up until the breaker opens\n- [ ] Run a **3× spike**. The gateway's rate limit turns the extra away",
     components: [
       { id: "client", componentId: "client", label: "Customers", at: [0, 0.5], config: { rps: 200 } },
       { id: "gateway", componentId: "api-gateway", at: [1, 0.5], group: "ingress", config: { rateLimit: 450, rateBurst: 900 } },
       { id: "api", componentId: "api-server", at: [2, 0.5], group: "ingress", config: { capacity: 800 } },
-      { id: "queue", componentId: "sqs", at: [3, 0.5], group: "messaging", config: { capacity: 300 } },
+      { id: "queue", componentId: "sqs", at: [3, 0.5], group: "messaging", config: { capacity: 300, buffer: 100_000 } },
       { id: "worker", componentId: "background-worker", at: [4, 0.5], group: "messaging", config: { capacity: 400 } },
       { id: "db", componentId: "postgresql", at: [5, 0], group: "backends" },
       { id: "pay", componentId: "stripe", at: [5, 1], group: "backends", config: { failRate: 0.05 } },
@@ -328,7 +328,7 @@ export const templates: Template[] = [
       { id: "stream", label: "Stream", color: purple },
       { id: "alerts", label: "Alerts", color: pink },
     ],
-    note: "# IoT telemetry\n\nDevices never wait. When too much arrives, readings queue in Kafka. They are stored ten at a time, so TimescaleDB gets 10% as many writes.\n\n- [ ] Run a **3× spike**. Nothing is lost, but over a million readings wait\n- [ ] Take PagerDuty down. Readings are still stored, but nobody is told about trouble",
+    note: "# IoT telemetry\n\nDevices never wait. When too much arrives, readings queue in Kafka. They are stored ten at a time, so TimescaleDB gets 10% as many writes.\n\n- [ ] Run a **3× spike**. Nothing is lost, but over a million readings wait\n- [ ] Take PagerDuty down. Readings are still stored, and the alerts wait until it is back",
     components: [
       { id: "devices", componentId: "iot-device", at: [0, 1], config: { rps: 10000 } },
       { id: "broker", componentId: "mqtt", at: [1, 1], group: "stream", config: { capacity: 40000, buffer: 100_000 } },

@@ -17,7 +17,7 @@ export interface Setup {
 
 export type Job = Setup & { id: number } & (
     | { kind: "record" }
-    | { kind: "size"; key: SizeKey; node: string }
+    | { kind: "size"; key: SizeKey; node: string; watch?: string }
   );
 
 // Frames are sent as they are ready, so a long run never arrives as one lump.
@@ -65,7 +65,7 @@ export function createJobs(send: (answer: Answer) => void) {
     const current = () => latest === asked;
     if (!current()) return send({ id, kind: "dropped" });
     if (job.kind === "size") {
-      const work = searchSize(job.key, job.node, graph, load, outages);
+      const work = searchSize(job.key, job.node, graph, load, outages, job.watch);
       const done = await finish(work, current);
       send(done ? { id, kind: "size", size: done.value } : { id, kind: "dropped" });
       return;
