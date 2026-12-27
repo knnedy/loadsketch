@@ -43,6 +43,9 @@ and **Stop** goes back to the design.
   tools, and on a shared link, which has none, it is here.
 - **The diagram opens whole,** never above 100% and with room around it. Adding a
   component never changes the zoom. Command \ hides the settings and the results.
+- **In a run, everything stays in view between the results and the settings,** and grows back
+  when they close. Where cards would get too small to read, it keeps its size and only makes
+  room for the one selected.
 - Its dots keep their size at every zoom, so they can always be seen.
 - **Cards are small,** 176 by 104, so five fit side by side at full size.
 - **Small screens:** settings are a sheet, and the results start as their headline.

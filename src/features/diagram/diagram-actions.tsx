@@ -6,6 +6,7 @@ import {
   useReactFlow,
   useReactFlowStoreApi,
   type ReactFlowInstance,
+  type Viewport,
 } from "@xyflow/react";
 import type { ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
@@ -24,6 +25,8 @@ const RESULTS = 376;
 const SETTINGS = 384;
 // The bar at the bottom.
 const BAR = 88;
+// Below this a card is too small to read, so the diagram isn't shrunk to fit.
+const READABLE = 0.55;
 // Room kept beside a new component for the next one.
 const NEXT = 260;
 
@@ -66,9 +69,34 @@ function createActions(
         ? SETTINGS
         : 0,
   });
-  const padding = () => {
-    const { left } = beside();
-    return left ? { ...FIT.padding, left: `${left + 24}px` as const } : FIT.padding;
+  const padding = ({ left, right } = beside()) => ({
+    ...FIT.padding,
+    // Between two panels every bit of width counts.
+    ...(left > 0 && { left: `${left + (right ? 8 : 24)}px` as const }),
+    ...(right > 0 && { right: `${right + (left ? 8 : 24)}px` as const }),
+    ...(right > 0 && !left && { left: "40px" as const }),
+  });
+
+  // Where the view would be to show everything between what is open.
+  const wholeView = (open = beside()) => {
+    const pane = paneOf();
+    if (!pane) return null;
+    return getViewportForBounds(
+      flow.getNodesBounds(flow.getNodes()),
+      pane.clientWidth,
+      pane.clientHeight,
+      FIT.minZoom,
+      FIT.maxZoom,
+      padding(open),
+    );
+  };
+  const isAt = (view: Viewport | null) => {
+    const now = flow.getViewport();
+    return (
+      !!view &&
+      Math.abs(view.zoom - now.zoom) < 0.01 &&
+      Math.hypot(view.x - now.x, view.y - now.y) < 4
+    );
   };
 
   const showAll = () => {
@@ -80,7 +108,7 @@ function createActions(
   };
 
   // Moves the view only when the item can't be seen, and no further than it
-  // takes.
+  // takes. Says when it is there.
   const reveal = (id: string, sideways = false, after = 40) => {
     const pane = paneOf();
     if (!pane || !topology().nodes.some((node) => node.id === id)) return;
@@ -103,13 +131,12 @@ function createActions(
       : into(y * at.zoom + at.y, height * at.zoom, pane.clientHeight - BAR, 72);
     if (!right && !down) return;
     if (at.zoom < 0.6 && !sideways) {
-      flow.setCenter(x + width / 2, y + height / 2, {
+      return flow.setCenter(x + width / 2, y + height / 2, {
         zoom: 0.6,
         duration: calmly(),
       });
-      return;
     }
-    flow.setViewport(
+    return flow.setViewport(
       { x: at.x + right, y: at.y + down, zoom: at.zoom },
       { duration: calmly() },
     );
@@ -118,22 +145,31 @@ function createActions(
   // The results cover part of the canvas. If the whole diagram was in view it
   // still is afterwards, and otherwise the view stays where it was.
   const keepWhole = (change: () => void) => {
-    const pane = paneOf();
-    if (!pane) return change();
-    const seen = flow.getViewport();
-    const all = getViewportForBounds(
-      flow.getNodesBounds(flow.getNodes()),
-      pane.clientWidth,
-      pane.clientHeight,
-      FIT.minZoom,
-      FIT.maxZoom,
-      padding(),
-    );
-    const whole =
-      Math.abs(all.zoom - seen.zoom) < 0.01 &&
-      Math.hypot(all.x - seen.x, all.y - seen.y) < 4;
+    const open = beside();
+    const whole = isAt(wholeView()) || isAt(wholeView({ ...open, right: 0 }));
     change();
-    if (whole) showAll();
+    const next = whole && wholeView();
+    if (next && (!beside().right || next.zoom >= READABLE)) showAll();
+  };
+
+  // Settings opened in a run, with the results on the other side. False when
+  // the whole diagram can't be in view between them.
+  const fitBetween = () => {
+    const pane = paneOf();
+    const open = beside();
+    if (!pane || !topology().running || !open.right) return false;
+    if (!isAt(wholeView({ ...open, right: 0 }))) return false;
+    const { x, width } = flow.getNodesBounds(flow.getNodes());
+    const now = flow.getViewport();
+    if ((x + width) * now.zoom + now.x < pane.clientWidth - open.right) return true;
+    const next = wholeView();
+    if (!next || next.zoom < READABLE) return false;
+    return flow.setViewport(next, { duration: calmly() });
+  };
+
+  // They closed again, and the diagram is still where it made room for them.
+  const fitAgain = () => {
+    if (isAt(wholeView({ ...beside(), right: SETTINGS }))) showAll();
   };
 
   const toggleResults = () =>
@@ -168,6 +204,8 @@ function createActions(
     select,
     selectAll: () => select(topology().nodes.map((node) => node.id)),
     reveal,
+    fitBetween,
+    fitAgain,
     showAll,
     toggleRun: () =>
       keepWhole(() => store.setState((s) => ({ running: !s.running, library: null }))),
@@ -185,7 +223,7 @@ function createActions(
       }
       select([], [id]);
       const edge = topology().edges.find((item) => item.id === id);
-      if (edge) reveal(edge.target);
+      if (edge) void reveal(edge.target);
     },
     addComponent: (
       component: ComponentDef,
