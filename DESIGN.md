@@ -168,9 +168,8 @@ Type is Geist. Petrol is traffic and actions, with its own step for charts, and 
 the same way. Everything calm is cool, so amber (waiting or nearly full) and red (lost) are the
 only warm things the interface says. Blue on blue-grey was used before and looked like any tool.
 
-**The logo** is a card split along a link, with the lighter half slipped down: a system with a
-fault. It has no letter in it, so it doesn't depend on the name.
-It is provisional. It was drawn for the name Faultscape, and the app is now Loadsketch.
+**The logo** is an L that is also the two axes of a chart, with traffic climbing inside it: what
+you draw, and what goes through it. It was chosen by how it looks at 16 pixels in a browser tab.
 Soft tints behind logos show the kind of component.
 
 ## What we learned

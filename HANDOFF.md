@@ -124,8 +124,8 @@ component shows the same. Design what people see first, then build.
   first, second and third (`limits.ts`, ADR 5). "Make room for more" enlarges the first
 
 **After Stage 5:** petrol replaced blue, the greys lean the same way, and the user approved the colours.
-The new logo and icons (`src/components/brand.tsx`, `src/app/icon.svg`) are provisional: the user
-can judge them now that the name is decided.
+The logo is an L that is also the axes of a chart, approved on 2026-12-28. The same drawing is in
+`src/components/brand.tsx`, `src/app/icon.svg`, `favicon.ico` and `apple-icon.png`.
 
 The settings of a component and of a link were redesigned (`src/features/workspace/settings`): what it can
 take and its copies lead, connections can be followed, and a link is drawn between its two ends.
@@ -158,7 +158,9 @@ In a run, cards say "24ms slowest 1%" instead of their type and a p99 that was c
 
 The app is called Loadsketch, chosen on 2026-12-28 because it says you can design as well as run. The database
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
-Trademarks haven't been checked. The logo can be judged now.
+Trademarks haven't been checked.
+
+**Next:** write the Stage 6 plan and wait for approval. The desktop and phone UI are done. Try the phone on a real one.
 
 ## Open issues by stage
 
