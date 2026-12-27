@@ -14,6 +14,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | `--border`, `--line`, `--track` | Edges of things, links, and the rest of a slider |
 | `--primary` | Actions, the selection and focus |
 | `--answered` | Traffic in charts |
+| `--mark`, `--mark-slipped` | The two halves of the logo |
 | `--ok`, `--warm`, `--hot` | Fine, waiting or nearly full, lost. For text and icons |
 | `--warm-fill`, `--hot-fill` | The same, for lines and areas |
 | `--ok-tint`, `--hot-tint` | The same, behind text |
@@ -50,7 +51,8 @@ In `src/components`:
 
 - `controls.tsx`: buttons, sections, fields, choices and figures of the settings
 - `slider.tsx`, `colours.tsx`, `tile.tsx`: a slider, the colour picker, a logo on its tint
-- `brand.tsx`, `theme-button.tsx`: the logo that leads home, and the theme
+- `brand.tsx`, `theme-button.tsx`: the logo that leads home, and the theme. The same drawing is
+  in `src/app/icon.svg`, `favicon.ico` (for older browsers) and `apple-icon.png` (for phones)
 - `menu.tsx`, `dialog.ts`: menus, shortcut labels, and how a dialog looks
 - `buttons.ts`: the button styles, as plain strings that server components can use too
 - `diagram-preview.tsx`: a picture of a diagram. `names` is for the one large picture in

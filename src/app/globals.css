@@ -50,6 +50,8 @@
   --border: oklch(0.898 0.007 205);
   --primary: oklch(0.49 0.085 202);
   --answered: oklch(0.55 0.095 202);
+  --mark: oklch(0.46 0.082 202);
+  --mark-slipped: oklch(0.66 0.112 190);
   --primary-foreground: oklch(1 0 0);
   --line: oklch(0.73 0.018 205);
   --track: oklch(0.918 0.006 205);
@@ -98,6 +100,8 @@
   --border: oklch(0.302 0.016 212);
   --primary: oklch(0.8 0.115 192);
   --answered: oklch(0.7 0.115 196);
+  --mark: oklch(0.82 0.115 188);
+  --mark-slipped: oklch(0.62 0.1 192);
   --primary-foreground: oklch(0.2 0.035 205);
   --line: oklch(0.49 0.022 210);
   --track: oklch(0.31 0.017 212);

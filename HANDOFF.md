@@ -124,6 +124,8 @@ component shows the same. Design what people see first, then build.
   first, second and third (`limits.ts`, ADR 5). "Make room for more" enlarges the first
 
 **After Stage 5:** petrol replaced blue, the greys lean the same way, and the user approved the colours.
+The new logo and icons (`src/components/brand.tsx`, `src/app/icon.svg`) are provisional: the user
+will judge them once the name is decided.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 
