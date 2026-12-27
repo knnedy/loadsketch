@@ -4,7 +4,7 @@ import { fonts } from "./fonts";
 import { ThemeProvider } from "@/providers/theme-provider";
 
 export const metadata: Metadata = {
-  title: "Faultscape",
+  title: "Loadsketch",
   description: "Design and stress-test system architectures on a live canvas.",
 };
 

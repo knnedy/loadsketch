@@ -4,7 +4,7 @@ import { getSession } from "@/server/session";
 import { getSafeRedirect } from "@/lib/safe-redirect";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 
-export const metadata: Metadata = { title: "Create an account | Faultscape" };
+export const metadata: Metadata = { title: "Create an account | Loadsketch" };
 
 export default async function SignUpPage({
   searchParams,

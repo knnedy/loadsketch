@@ -11,7 +11,7 @@ import { componentCatalog } from "@/lib/catalog/components";
 import { findUser } from "@/server/session";
 
 export const metadata: Metadata = {
-  title: "Faultscape: design a system and see where it breaks",
+  title: "Loadsketch: design a system and see where it breaks",
   description:
     "Draw a system on a canvas, run traffic through it and see what breaks first.",
 };

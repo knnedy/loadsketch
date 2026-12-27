@@ -1,8 +1,9 @@
 export type SettingStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const PREFIX = "faultscape:";
-// The app's former name. Settings saved under it move over on first read.
-const LEGACY_PREFIX = "loadscape:";
+const PREFIX = "loadsketch:";
+// The app's former names, newest first. What was saved under them moves over
+// on first read, designs included.
+const FORMER_PREFIXES = ["faultscape:", "loadscape:"];
 
 // These all throw when storage is blocked, so callers choose a fallback.
 export function readSetting(
@@ -12,15 +13,18 @@ export function readSetting(
   const current = storage.getItem(PREFIX + name);
   if (current !== null) return current;
 
-  const legacy = storage.getItem(LEGACY_PREFIX + name);
-  if (legacy === null) return null;
-  try {
-    storage.setItem(PREFIX + name, legacy);
-    storage.removeItem(LEGACY_PREFIX + name);
-  } catch {
-    // Storage is full: keep using the old copy.
+  for (const former of FORMER_PREFIXES) {
+    const saved = storage.getItem(former + name);
+    if (saved === null) continue;
+    try {
+      storage.setItem(PREFIX + name, saved);
+      storage.removeItem(former + name);
+    } catch {
+      // Storage is full: keep using the old copy.
+    }
+    return saved;
   }
-  return legacy;
+  return null;
 }
 
 export function writeSetting(
@@ -35,5 +39,6 @@ export function removeSetting(
   name: string,
   storage: SettingStorage = window.localStorage,
 ) {
-  storage.removeItem(PREFIX + name);
+  // An old copy left behind would come back on the next read.
+  for (const prefix of [PREFIX, ...FORMER_PREFIXES]) storage.removeItem(prefix + name);
 }

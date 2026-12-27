@@ -1,8 +1,8 @@
-# Faultscape
+# Loadsketch
 
 Design a system on a canvas, run traffic through it, and see where it breaks.
 
-Faultscape is for people learning system design and for engineers planning real
+Loadsketch is for people learning system design and for engineers planning real
 systems. It is under active development and not launched yet.
 
 ## What it does

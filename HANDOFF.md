@@ -125,7 +125,7 @@ component shows the same. Design what people see first, then build.
 
 **After Stage 5:** petrol replaced blue, the greys lean the same way, and the user approved the colours.
 The new logo and icons (`src/components/brand.tsx`, `src/app/icon.svg`) are provisional: the user
-will judge them once the name is decided.
+can judge them now that the name is decided.
 
 The settings of a component and of a link were redesigned (`src/features/workspace/settings`): what it can
 take and its copies lead, connections can be followed, and a link is drawn between its two ends.
@@ -156,7 +156,9 @@ beside it (`view-switch.tsx`). Settings are a sheet to swipe (`sheet.tsx`), and 
 Templates open as a list beside one large picture, with your own in the same list (`template-picker.tsx`).
 In a run, cards say "24ms slowest 1%" instead of their type and a p99 that was cut off.
 
-The user doubts the name, because it only says that things break. Decide before launch.
+The app is called Loadsketch, chosen on 2026-12-28 because it says you can design as well as run. The database
+keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
+Trademarks haven't been checked. The logo can be judged now.
 
 ## Open issues by stage
 

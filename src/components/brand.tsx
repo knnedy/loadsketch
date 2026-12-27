@@ -17,13 +17,13 @@ export function Brand({ words = "always" }: { words?: "always" | "wide" | "never
   return (
     <Link
       href="/"
-      aria-label="Faultscape, home page"
+      aria-label="Loadsketch, home page"
       className={`press flex h-9 w-fit shrink-0 items-center gap-2 rounded-lg text-sm font-semibold ${
         words === "always" ? "" : "min-w-9 justify-center px-2 hover:bg-(--hover)"
       }`}>
       <Mark className="size-5.5" />
       {words !== "never" && (
-        <span className={words === "wide" ? "max-md:hidden" : ""}>Faultscape</span>
+        <span className={words === "wide" ? "max-md:hidden" : ""}>Loadsketch</span>
       )}
     </Link>
   );

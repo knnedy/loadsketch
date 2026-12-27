@@ -1,4 +1,4 @@
-# Faultscape
+# Loadsketch
 
 The words for what people make here, so the app, the code and the docs use the same ones.
 

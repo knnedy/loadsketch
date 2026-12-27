@@ -170,7 +170,7 @@ only warm things the interface says. Blue on blue-grey was used before and looke
 
 **The logo** is a card split along a link, with the lighter half slipped down: a system with a
 fault. It has no letter in it, so it doesn't depend on the name.
-It is provisional until the name is decided.
+It is provisional. It was drawn for the name Faultscape, and the app is now Loadsketch.
 Soft tints behind logos show the kind of component.
 
 ## What we learned

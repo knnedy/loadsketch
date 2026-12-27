@@ -3,7 +3,7 @@ import Link from "next/link";
 import { primary } from "@/components/buttons";
 import { MessagePage } from "@/components/message-page";
 
-export const metadata: Metadata = { title: "Not found | Faultscape" };
+export const metadata: Metadata = { title: "Not found | Loadsketch" };
 
 export default function NotFound() {
   return (

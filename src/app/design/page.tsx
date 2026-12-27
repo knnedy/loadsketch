@@ -4,7 +4,7 @@ import { MoveDesign } from "@/features/projects/components/move-design";
 import { GuestWorkspace } from "@/features/workspace/components/guest-workspace";
 
 export const metadata: Metadata = {
-  title: "Design | Faultscape",
+  title: "Design | Loadsketch",
   description: "Draw a system and see where it breaks. No account needed.",
 };
 

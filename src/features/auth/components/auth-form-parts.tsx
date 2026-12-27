@@ -68,7 +68,7 @@ export function AuthHeading({
 }) {
   return (
     <div className="mb-8 flex flex-col items-center text-center">
-      <Link href="/" aria-label="Faultscape, home" className="press rounded-xl">
+      <Link href="/" aria-label="Loadsketch, home" className="press rounded-xl">
         <Mark className="size-11" />
       </Link>
       <h1 className="mt-6 text-[1.75rem] leading-9 font-semibold tracking-tight">{title}</h1>

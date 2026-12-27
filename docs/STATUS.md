@@ -1,6 +1,6 @@
 # Project status
 
-Stage 0 research, 2026-12-24, updated at the end of Stage 5. Faultscape is a working product with a well-tested
+Stage 0 research, 2026-12-24, updated at the end of Stage 5. Loadsketch is a working product with a well-tested
 engine. It is not ready to launch.
 
 Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.

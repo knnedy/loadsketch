@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readSetting, writeSetting } from "./local-settings";
+import { readSetting, removeSetting, writeSetting } from "./local-settings";
 
 function fakeStorage(entries: Record<string, string> = {}, full = false) {
   const values = new Map(Object.entries(entries));
@@ -23,21 +23,32 @@ describe("local settings", () => {
     const storage = fakeStorage();
     writeSetting("view", "list", storage);
     expect(readSetting("view", storage)).toBe("list");
-    expect([...storage.values.keys()]).toEqual(["faultscape:view"]);
+    expect([...storage.values.keys()]).toEqual(["loadsketch:view"]);
   });
 
-  it("moves a setting saved under the old name", () => {
-    const storage = fakeStorage({ "loadscape:view": "list" });
+  it.each(["faultscape", "loadscape"])("moves a setting saved as %s", (former) => {
+    const storage = fakeStorage({ [`${former}:view`]: "list" });
     expect(readSetting("view", storage)).toBe("list");
     expect(Object.fromEntries(storage.values)).toEqual({
-      "faultscape:view": "list",
+      "loadsketch:view": "list",
     });
+  });
+
+  it("takes the newer of two old settings", () => {
+    const storage = fakeStorage({ "loadscape:view": "list", "faultscape:view": "grid" });
+    expect(readSetting("view", storage)).toBe("grid");
+  });
+
+  it("removes old copies as well, so nothing comes back", () => {
+    const storage = fakeStorage({ "loadscape:view": "list", "faultscape:view": "grid" });
+    removeSetting("view", storage);
+    expect(readSetting("view", storage)).toBeNull();
   });
 
   it("prefers the new setting over an old one", () => {
     const storage = fakeStorage({
       "loadscape:view": "list",
-      "faultscape:view": "grid",
+      "loadsketch:view": "grid",
     });
     expect(readSetting("view", storage)).toBe("grid");
   });

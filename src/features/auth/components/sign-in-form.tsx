@@ -21,7 +21,7 @@ export function SignInForm({ redirectTo }: { redirectTo: string }) {
   return (
     <>
       <AuthHeading
-        title="Sign in to Faultscape"
+        title="Sign in to Loadsketch"
         question="New here?"
         href={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}
         link="Create an account"

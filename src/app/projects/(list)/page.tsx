@@ -7,7 +7,7 @@ import { NewProjectButton } from "@/features/projects/components/new-project-but
 import { DesignMoved } from "@/features/projects/components/design-moved";
 import { EmptyProjects } from "@/features/projects/components/empty-projects";
 
-export const metadata: Metadata = { title: "Projects | Faultscape" };
+export const metadata: Metadata = { title: "Projects | Loadsketch" };
 
 export default async function ProjectsPage() {
   const { user } = await requireSession("/projects");

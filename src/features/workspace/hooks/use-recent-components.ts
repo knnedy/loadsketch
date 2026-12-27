@@ -4,7 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { readSetting, writeSetting } from "@/lib/local-settings";
 
 const SETTING = "recent-components";
-const CHANGE_EVENT = "faultscape:recent-components-change";
+const CHANGE_EVENT = "loadsketch:recent-components-change";
 const MAX_RECENTS = 5;
 
 function subscribe(onChange: () => void) {
