@@ -1,7 +1,7 @@
-import { groupColorPalette } from "./group-colors";
+import { GROUP_COLORS } from "./colors";
 import type { Template } from "./templates";
 
-const [blue, green, amber, pink, purple, cyan] = groupColorPalette;
+const [blue, purple, green, amber, cyan, pink] = GROUP_COLORS;
 
 // The most common shapes come first. What the notes promise is checked against
 // the engine in `template-notes.test.ts`.

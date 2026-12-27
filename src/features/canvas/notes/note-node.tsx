@@ -1,6 +1,6 @@
 "use client";
 
-import "./note-colors.css";
+import "@/components/colours.css";
 import { memo, type MouseEvent } from "react";
 import {
   NodeResizeControl,
@@ -9,7 +9,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { inkOf, paperOf } from "@/lib/catalog/note-colors";
+import { inkOf, paperOf } from "@/lib/catalog/colors";
 import type { TopologyNoteData } from "@/lib/topology/types";
 import { useFar } from "../hooks/use-far";
 import { NoteEditor } from "./note-editor";

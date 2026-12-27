@@ -1,5 +1,5 @@
-// The papers and inks of notes. What they look like in light and dark is in
-// `note-colors.css`. A design stores the paper as its `key`.
+// The colours of notes and groups, and of the text on them. What they look like
+// is in `src/components/colours.css`. A design stores a colour as its `key`.
 export const papers = [
   { id: "white", name: "White", key: "#FFFFFF" },
   { id: "grey", name: "Grey", key: "#9AA5A8" },
@@ -27,7 +27,11 @@ export const inks = [
 export type Paper = (typeof papers)[number];
 export type InkId = (typeof inks)[number]["id"];
 
-export const NOTE_COLOR = papers[2].key;
+const keys = Object.fromEntries(papers.map(({ id, key }) => [id, key])) as Record<Paper["id"], string>;
+
+export const NOTE_COLOR = keys.yellow;
+// New groups take these in turn, so two beside each other can be told apart.
+export const GROUP_COLORS = [keys.blue, keys.purple, keys.green, keys.orange, keys.teal, keys.pink];
 
 const channels = (hex: string) =>
   [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -44,6 +48,6 @@ export function paperOf(color: string): Paper {
   );
 }
 
-// Matching is what a note has when nothing was chosen, so it isn't stored.
+// Matching is what it has when nothing was chosen, so it isn't stored.
 export const inkOf = (value: unknown): InkId =>
   inks.find(({ id }) => id === value)?.id ?? "matching";

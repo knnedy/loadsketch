@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildTemplate, templates } from "@/lib/catalog/templates";
-import { groupColorPalette } from "@/lib/catalog/group-colors";
-import { NOTE_COLOR } from "@/lib/catalog/note-colors";
+import { GROUP_COLORS, NOTE_COLOR } from "@/lib/catalog/colors";
 import { cardSize } from "./card-size";
 import { isPart } from "./kinds";
 import { MAX_LABEL_LENGTH, MAX_NOTE_LENGTH } from "./limits";
@@ -27,7 +26,7 @@ const group = (id: string, extra: object = {}, data: object = {}) => ({
   type: "group-container",
   position: { x: 0, y: 0 },
   style: { width: 320, height: 220 },
-  data: { label: "Data", color: groupColorPalette[0], ...data },
+  data: { label: "Data", color: GROUP_COLORS[0], ...data },
   zIndex: -1,
   ...extra,
 });
@@ -37,7 +36,7 @@ const note = (id: string, data: object = {}) => ({
   type: "note",
   position: { x: 0, y: 0 },
   style: { width: 200, height: 140 },
-  data: { text: "hello", color: groupColorPalette[1], ...data },
+  data: { text: "hello", color: GROUP_COLORS[1], ...data },
 });
 
 const edge = (extra: object = {}, data: object = {}) => ({

@@ -1,7 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { TopologyGroupData, TopologyNoteData } from "@/lib/topology/types";
-import { groupColorPalette } from "@/lib/catalog/group-colors";
-import { NOTE_COLOR } from "@/lib/catalog/note-colors";
+import { GROUP_COLORS, NOTE_COLOR } from "@/lib/catalog/colors";
 import { boundsOf, boxOf, isGroup } from "@/lib/topology/placement";
 import type { IdCounters } from "../id-counters";
 import type { AnnotationsSlice, TopologyState } from "../types";
@@ -23,7 +22,7 @@ export const createAnnotationsSlice =
     addGroup: ({ around = [], at } = {}) => {
       const n = counters.next("group");
       const id = `group-${n}`;
-      const color = groupColorPalette[(n - 1) % groupColorPalette.length];
+      const color = GROUP_COLORS[(n - 1) % GROUP_COLORS.length];
       const newGroup = {
         id,
         type: "group-container",
@@ -75,12 +74,6 @@ export const createAnnotationsSlice =
           n.id === id ? { ...n, data: { ...n.data, label } } : n,
         ),
       }),
-    updateGroupColor: (id, color) =>
-      set({
-        nodes: get().nodes.map((n) =>
-          n.id === id ? { ...n, data: { ...n.data, color } } : n,
-        ),
-      }),
     addNote: (at, width = 200) => {
       const n = counters.next("note");
       const id = `note-${n}`;
@@ -100,17 +93,17 @@ export const createAnnotationsSlice =
           n.id === id ? { ...n, data: { ...n.data, text } } : n,
         ),
       }),
-    updateNoteColor: (id, color) =>
+    updateColor: (id, color) =>
       set({
         nodes: get().nodes.map((n) =>
           n.id === id ? { ...n, data: { ...n.data, color } } : n,
         ),
       }),
-    updateNoteInk: (id, ink) =>
+    updateInk: (id, ink) =>
       set({
         nodes: get().nodes.map((n) => {
           if (n.id !== id) return n;
-          const { ink: _, ...data } = n.data as TopologyNoteData;
+          const { ink: _, ...data } = n.data as TopologyGroupData | TopologyNoteData;
           return { ...n, data: ink === "matching" ? data : { ...data, ink } };
         }),
       }),

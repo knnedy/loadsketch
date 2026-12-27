@@ -39,6 +39,8 @@ export interface TopologyNodeData extends Record<string, unknown> {
 export interface TopologyGroupData extends Record<string, unknown> {
   label: string;
   color: string;
+  // The colour of the name, when it isn't the one that matches.
+  ink?: string;
 }
 
 export interface TopologyNoteData extends Record<string, unknown> {

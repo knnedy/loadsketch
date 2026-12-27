@@ -26,9 +26,10 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
   the colour of the text on its tile, so it shows in dark too.
 - `data-kind` sets the soft tint behind a logo. There are six kinds, in
   `src/lib/topology/kinds.ts`. None is red or amber.
-- Notes have colours of their own, in `src/features/canvas/notes/note-colors.css`. `data-paper`
-  and `data-ink` set `--paper`, `--ink` and `--soft`. A test reads that file and checks every
-  text colour on every paper, in both themes: at least 5.5, and 4.5 for quieter text.
+- Notes and groups share ten colours, in `src/components/colours.css`. `data-paper` is a note
+  and sets `--paper` and `--soft`, `data-area` is a group and sets `--area` and `--area-line`.
+  `data-ink` is the text on either. A test reads that file and checks every text colour on
+  every one in both themes: at least 5.5, and 4.5 for quieter text and what a run says there.
 - The names shadcn components use (`--popover`, `--accent`, `--destructive`) point at the
   tokens above.
 - `src/app/tokens.test.ts` checks that text has a contrast of at least 4.5 in both themes.
@@ -56,7 +57,7 @@ In `src/components`:
   looks, `Options` is for an answer with consequences, which are then all in view
 - `field.tsx`: a number with a slider, or − and + when it is a small count. A setting that
   can be off has a switch, and its number only shows while it is on
-- `slider.tsx`, `colours.tsx`, `tile.tsx`: a slider, the colour picker, a logo on its tint
+- `slider.tsx`, `tile.tsx`: a slider, a logo on its tint
 - `brand.tsx`, `theme-button.tsx`: the logo that leads home, and the theme. The same drawing is
   in `src/app/icon.svg`, `favicon.ico` (for older browsers) and `apple-icon.png` (for phones)
 - `window.tsx`: every window over a page. `Window` has the title and the way out, `Picture`

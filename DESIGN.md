@@ -82,6 +82,8 @@ and **Stop** goes back to the design.
 - **A note has ten papers and eight text colours,** in one small window that shows each as it
   would look. Every text colour can be read on every paper. In the dark theme paper stays
   light but dimmer: dark paper was tried, and yellow and orange turned to mud.
+- **A group has the same colours,** in the same window. It lies behind its cards, so it only
+  takes a trace of the colour, and its name and edge carry it.
 - **Quick actions** sit above a selection and in the right-click menu.
 - **Comparing** has no button. After a change, the results card says "You changed" and turns
   its totals into a table with Before and Now. The player gets a dashed line for before.

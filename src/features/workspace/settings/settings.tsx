@@ -9,9 +9,10 @@ import { Tile } from "@/components/tile";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRun } from "@/features/run/run-provider";
+import { inkOf, paperOf } from "@/lib/catalog/colors";
 import { baseOf } from "@/lib/simulation/profiles";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
-import type { AppNode, TopologyNodeData } from "@/lib/topology/types";
+import type { AppNode, TopologyGroupData, TopologyNodeData } from "@/lib/topology/types";
 import { isNote, isPart, lookOf, nameOf } from "@/lib/topology/kinds";
 import { GroupSettings } from "./group-settings";
 import { LinkSettings } from "./link-settings";
@@ -73,10 +74,8 @@ function Frame({
   );
 }
 
-const Sign = ({ colour, children }: { colour?: string; children: ReactNode }) => (
-  <span
-    style={colour ? { background: `color-mix(in srgb, ${colour} 28%, var(--card))` } : undefined}
-    className={`grid size-9 shrink-0 place-items-center rounded-[28%] bg-(--track) [&_svg]:size-4.5 ${colour ? "" : "text-muted-foreground"}`}>
+const Sign = ({ children }: { children: ReactNode }) => (
+  <span className="grid size-9 shrink-0 place-items-center rounded-[28%] bg-(--track) text-muted-foreground">
     {children}
   </span>
 );
@@ -172,11 +171,18 @@ export function Settings() {
       </Frame>
     );
   }
-  const { color } = node.data as { color: string };
+  const { color, ink } = node.data as TopologyGroupData;
   return (
     <Frame
       key={node.id}
-      sign={<Sign colour={color}><Group /></Sign>}
+      sign={
+        <span
+          data-area={paperOf(color).id}
+          data-ink={inkOf(ink)}
+          className="grid size-10 shrink-0 place-items-center rounded-[28%] border border-(--area-line) bg-(--area) text-(--ink) [&_svg]:size-5">
+          <Group />
+        </span>
+      }
       title={<NameField value={nameOf(node)} onChange={(name) => renameGroup(node.id, name)} />}
       subtitle="Group">
       <GroupSettings group={node} />

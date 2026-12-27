@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { inkOf, inks, paperOf, papers } from "@/lib/catalog/note-colors";
+import { inkOf, inks, paperOf, papers } from "@/lib/catalog/colors";
 import { contrast, type Oklch } from "@/lib/oklch";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const css = read("./note-colors.css");
-const app = read("../../../app/globals.css");
+const css = read("./colours.css");
+const app = read("../app/globals.css");
 
 function colorOf(source: string, selector: string, name: string): Oklch {
   const rule = source.slice(source.indexOf(`\n${selector} {`));
@@ -29,6 +29,31 @@ describe.each([["light", "", ":root"], ["dark", ".dark ", ".dark"]])("in %s", (_
       expect(contrast(...pair, 0.86), `quiet ${ink.name}`).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(inkColor(id, "matching"), paperColor(id))).toBeGreaterThanOrEqual(7);
+  });
+
+  describe.each(papers.map(({ id }) => id))("on a %s group", (id) => {
+    const area = colorOf(css, `${theme}[data-area="${id}"]`, "area");
+
+    it("every colour of its name can be read", () => {
+      for (const ink of inks) {
+        const selector =
+          ink.id === "matching"
+            ? `${theme}[data-area="${id}"]`
+            : theme
+              ? `.dark [data-area][data-ink="${ink.id}"]`
+              : `[data-ink="${ink.id}"]`;
+        const name = colorOf(css, selector, ink.id === "matching" ? "matching" : "ink");
+        expect(contrast(name, area), ink.name).toBeGreaterThanOrEqual(5.5);
+      }
+    });
+
+    it.each(["muted-foreground", "warm", "hot"])("what a run says in %s can be read", (token) => {
+      expect(contrast(colorOf(app, root, token), area)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("stays quieter than a card on it", () => {
+      expect(contrast(area, colorOf(app, root, "canvas"))).toBeLessThan(1.3);
+    });
   });
 
   it("the canvas is never the colour of a paper", () => {

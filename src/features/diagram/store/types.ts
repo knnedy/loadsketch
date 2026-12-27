@@ -7,7 +7,7 @@ import type {
 import type { TemporalState } from "zundo";
 import type { StoreApi } from "zustand";
 import type { ComponentDef } from "@/lib/catalog/components";
-import type { InkId } from "@/lib/catalog/note-colors";
+import type { InkId } from "@/lib/catalog/colors";
 import type { Template } from "@/lib/catalog/templates";
 import type { Point, Size } from "@/lib/topology/placement";
 import type {
@@ -104,11 +104,10 @@ export interface AnnotationsSlice {
   // Draws the group around these nodes, or at a point when there are none.
   addGroup: (place?: { around?: string[]; at?: Point }) => string;
   renameGroup: (id: string, label: string) => void;
-  updateGroupColor: (id: string, color: string) => void;
   addNote: (at?: Point, width?: number) => string;
   updateNoteText: (id: string, text: string) => void;
-  updateNoteColor: (id: string, color: string) => void;
-  updateNoteInk: (id: string, ink: InkId) => void;
+  updateColor: (id: string, color: string) => void;
+  updateInk: (id: string, ink: InkId) => void;
 }
 
 export interface DiagramSlice {

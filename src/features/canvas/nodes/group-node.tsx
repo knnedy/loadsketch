@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/colours.css";
 import { memo } from "react";
 import {
   NodeResizer,
@@ -8,6 +9,7 @@ import {
 } from "@xyflow/react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useGroupNow } from "@/features/run/use-group-now";
+import { inkOf, paperOf } from "@/lib/catalog/colors";
 import type { TopologyGroupData } from "@/lib/topology/types";
 import { perSecond } from "@/lib/simulation/recording";
 import { useFar } from "../hooks/use-far";
@@ -35,20 +37,20 @@ export const GroupNode = memo(function GroupNode({
       />
       <div
         className={`group-area size-full rounded-[20px] border ${selected ? "is-selected" : ""}`}
-        style={{ "--own": data.color } as React.CSSProperties}>
+        data-area={paperOf(data.color).id}
+        data-ink={inkOf(data.ink)}>
         <div
           className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-[13px]"}`}>
           <span
             aria-hidden
-            className="size-2 shrink-0 rounded-[3px]"
-            style={{ background: data.color }}
+            className="size-2 shrink-0 rounded-[3px] bg-(--ink)"
           />
           <EditableName
             value={data.label}
             readOnly={readOnly}
             label="Group name"
             onChange={(label) => renameGroup(id, label)}
-            className="min-w-0 truncate font-semibold"
+            className="min-w-0 truncate font-semibold text-(--ink)"
           />
           {!far && (
             <span

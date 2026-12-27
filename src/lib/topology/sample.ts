@@ -1,4 +1,4 @@
-import { NOTE_COLOR } from "@/lib/catalog/note-colors";
+import { NOTE_COLOR } from "@/lib/catalog/colors";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { markersForDirection } from "@/lib/topology/markers";
 import type {

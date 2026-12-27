@@ -21,14 +21,14 @@
   box-shadow: 0 0 0 1px var(--primary);
 }
 
-/* A group takes a trace of its own colour. */
+/* Its colours, like those of notes, are in `src/components/colours.css`. */
 .react-flow .group-area {
-  border-color: color-mix(in oklab, var(--own) 26%, var(--border));
-  background: color-mix(in oklab, var(--own) 5%, transparent);
+  border-color: var(--area-line);
+  background: var(--area);
 }
 
 /* A note is coloured paper, so it is never taken for a component. It is as tall
-   as its text. Its colours are in `note-colors.css`. */
+   as its text. */
 .react-flow__node-note {
   height: auto !important;
 }

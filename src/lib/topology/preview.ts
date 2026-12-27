@@ -11,6 +11,7 @@ export interface PreviewNode {
   icon?: string;
   tint?: Kind;
   color?: string;
+  ink?: string;
   // Only for a picture large enough to read.
   name?: string;
   type?: string;
@@ -139,7 +140,7 @@ export function buildProjectPreview(
         fallback.height,
       ...(look
         ? { icon: look.icon, tint: look.kind }
-        : { color: (node.data as TopologyGroupData).color }),
+        : { color: (node.data as TopologyGroupData).color, ink: (node.data as TopologyGroupData).ink }),
       ...(named && { name: nameOf(node), type: look?.type }),
     });
   }

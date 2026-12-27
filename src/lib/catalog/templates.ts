@@ -7,7 +7,7 @@ import type {
   TopologyNoteData,
 } from "@/lib/topology/types";
 import { componentCatalog } from "./components";
-import { NOTE_COLOR } from "./note-colors";
+import { NOTE_COLOR } from "./colors";
 import { NOTE_GAP, PAD, STEP, TITLE } from "@/lib/topology/grid";
 import { CARD, CLIENT, isTraffic } from "@/lib/topology/kinds";
 

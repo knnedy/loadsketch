@@ -4,12 +4,11 @@ import type { ReactNode } from "react";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { Copy, Group, Power, PowerOff, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { Colours } from "@/components/colours";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { isArea, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { useRun } from "@/features/run/run-provider";
-import { NoteColours } from "../notes/note-colours";
+import { ColourPicker } from "./colour-picker";
 
 function Action({
   label,
@@ -37,7 +36,6 @@ export function QuickBar() {
   const selected = useTopologyStore(
     useShallow((s) => s.nodes.filter((node) => node.selected)),
   );
-  const updateGroupColor = useTopologyStore((s) => s.updateGroupColor);
   const writing = useTopologyStore((s) => s.writing);
   const readOnly = useTopologyStore((s) => s.readOnly);
   const running = useTopologyStore((s) => s.running);
@@ -52,8 +50,7 @@ export function QuickBar() {
   const canGroup = !readOnly && several && selected.every((item) => !isArea(item));
   const down = outages.some((outage) => outage.id === node.id);
   const breakable = running && !several && isPart(node) && lookOf(node.data).preset !== "client";
-  const single = !readOnly && !several;
-  const colour = single && isArea(node) ? (node.data as { color: string }).color : null;
+  const coloured = !readOnly && !several && !isPart(node);
 
   // The captions of a run appear in the same place, and matter more then.
   const quietGroup = running && !several && isArea(node);
@@ -73,13 +70,7 @@ export function QuickBar() {
             {selected.length} selected
           </span>
         )}
-        {colour && (
-          <Colours
-            value={colour}
-            onChange={(next) => updateGroupColor(node.id, next)}
-          />
-        )}
-        {single && isNote(node) && <NoteColours id={node.id} />}
+        {coloured && <ColourPicker id={node.id} look={isNote(node) ? "note" : "group"} />}
         {canGroup && (
           <button
             type="button"

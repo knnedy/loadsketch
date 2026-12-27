@@ -1,9 +1,11 @@
+import "./colours.css";
 import "./diagram-preview.css";
 import type {
   PreviewEdge,
   PreviewNode,
   ProjectPreview,
 } from "@/lib/topology/preview";
+import { inkOf, paperOf } from "@/lib/catalog/colors";
 import { CARD } from "@/lib/topology/kinds";
 import { Logo, LogoAt } from "./logo";
 import { Tile } from "./tile";
@@ -36,27 +38,24 @@ function route({ x1, y1, x2, y2, axis }: PreviewEdge) {
 type Names = "beside" | "under";
 
 function Area({ area, names }: { area: PreviewNode; names?: Names }) {
-  const { x, y, width, height, color, name } = area;
+  const { x, y, width, height, color, ink, name } = area;
   return (
-    <>
+    <g data-area={paperOf(color!).id} data-ink={inkOf(ink)}>
       <rect
         {...{ x, y, width, height }}
         rx={18}
         vectorEffect="non-scaling-stroke"
-        style={{
-          fill: `color-mix(in oklch, ${color} 9%, transparent)`,
-          stroke: `color-mix(in oklch, ${color} 38%, transparent)`,
-        }}
+        className="fill-(--area) stroke-(--area-line)"
       />
       {names && (
         <text
           x={x + 20}
           y={y + 29}
-          className={`fill-foreground font-semibold max-lg:hidden ${names === "under" ? "text-[19px]" : "text-[14px]"}`}>
+          className={`fill-(--ink) font-semibold max-lg:hidden ${names === "under" ? "text-[19px]" : "text-[14px]"}`}>
           {name}
         </text>
       )}
-    </>
+    </g>
   );
 }
 
