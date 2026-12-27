@@ -47,6 +47,7 @@ and **Stop** goes back to the design.
 - **Quick actions** sit above a selection and in the right-click menu.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
+  **Make a copy** gives them what is on their screen, to change as their own.
 - Zoomed out, a card keeps only its logo and its name or problem, drawn larger.
 
 ## The projects page

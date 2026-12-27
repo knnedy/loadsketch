@@ -32,7 +32,7 @@ stage comes up.
 - **Without an account:** `/design` keeps one design in the browser (`src/lib/draft.ts`),
   checked like any other input when it is read. Signing in makes it a project.
 - **Sharing:** a random 43-character token shows the live diagram read-only.
-  Viewers can run it in their own tab.
+  Viewers can run it in their own tab and make their own copy.
 - **Snapshots and templates:** full copies, limited to 30 per project and 50 per
   user. Twelve templates are built in.
 

@@ -109,10 +109,11 @@ Agreed with the user, in this order:
 - [x] The settings say where the numbers come from. The templates and the home page demo use
   the new numbers, and a test checks that they lose nothing at first and one fix is enough
 
-**Stop here for the user's review, then Part C.**
+**Part C, new features.** Suggested order: compare two runs, autoscaling, slow or cut
+links, capacity report. Choose with `/grill-with-docs`.
 
-**Part C, new features.** Suggested order: copy a shared design, compare two runs,
-autoscaling, slow or cut links, capacity report. Choose with `/grill-with-docs`.
+- [x] Anyone with a share link can make their own copy, with the traffic and outages on
+  their screen. It says nothing about the original or its owner (`copy-button.tsx`)
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

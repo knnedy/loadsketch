@@ -115,7 +115,7 @@ function SharePanel({
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
           Sharing is off. Create a link and anyone who has it can view this
-          diagram without signing in.
+          diagram and copy it without signing in.
         </p>
         <Button
           type="button"
@@ -227,7 +227,8 @@ export function ShareDialog({
         <DialogHeader>
           <DialogTitle>Share diagram</DialogTitle>
           <DialogDescription>
-            Anyone with the link can view this diagram. They can&apos;t edit it.
+            Anyone with the link can view this diagram and make their own copy.
+            Yours doesn&apos;t change.
           </DialogDescription>
         </DialogHeader>
         <SharePanel

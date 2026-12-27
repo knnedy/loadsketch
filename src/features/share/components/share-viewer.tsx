@@ -15,6 +15,7 @@ import { ResultCard } from "@/features/run/components/result-card";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
+import { CopyButton, type SaveCopy } from "./copy-button";
 
 const never = () => () => {};
 
@@ -25,12 +26,15 @@ export function ShareViewer({
   initialTopology,
   initialRun,
   account,
+  saveCopy,
 }: {
   projectName: string;
   initialRun: RunSettings;
   initialTopology: InitialTopology;
   // The account menu, for someone who is signed in. It has the theme too.
   account?: ReactNode;
+  // Makes a project of it. Without an account the copy stays in the browser.
+  saveCopy?: SaveCopy;
 }) {
   // The canvas needs to be measured, so there is nothing to draw on a server.
   const ready = useSyncExternalStore(never, () => true, () => false);
@@ -41,16 +45,17 @@ export function ShareViewer({
         <ReactFlowProvider>
           <DiagramActionsProvider>
             <div className="flex h-dvh flex-col overflow-hidden">
-              <header className="flex h-13 shrink-0 items-center gap-2 border-b px-3.5">
+              <header className="relative flex h-13 shrink-0 items-center gap-2 border-b px-3.5">
                 <Brand words="wide" />
                 <span aria-hidden className="mr-1 h-5 w-px bg-border max-md:hidden" />
                 <h1 className="truncate text-sm font-semibold">{projectName}</h1>
                 <span className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-muted-foreground">
                   <Eye className="size-3.5" />
-                  View only
+                  <span className="max-sm:sr-only">View only</span>
                 </span>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <RunButton />
+                  <CopyButton name={projectName} saveCopy={saveCopy} />
                   {account ?? <ThemeButton />}
                 </div>
               </header>

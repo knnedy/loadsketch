@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { findUser } from "@/server/session";
 import { getSharedProject } from "@/server/shares";
 import { UserMenu } from "@/features/auth/components/user-menu";
+import { importDesign } from "@/features/projects/actions/project-actions";
 import { ShareViewer } from "@/features/share/components/share-viewer";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default async function SharePage({
       projectName={project.name}
       initialRun={project.run}
       account={user && <UserMenu user={user} />}
+      saveCopy={user ? importDesign : undefined}
       initialTopology={{ nodes: project.nodes, edges: project.edges }}
     />
   );

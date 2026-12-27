@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   hasWork,
+  keepCopy,
   newDraft,
   readDraft,
   removeDraft,
@@ -129,6 +130,42 @@ describe("a design kept in the browser", () => {
       storage.values.set("faultscape:design", text);
       expect(readDraft(storage)).toEqual({ kind: "unreadable", text });
     }
+  });
+
+  it("keeps a copy of someone's design as work", () => {
+    const storage = browser();
+    startDraft(newDraft("Example", work, null), storage);
+    expect(keepCopy("Shop", work, null, storage)).toEqual({ ok: true });
+    expect(read(storage).name).toBe("Shop");
+    expect(hasWork(read(storage))).toBe(true);
+  });
+
+  it("copies over other work only when that was the work asked about", () => {
+    const storage = browser();
+    const { version } = (keepCopy("Mine", work, null, storage), read(storage));
+    const asked = keepCopy("Shop", work, null, storage);
+    if (asked.ok || asked.error !== "taken") throw new Error("Expected to be asked");
+    expect(asked.name).toBe("Mine");
+    expect(read(storage).name).toBe("Mine");
+
+    saveDraft(work, version, storage);
+    expect(keepCopy("Shop", work, asked.key, storage)).toMatchObject({ error: "taken" });
+
+    const again = keepCopy("Shop", work, null, storage);
+    if (again.ok || again.error !== "taken") throw new Error("Expected to be asked");
+    const before = read(storage).version;
+    expect(keepCopy("Shop", work, again.key, storage)).toEqual({ ok: true });
+    expect(read(storage).name).toBe("Shop");
+    expect(read(storage).version).toBeGreaterThan(before);
+  });
+
+  it("asks before copying over a damaged design, and says when there is no room", () => {
+    const storage = browser();
+    storage.values.set("faultscape:design", "{");
+    expect(keepCopy("Shop", work, null, storage)).toEqual({ ok: false, error: "taken", key: "{", name: null });
+    expect(keepCopy("Shop", work, "{", storage)).toEqual({ ok: true });
+    const full = browser({ full: true });
+    expect(keepCopy("Shop", work, null, full)).toEqual({ ok: false, error: "storage" });
   });
 
   it("only takes known fields", () => {

@@ -25,6 +25,12 @@ export type DraftSave =
   | { ok: true; version: number }
   | { ok: false; error: "conflict" | "gone" | "storage" };
 
+export type CopyResult =
+  | { ok: true }
+  // The name is null when the design there can't be read.
+  | { ok: false; error: "taken"; key: string; name: string | null }
+  | { ok: false; error: "storage" };
+
 const KEY = "design";
 const UNNAMED = "Untitled project";
 const NOTHING: Work = { nodes: [], edges: [], run: sanitizeRunSettings(null) };
@@ -101,6 +107,24 @@ export const newDraft = (name: string, work: Work, replacing: Draft | null): Dra
 // twice doesn't undo what was saved in between.
 export function startDraft(draft: Draft, storage?: SettingStorage) {
   if ((draftIn(storage)?.version ?? 0) < draft.version) write(draft, storage);
+}
+
+// Work already there is only replaced when `replacing` is its key, which is what
+// the first try gives back to ask about.
+export function keepCopy(
+  name: string,
+  work: Work,
+  replacing: string | null,
+  storage?: SettingStorage,
+): CopyResult {
+  const found = readDraft(storage);
+  const draft = found?.kind === "draft" ? found.draft : null;
+  const key = found?.kind === "unreadable" ? found.text : hasWork(draft) ? draft.id : null;
+  if (key !== null && key !== replacing) {
+    return { ok: false, error: "taken", key, name: draft?.name ?? null };
+  }
+  const { untouched: _, ...copy } = newDraft(name, work, draft);
+  return write(copy, storage) ? { ok: true } : { ok: false, error: "storage" };
 }
 
 export function renameDraft(name: string, storage?: SettingStorage): boolean {
