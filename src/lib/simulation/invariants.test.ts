@@ -461,6 +461,10 @@ describe("engine invariants", () => {
           edges.every((edge) => nodes.get(edge.source)?.role === "queue")
         );
       });
+      const readers = new Map<string, number>();
+      for (const { source, share } of graph.edges) {
+        if (share > 0) readers.set(source, (readers.get(source) ?? 0) + 1);
+      }
       const moved = new Map<string, number>();
       const add = (key: string, value: number) =>
         moved.set(key, (moved.get(key) ?? 0) + value * DT);
@@ -471,7 +475,10 @@ describe("engine invariants", () => {
           expect(node.dropped).toBeLessThanOrEqual(tolerance(node.offered));
         }
         for (const [id, node] of Object.entries(frame.nodes)) {
-          add(id, node.admitted);
+          // With several readers, a message one has no room for still reaches
+          // the others, so what counts is what got past the limiter.
+          const alone = (readers.get(id) ?? 0) < 2;
+          add(id, alone ? node.admitted : node.offered - node.limited - node.unavailable);
         }
         for (const edge of graph.edges) {
           const source = nodes.get(edge.source)!;

@@ -96,7 +96,8 @@ they were lost and the queue stayed empty. Now (`src/lib/simulation/handover.ts`
   is given nothing while it is down. The queue keeps the rest, up to its buffer.
 - Readers that share a queue ("one of its links") take each other's part when one is
   busy. When each gets every message, the queue keeps a message until the slowest has
-  it, and a slow one never holds up the others.
+  it, and a slow one never holds up the others. Once the queue is full, only the slow
+  one misses messages, and each of those counts as lost.
 - When the queue is full, new messages are refused. Real ones differ: some refuse,
   some drop the oldest. The amount lost is the same.
 - A queue with no reader empties at its own speed, as if something outside reads it.
