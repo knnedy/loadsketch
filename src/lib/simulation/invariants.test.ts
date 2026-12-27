@@ -13,8 +13,10 @@ import {
   PROBE_SHARE,
   createState,
   rateBucketSize,
+  skip,
   step,
 } from "./step";
+import { relevantTo } from "./relevant";
 import type { Frame, SimEdge, SimGraph, SimNode } from "./types";
 
 const NUM_RUNS = 200;
@@ -137,7 +139,10 @@ function simulate(
   const graph = resolveGraph(input);
   const ordered = orderGraph(graph);
   if (!ordered.ok) throw new Error(ordered.error);
+  return { graph, frames: play(graph, ordered.order, loads, outage) };
+}
 
+function play(graph: SimGraph, order: string[], loads: number[], outage: Outage) {
   let state = createState();
   const frames: Frame[] = [];
   loads.forEach((load, index) => {
@@ -145,7 +150,7 @@ function simulate(
     const active = tick >= outage.from && tick < outage.from + outage.length;
     const result = step(
       graph,
-      ordered.order,
+      order,
       state,
       load,
       new Set(active ? outage.ids : []),
@@ -153,7 +158,7 @@ function simulate(
     state = result.state;
     frames.push(result.frame);
   });
-  return { graph, frames };
+  return frames;
 }
 
 function check(
@@ -497,3 +502,52 @@ describe("engine invariants", () => {
 // Readers that share a queue can take each other's part.
 const edgeShare = (edge: SimEdge, source: SimNode) =>
   source.fanout === "split" ? 1 : edge.share;
+
+describe("a tick nobody looks at", () => {
+  it("leaves everything as the full step does", () => {
+    fc.assert(
+      fc.property(scenarioArb, fc.boolean(), ({ input, loads, outage }, plain) => {
+        // Without retries and breakers most of the work is left out.
+        const edges = input.edges.map((edge) =>
+          plain ? { ...edge, retries: 0, breakerThreshold: 0 } : edge,
+        );
+        const graph = resolveGraph({ ...input, edges });
+        const ordered = orderGraph(graph);
+        if (!ordered.ok) throw new Error(ordered.error);
+        let state = createState();
+        loads.forEach((load, i) => {
+          const down = new Set(i >= outage.from ? outage.ids : []);
+          const full = step(graph, ordered.order, state, load, down).state;
+          state = skip(graph, ordered.order, state, load, down);
+          expect(state).toEqual(full);
+        });
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  }, 20_000);
+});
+
+describe("the part of a design that matters to one component", () => {
+  it("gives the same numbers there as the whole design", () => {
+    fc.assert(
+      fc.property(scenarioArb, fc.nat(100), ({ input, loads, outage }, pick) => {
+        const { graph, frames } = simulate(input, loads, outage);
+        const { id } = graph.nodes[pick % graph.nodes.length];
+        const part = relevantTo(id, graph);
+        const ordered = orderGraph(graph);
+        if (!ordered.ok) throw new Error(ordered.error);
+        const kept = new Set(part.nodes.map((node) => node.id));
+        const alone = play(part, ordered.order.filter((each) => kept.has(each)), loads, outage);
+        const numbers = (frame: Frame) => {
+          const { offered, admitted, served, dropped, limited, timedOut, queue } = frame.nodes[id];
+          const calls = graph.edges
+            .filter((edge) => edge.target === id)
+            .map((edge) => [frame.edges[edge.id].flow, frame.edges[edge.id].rejected]);
+          return [offered, admitted, served, dropped, limited, timedOut, queue, calls];
+        };
+        expect(alone.map(numbers)).toEqual(frames.map(numbers));
+      }),
+      { numRuns: NUM_RUNS * 5 },
+    );
+  }, 20_000);
+});

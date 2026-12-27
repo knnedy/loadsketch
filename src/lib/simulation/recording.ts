@@ -2,8 +2,9 @@ import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { orderGraph } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
+import { relevantTo } from "@/lib/simulation/relevant";
 import { SECONDS, type Outage } from "@/lib/simulation/run-settings";
-import { DT, createState, step } from "@/lib/simulation/step";
+import { DT, createState, skip, step } from "@/lib/simulation/step";
 import {
   REFUSAL_FLOOR,
   summarizeRun,
@@ -45,8 +46,7 @@ export function* framesOf(
 ): Generator<Frame, void, void> {
   let state = createState();
   for (let second = 0; second < SECONDS; second++) {
-    let frame: Frame | null = null;
-    for (let i = 0; i < TICKS_PER_SECOND; i++) {
+    for (let i = 1; i <= TICKS_PER_SECOND; i++) {
       const at = state.tick / TICKS_PER_SECOND;
       const down = new Set(
         outages
@@ -54,11 +54,14 @@ export function* framesOf(
           .map(({ id }) => id),
       );
       const load = loadFactorAt(profile, state.tick);
+      if (i < TICKS_PER_SECOND) {
+        state = skip(graph, order, state, load, down);
+        continue;
+      }
       const result = step(graph, order, state, load, down);
       state = result.state;
-      frame = result.frame;
+      yield result.frame;
     }
-    yield frame!;
   }
 }
 
@@ -138,14 +141,16 @@ export function* searchSize(
 ): Work<number | null> {
   const ordered = orderGraph(graph);
   if (!ordered.ok) return null;
-  const { order } = ordered;
-  const inbound = graph.edges.filter((edge) => edge.target === watch);
+  const part = relevantTo(watch, graph);
+  const inPart = new Set(part.nodes.map((node) => node.id));
+  const order = ordered.order.filter((each) => inPart.has(each));
+  const inbound = part.edges.filter((edge) => edge.target === watch);
   function* works(value: number): Work<boolean> {
-    const nodes = graph.nodes.map((node) =>
+    const nodes = part.nodes.map((node) =>
       node.id === id ? { ...node, [key]: value } : node,
     );
     // The first refusal settles it, so the rest of that run is skipped.
-    for (const frame of framesOf({ ...graph, nodes }, order, profile, outages)) {
+    for (const frame of framesOf({ ...part, nodes }, order, profile, outages)) {
       yield frame;
       if (inbound.some((edge) => frame.edges[edge.id].rejected >= REFUSAL_FLOOR)) {
         return false;

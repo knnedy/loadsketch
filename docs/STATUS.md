@@ -110,7 +110,13 @@ before it can explain it, so in Stage 4 the engine moved to a Web Worker.
 
 In a browser with 500 components and 450 links, playing, panning and dragging stay at
 60 frames a second. Only cards on screen are drawn: with all of them drawn, a second of
-the run took about 370 ms. Finding the right size took 18 s at that size.
+the run took about 370 ms.
+
+Measured again at the end of Stage 5, in a browser with 498 components and 497 links: the run
+is explained after 3.4 s, the right size is found in 1.6 s (it was 18 s), and the limit in
+12 s, of which 7 s is the climb being shown. Response times are worked out only for the
+moments that are shown, unless a link has retries or a breaker. **Still slow:** with retries on
+every link of such a design, a run takes about 9 s and finding a size about a minute.
 
 ## Packages
 

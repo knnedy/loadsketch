@@ -133,7 +133,8 @@ Every issue found goes in the stage that will fix it. Details are in
 
 - [ ] A message whose worker fails is not put back in the queue
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
-- [ ] Finding the right size takes about 18 s with 500 components
+- [x] Finding the right size took about 18 s with 500 components, now under 2 s. It runs only
+  the part of the design that matters (`src/lib/simulation/relevant.ts`)
 - [x] Saving a large diagram as an image froze the page. It is now drawn by our own code
 - [x] Projects saved before Stage 4 looked cramped, because their distances were made for
   smaller cards. They get more room when they open (`src/lib/topology/card-size.ts`)

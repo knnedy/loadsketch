@@ -259,15 +259,28 @@ function planFor(graph: SimGraph, order: string[]): Plan {
   return plan;
 }
 
-// `faults` holds the ids of killed nodes. A client cannot be killed: a demand
-// outage is a load factor of 0.
-export function step(
+type Tick = [
   graph: SimGraph,
   order: string[],
   state: SimState,
   loadFactor: number,
-  faults: ReadonlySet<string> = NO_FAULTS,
-): StepResult {
+  // The ids of killed nodes. A client cannot be killed: a demand outage is a
+  // load factor of 0.
+  faults?: ReadonlySet<string>,
+];
+
+export const step = (...tick: Tick): StepResult => {
+  const { state, frame } = advance(tick, true);
+  return { state, frame: frame! };
+};
+
+// The same step for a tick nobody looks at, without the frame.
+export const skip = (...tick: Tick): SimState => advance(tick, false).state;
+
+function advance(
+  [graph, order, state, loadFactor, faults = NO_FAULTS]: Tick,
+  seen: boolean,
+): { state: SimState; frame: Frame | null } {
   const factor = Math.max(0, loadFactor);
   const nextTick = state.tick + 1;
   const plan = planFor(graph, order);
@@ -524,6 +537,33 @@ export function step(
     }
   }
 
+  const queues: Record<string, number> = {};
+  const fleetsNext: Record<string, Fleet> = {};
+  for (const [id, now] of passes) {
+    queues[id] = now.queue;
+    const fleet = fleets.get(id);
+    if (!fleet) continue;
+    const busy = Math.min(1, now.served / (now.capacity * DT));
+    // Nothing measures a component that is down.
+    fleetsNext[id] = now.down
+      ? fleet
+      : review(nodes.get(id)!, fleet, nextTick, busy, Math.round(1 / DT));
+  }
+  const flowsNext = {
+    tick: nextTick,
+    queues,
+    waiting: waitingNext,
+    tokens: tokensNext,
+    looped: loopedNext,
+    handed: Object.fromEntries([...handed].filter(([, volume]) => volume > 0)),
+    behind: behindNext,
+    fleets: fleetsNext,
+  };
+  // How requests end changes what comes next only through retries and breakers.
+  if (!seen && !plan.retried.length && !plan.breakable.length) {
+    return { state: { ...flowsNext, retries: {}, breakers: {} }, frame: null };
+  }
+
   // How a request to each node ends, worked out from the last node back, and
   // the mean delay each node adds by itself.
   const outcomes = new Map<string, Outcome>();
@@ -625,10 +665,8 @@ export function step(
 
   const nodeFrames: Record<string, NodeFrame> = {};
   const edgeFrames: Record<string, EdgeFrame> = {};
-  const queues: Record<string, number> = {};
   const retries: Record<string, RetryEntry[]> = {};
   const breakersNext: Record<string, BreakerState> = {};
-  const fleetsNext: Record<string, Fleet> = {};
   let generated = 0;
   let goodput = 0;
   let dropped = 0;
@@ -644,7 +682,6 @@ export function step(
     if (!node || !pass) continue;
 
     const { ok, good } = outcomes.get(id) ?? DONE;
-    queues[id] = pass.queue;
     nodeFrames[id] = {
       offered: pass.arrivals / DT,
       admitted: pass.admitted / DT,
@@ -662,14 +699,7 @@ export function step(
       ownLatencyMs: owns.get(id) ?? 0,
     };
     const fleet = fleets.get(id);
-    if (fleet) {
-      Object.assign(nodeFrames[id], copiesIn(fleet));
-      const busy = Math.min(1, pass.served / (pass.capacity * DT));
-      // Nothing measures a component that is down.
-      fleetsNext[id] = pass.down
-        ? fleet
-        : review(node, fleet, nextTick, busy, Math.round(1 / DT));
-    }
+    if (fleet) Object.assign(nodeFrames[id], copiesIn(fleet));
 
     generated += pass.generated / DT;
     goodput += (pass.generated / DT) * successOf(id);
@@ -751,20 +781,7 @@ export function step(
   }
 
   return {
-    state: {
-      tick: nextTick,
-      queues,
-      retries,
-      waiting: waitingNext,
-      breakers: breakersNext,
-      tokens: tokensNext,
-      looped: loopedNext,
-      handed: Object.fromEntries(
-        [...handed].filter(([, volume]) => volume > 0),
-      ),
-      behind: behindNext,
-      fleets: fleetsNext,
-    },
+    state: { ...flowsNext, retries, breakers: breakersNext },
     frame: {
       t: nextTick * DT,
       nodes: nodeFrames,

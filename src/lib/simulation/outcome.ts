@@ -63,16 +63,18 @@ const slowest = (all: Moments[]) =>
 export function together(calls: Outcome[]): Outcome {
   if (calls.length === 0) return DONE;
   if (calls.length === 1) return calls[0];
+  // Next to one call, the slowest of the others is the slowest of all, except
+  // for the slowest itself. So two are enough, however many calls there are.
+  const all = calls.map(latencyOf);
+  const first = all.indexOf(slowest(all));
+  const second = slowest(all.filter((_, i) => i !== first));
   return {
     ok: calls.reduce((all, call) => all * call.ok, 1),
     good: slowest(calls.map((call) => call.good)),
     bad: mixture(
       calls.map((call, i) => ({
         weight: 1 - call.ok,
-        moments: slowest([
-          call.bad,
-          ...calls.filter((_, j) => j !== i).map(latencyOf),
-        ]),
+        moments: slowest([call.bad, i === first || first < 0 ? second : all[first]]),
       })),
     ),
   };
