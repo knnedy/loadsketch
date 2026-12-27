@@ -4,6 +4,7 @@ import "../workspace.css";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import type { AppUser } from "@/features/auth/components/user-menu";
+import { CanvasLoading } from "@/components/canvas-loading";
 import { Canvas } from "@/features/canvas/components/canvas";
 import { DiagramActionsProvider, useDiagram } from "@/features/diagram/diagram-actions";
 import {
@@ -134,7 +135,7 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   // The canvas needs to be measured, so there is nothing to draw on a server.
   const ready = useSyncExternalStore(never, () => true, () => false);
-  if (!ready) return <div className="h-dvh" />;
+  if (!ready) return <CanvasLoading name={props.projectName} />;
   return (
     <TopologyProvider initialTopology={initialTopology}>
       <RoomForRun />

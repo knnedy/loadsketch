@@ -1,7 +1,7 @@
 # Design direction
 
 - **Status:** chosen by the user and used by the workspace, shared diagrams, the
-  projects page, sign-in and the home page. Empty, loading and error screens come next.
+  projects page, sign-in, the home page, and the empty, loading and error screens.
 - Tokens and shared parts are in `docs/design-system.md`.
 
 ## The page
@@ -74,6 +74,16 @@ and **Stop** goes back to the design.
   paused, at the moment things break.
 - A framed demo that waited for Run was tried first. It looked like any product page.
 - One section follows: large names to point at, with the system they stand for beside them.
+
+## Nothing there, not yet, and broken
+
+- **The number is the page.** A huge 404 or 500 built from real parts with traffic in it.
+  Its parts can be dragged, and a click takes one down. One sentence and a way out follow.
+- A 500 opens with one part already down. It offers to try again and shows an error code.
+- Three small cards with a broken line were tried first. They looked like any other page.
+- **Loading** keeps the frame of the page, and says so only after 0.4 s.
+- **An empty canvas** asks what you are designing and offers three examples. It has no
+  second Add button.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.

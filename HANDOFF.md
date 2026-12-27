@@ -83,8 +83,8 @@ Agreed with the user, in this order:
    words to search for. Typing a name that isn't there offers to add it as your own
 2. ~~Templates~~ Done: 12 (`src/lib/catalog/template-list.ts`). `template-notes.test.ts`
    runs each one and checks the main claims in its note
-3. The other pages. ~~Projects, sign-in, sign-up and home~~ are done. Next: empty,
-   loading and error. What the page is for leads it
+3. ~~The other pages~~ Done: projects, sign-in, sign-up, home, empty, loading, error and
+   not found. What the page is for leads it
 4. Stage 5, features. It starts with a plan
 
 The user doubts the name, because it only says that things break. Decide before launch.
@@ -115,7 +115,9 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Opening a diagram with 500 components takes 2 to 4 s
 - [ ] Dragging from the library doesn't work on touch screens. Tapping does
 - [ ] Text sizes are written by hand in components instead of coming from tokens
-- [ ] No loading or error pages, `.env.example` or LICENSE
+- [ ] No `.env.example` or LICENSE
+- [ ] A missing project answers 200 instead of 404, because its loading screen is sent
+  first. Only people who are signed in can get there
 - [ ] No security headers in `next.config.ts`
 - [ ] No component, server action or browser tests in the repo
 - [ ] CI has not run on GitHub, because the branch is not pushed

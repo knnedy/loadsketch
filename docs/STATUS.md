@@ -12,8 +12,7 @@ Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
   with its run summary.
 - **Half-done:** component realism, sharing (run settings are left out), mobile
   layout.
-- **Missing:** `.env.example`, LICENSE, loading and error
-  pages, autoscaling, cost, replicas, run comparison, guest mode.
+- **Missing:** `.env.example`, LICENSE, autoscaling, cost, replicas, run comparison, guest mode.
 
 Finished features are not frozen. Each one is reviewed and improved when its
 stage comes up.

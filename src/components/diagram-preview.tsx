@@ -10,7 +10,7 @@ import { Tile } from "./tile";
 
 // The dots of the canvas, for anything a diagram is drawn on.
 export const dots =
-  "bg-(--canvas) bg-[radial-gradient(color-mix(in_oklch,var(--dot)_55%,transparent)_0.75px,transparent_0.75px)] bg-size-[16px_16px]";
+  "bg-(--canvas) bg-[radial-gradient(var(--dot)_1px,transparent_1px)] bg-size-[24px_24px]";
 
 const MIN_WIDTH = 720;
 const MIN_HEIGHT = 450;

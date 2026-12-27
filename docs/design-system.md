@@ -8,7 +8,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | Token | For |
 | --- | --- |
 | `--background`, `--canvas` | The tools, and the grey they surround |
-| `--dot` | The dots on the canvas |
+| `--dot` | The dots, the same on the canvas and every page. Contrast with `--canvas` is 1.7 in light and 1.45 in dark: seen without zooming, never competing with a card. A test keeps it there |
 | `--card`, `--raised`, `--well` | Cards and menus, buttons, and fields |
 | `--foreground`, `--muted-foreground` | Text, and quieter text |
 | `--border`, `--line`, `--track` | Edges of things, links, and the rest of a slider |
@@ -54,6 +54,9 @@ In `src/components`:
 - `buttons.ts`: the button styles, as plain strings that server components can use too
 - `diagram-preview.tsx`: a picture of a diagram. `names` is for the one large picture in
   a place, and `dots` is the canvas behind it
+- `message-page.tsx`, `error-page.tsx`: the 404 and 500 screens. `numerals.tsx` draws the
+  number, and `src/lib/numerals.ts` works out where its traffic gets to
+- `canvas-loading.tsx`: a diagram that is still opening
 - `scroll.tsx`: use this for anything that scrolls, never the browser's own bar
 
 Card sizes are in `src/lib/topology/kinds.ts`, because layout and thumbnails need them too.

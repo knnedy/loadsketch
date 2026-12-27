@@ -86,3 +86,14 @@ describe("colour", () => {
     }
   });
 });
+
+// Light specks on black look stronger than dark ones on white, so dark has less.
+it.each([
+  ["light", 1.6, 1.85],
+  ["dark", 1.38, 1.55],
+])("dots in %s are seen but stay behind the cards", (name, least, most) => {
+  const colors = themes.find(([theme]) => theme === name)![1];
+  const ratio = contrast(colors.get("dot")!, colors.get("canvas")!);
+  expect(ratio).toBeGreaterThan(least);
+  expect(ratio).toBeLessThan(most);
+});
