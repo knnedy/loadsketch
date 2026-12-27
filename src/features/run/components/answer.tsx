@@ -143,7 +143,7 @@ export function useAnswer(): Reply {
     if (!message.changed) next = null;
   }
   return {
-    tone: problem ? "hot" : "ok",
+    tone: problem ? (problem.covered ? "warm" : "hot") : "ok",
     title: problem?.title ?? "Everything keeps up",
     why:
       message?.text ??

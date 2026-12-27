@@ -137,6 +137,8 @@ Share, version history, save as a template, copy, rename and delete are one kind
 (`src/components/window.tsx`). Version history says what going back would change
 (`src/lib/topology/compare.ts`), and a person's own templates have pictures too.
 Search moved to the tools at the bottom.
+"Lost" used to leave out requests that failed because of an error
+rate, so 98% answered could stand beside 0 lost. It now counts every request without an answer.
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

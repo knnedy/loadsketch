@@ -7,6 +7,8 @@ import { useComparison, useRun } from "../run-provider";
 const percent = (share: number) =>
   `${share < 1 ? Math.min(99.9, Math.floor(share * 1000) / 10) : 100}%`;
 
+const whole = (value: number) => formatRateCompact(Math.round(value));
+
 // The whole run in three figures. The first two also name the colours. After a
 // change they stand next to the same figures from before it.
 export function Totals() {
@@ -16,7 +18,7 @@ export function Totals() {
   const slowest = (latency?: { p99: number } | null) => (latency ? formatLatency(latency.p99) : "–");
   const items = [
     { name: "answered", sign: "var(--answered)", now: percent(answered), was: before && percent(before.answered) },
-    { name: "lost", sign: "var(--hot-fill)", now: formatRateCompact(lost), was: before && formatRateCompact(before.lost), hot: lost >= 1 },
+    { name: "lost", sign: "var(--hot-fill)", now: whole(lost), was: before && whole(before.lost), hot: lost >= 1 },
     { name: "slowest 1%", now: slowest(summary?.latency), was: before && slowest(before.run.summary?.latency) },
   ].filter(({ now, was }) => now !== "–" || (was && was !== "–"));
 

@@ -51,6 +51,8 @@ and **Stop** goes back to the design.
 
 - **The run** says what broke first, when and why, then what came close. Each one is a
   click from its place and moment. Settings and the answer are in view together.
+- **Lost** is every request without an answer, plus messages lost after a hand-off. When
+  trying again saved every request, nothing is red.
 - "Find the right size" runs the engine for the smallest size that works, then adds
   about a third so it isn't left at its limit.
 - **While designing, a card** has its logo, name and how it is set up.

@@ -9,7 +9,9 @@ import { useClimb, useComparison, useRun } from "../run-provider";
 import { useGoTo } from "../use-run-actions";
 import { linePath, peaksOf } from "./load-chart";
 
-const lostIn = ({ totals }: Frame) => totals.dropped + totals.lost;
+// The same as in the results: no answer, or lost after a hand-off.
+const lostIn = ({ totals }: Frame) =>
+  Math.max(0, totals.generated - totals.goodput) + totals.lost;
 const place = (second: number) => `${((second - 1) / (SECONDS - 1)) * 100}%`;
 
 // After a change, a dashed line shows what was answered before it.
@@ -138,7 +140,7 @@ export function Scrubber({ compare }: { compare: boolean }) {
           aria-label={problem.title}
           title={problem.title}
           onClick={() => goTo({ kind: "node", id: problem.id }, problem.second)}
-          className="press absolute -bottom-1.25 z-10 size-3.5 -translate-x-1/2 rounded-full border-2 border-(--card) bg-(--hot-fill) after:absolute after:-inset-2"
+          className={`press absolute -bottom-1.25 z-10 size-3.5 -translate-x-1/2 rounded-full border-2 border-(--card) after:absolute after:-inset-2 ${!climb && found?.covered ? "bg-(--warm-fill)" : "bg-(--hot-fill)"}`}
           style={{ left: place(problem.second) }}
         />
       )}

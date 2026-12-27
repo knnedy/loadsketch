@@ -25,6 +25,8 @@ export interface Problem {
   why: string;
   // What to change so it doesn't happen, when that is something simple.
   fix: { kind: "grow" | "revive"; id: string } | null;
+  // Some calls failed, but trying them again saved every request.
+  covered?: boolean;
 }
 
 export interface Note {
@@ -42,10 +44,12 @@ export interface Findings {
   // How a component added copies by itself, if one did.
   growth: Growth | null;
   answered: number;
+  // Requests without an answer, and messages lost after a hand-off.
   lost: number;
 }
 
-const count = formatRateCompact;
+// There is no such thing as part of a request.
+const count = (value: number) => formatRateCompact(Math.round(value));
 const seconds = (value: number) =>
   value === 1 ? "1 second" : `${value} seconds`;
 
@@ -334,11 +338,23 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
     );
   }
 
+  // Refusals count every try, so what was lost is counted from the answers.
+  const lost = Math.max(0, summary.generated - summary.succeeded) + summary.lost;
+  const saved = lost < WORTH_NOTING && summary.retried >= WORTH_NOTING;
+  const problem =
+    first?.problem.cause === "errors" && saved
+      ? {
+          ...first.problem,
+          covered: true,
+          title: `${name(first.node.id)} fails some calls, but nothing is lost`,
+          why: `${first.problem.why} Those are tried again, and that saved every request.`,
+        }
+      : (first?.problem ?? null);
   return {
-    problem: first?.problem ?? null,
+    problem,
     notes,
     growth,
     answered: summary.successRate,
-    lost: summary.dropped + summary.lost,
+    lost,
   };
 }

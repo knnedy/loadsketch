@@ -147,6 +147,32 @@ describe("what went wrong", () => {
     });
     expect(flaky.problem).toMatchObject({ id: DB, cause: "errors" });
     expect(flaky.problem!.why).toMatch(/fail 5% of requests/);
+    expect(flaky.problem!.covered).toBeUndefined();
+    expect(flaky.lost).toBeGreaterThan(1);
+  });
+
+  it("raises no alarm when trying again saved every request", () => {
+    const { problem, lost, notes } = find({
+      nodes: calm.nodes.map((n) => (n.id === DB ? { ...n, failRate: 0.02 } : n)),
+      edges: calm.edges.map((e) => (e.target === DB ? { ...e, retries: 5 } : e)),
+    });
+    expect(lost).toBeLessThan(1);
+    expect(problem).toMatchObject({ id: DB, cause: "errors", covered: true });
+    expect(problem!.title).toMatch(/nothing is lost$/);
+    // Whole requests only.
+    for (const { text } of notes) expect(text).not.toMatch(/\d\.\d+ extra/);
+  });
+
+  it("counts as lost every request that got no answer, whatever the reason", () => {
+    for (const { run, answered, lost } of [
+      find(change(DB, { failRate: 0.5 })),
+      find(link(DB, { retries: 3 })),
+      find(change(API, { rateLimit: 1500, rateBurst: 100 })),
+    ]) {
+      const { generated, lost: handedOff } = run.summary!;
+      expect(lost).toBeGreaterThan(1);
+      expect(lost - handedOff).toBeCloseTo(generated * (1 - answered), 3);
+    }
   });
 
   it("puts what broke during the run before a constant error rate", () => {
