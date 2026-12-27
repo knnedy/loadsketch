@@ -131,7 +131,7 @@ Every issue found goes in the stage that will fix it. Details are in
 
 **Stage 5, features**
 
-- [ ] A message whose worker fails is not put back in the queue
+- [x] A message whose worker fails is put back in the queue and tried again (ADR 2)
 - [ ] Two requests at once can pass the snapshot and template limits (low severity)
 - [x] Finding the right size took about 18 s with 500 components, now under 2 s. It runs only
   the part of the design that matters (`src/lib/simulation/relevant.ts`)

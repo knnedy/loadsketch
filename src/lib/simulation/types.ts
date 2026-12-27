@@ -95,6 +95,9 @@ export interface SimState {
   handed: Record<string, number>;
   // How many messages each reader of a queue still has to get, by edge.
   behind: Record<string, number>;
+  // Messages a queue holds beyond its buffer, because their jobs failed. They
+  // keep their place, so new ones are turned away first.
+  extra: Record<string, number>;
   fleets: Record<string, Fleet>;
 }
 
@@ -124,13 +127,16 @@ export interface NodeFrame {
   latencyMs: number;
   latencyVariance: number;
   ownLatencyMs: number;
+  // Messages put back in this queue because their job failed, a second.
+  returned?: number;
   // Only for components that add copies by themselves.
   copies?: number;
   starting?: number;
 }
 
 // `flow` counts every attempt that reached the target, original and retry.
-// `retry` is the retry part of it. `blocked` is the rate of attempts a circuit
+// `retry` is the retry part of it, or for a queue the jobs that failed and will
+// be sent again. `blocked` is the rate of attempts a circuit
 // breaker stopped before they reached the target. `failed` counts every
 // attempt that reached the target and ended in failure anywhere downstream.
 // `rejected` is the part refused by the target itself, through drops, rate

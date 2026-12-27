@@ -45,9 +45,9 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
             items={[
               { name: "Carrying", value: perSecond(now.flow) },
               {
-                name: "Failing",
+                name: queue ? "Going back" : "Failing",
                 value: perSecond(failed),
-                tone: failed >= 0.5 ? "hot" : undefined,
+                tone: failed >= 0.5 && !queue ? "hot" : undefined,
               },
               ...(retries ? [{ name: "From retries", value: perSecond(now.retry) }] : []),
               ...(threshold
@@ -83,7 +83,8 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
       <Section title="After sending">
         {queue ? (
           <p className="text-xs leading-4 text-muted-foreground">
-            A queue sends only what the other side has room for, and keeps the rest until then.
+            A queue sends only what the other side has room for, and keeps the rest until then. A
+            job that fails goes back in the queue and is tried again until it works.
           </p>
         ) : (
           <Choice

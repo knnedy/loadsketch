@@ -39,7 +39,7 @@ export function settleScalar(
   serve: Serve,
 ): Settled {
   const held = state.queues[node.id] ?? 0;
-  const kept = Math.min(held, node.buffer);
+  const kept = Math.min(held, node.buffer + (state.extra[node.id] ?? 0));
   const demand = kept + arrivals;
   const served = serve(kept, arrivals);
   return {
@@ -47,7 +47,7 @@ export function settleScalar(
     overflow: Math.min(arrivals, Math.max(0, demand - served - node.buffer)),
     evicted: held - kept,
     expired: 0,
-    queue: Math.min(demand - served, node.buffer),
+    queue: Math.min(demand - served, Math.max(node.buffer, kept - served)),
     cohorts: null,
   };
 }
@@ -82,7 +82,7 @@ export function settleCohorts(
   cohorts = cohorts.slice(first);
 
   const held = volumeOf(cohorts);
-  const kept = Math.min(held, node.buffer);
+  const kept = Math.min(held, node.buffer + (state.extra[node.id] ?? 0));
   trimTail(cohorts, held - kept);
 
   if (arrivals > 0) cohorts.push({ tick: nextTick, volume: arrivals });
@@ -112,7 +112,7 @@ export function settleCohorts(
     overflow,
     evicted: held - kept,
     expired,
-    queue: Math.min(demand - served, node.buffer),
+    queue: Math.min(demand - served, Math.max(node.buffer, kept - served)),
     cohorts,
   };
 }

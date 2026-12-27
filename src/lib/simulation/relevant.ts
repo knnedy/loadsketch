@@ -25,8 +25,9 @@ export function relevantTo(id: string, graph: SimGraph): SimGraph {
     for (const edge of incoming.get(each) ?? []) matters.add(edge.source);
     const node = nodes.get(each);
     for (const edge of outgoing.get(each) ?? []) {
-      // A queue hands over only what its readers have room for.
-      if (node?.role === "queue") matters.add(edge.target);
+      // A queue hands over only what its readers have room for, and tries again
+      // what they fail.
+      if (node?.role === "queue") answers.add(edge.target);
       if (isAsyncEdge(edge, node)) continue;
       if (edge.retries > 0 || edge.breakerThreshold > 0 || answers.has(each)) {
         answers.add(edge.target);

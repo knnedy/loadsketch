@@ -80,7 +80,7 @@ export const ComponentEdge = memo(function ComponentEdge({
     data?.label,
     share < 0.995 && `${Number((share * 100).toPrecision(share < 0.01 ? 1 : 2))}%`,
     now && (hover || selected) && perSecond(flow),
-    retrying && `+${perSecond(now.retry)} retries`,
+    retrying && (queued ? `${perSecond(now.retry)} back` : `+${perSecond(now.retry)} retries`),
   ].filter(Boolean);
 
   return (

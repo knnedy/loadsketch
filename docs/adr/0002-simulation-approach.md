@@ -101,8 +101,12 @@ they were lost and the queue stayed empty. Now (`src/lib/simulation/handover.ts`
 - When the queue is full, new messages are refused. Real ones differ: some refuse,
   some drop the oldest. The amount lost is the same.
 - A queue with no reader empties at its own speed, as if something outside reads it.
-- **Left out:** a message whose worker fails is not put back in the queue, and a
-  worker does not slow down when what it calls is slow.
+- A job that fails goes back in the queue and is tried again until it works, whatever
+  made it fail: its worker, something the worker calls, or giving up in the worker's
+  line. It keeps its place, so a full queue refuses new messages first.
+- **Left out:** real queues wait a while before trying again (30 s by default in SQS),
+  and can set a job aside after a number of tries. Here it is tried again at once, for
+  as long as it takes. A worker also does not slow down when what it calls is slow.
 
 ## Response times, December 2026
 

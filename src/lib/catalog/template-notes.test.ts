@@ -194,6 +194,22 @@ describe("what the template notes promise", () => {
     expect(down.summary!.lost).toBe(0);
   });
 
+  it("orders: without Stripe they go back in the queue, and all get done later", () => {
+    const down = run("order-pipeline", STEADY, { down: "Stripe" });
+    expect(down.at("AWS SQS", 120).queue).toBeGreaterThan(3000);
+    expect(down.at("AWS SQS", 290).queue).toBeLessThan(10);
+    expect(down.summary!.lost).toBe(0);
+    expect(down.summary!.shortCircuited).toBeGreaterThan(50);
+  });
+
+  it("orders: a queue that fills up because Stripe fails says so", () => {
+    const { problem } = run("order-pipeline", STEADY, {
+      change: { "AWS SQS": { buffer: 1000 }, Stripe: { failRate: 1 } },
+    }).findings;
+    expect(problem!.why).toMatch(/^Every job Worker takes fails because of Stripe and goes back/);
+    expect(problem!.fix).toBeNull();
+  });
+
   it("ride: new trips fail without Google Maps", () => {
     const down = run("ride-hailing", STEADY, { down: "Google Maps" });
     expect(down.breaks).toBe("Google Maps");

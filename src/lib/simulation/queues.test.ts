@@ -114,6 +114,62 @@ describe("a queue whose worker goes down", () => {
   });
 });
 
+describe("a job that fails", () => {
+  const done = (frames: Frame[], id = "worker") =>
+    total(frames, ({ nodes }) => nodes[id].served * nodes[id].success);
+
+  it("is tried again until it works", () => {
+    const flaky = worker(1000, "worker", { failRate: 0.5 });
+    const frames = run([client(), queue(), flaky], pipe, 300);
+    // Each message takes two tries on average.
+    near(frames[299].nodes.worker.offered, 400);
+    near(frames[299].edges["queue-worker"].retry, 200);
+    near(frames[299].nodes.queue.returned!, 200);
+    near(lost(frames), 0);
+    expect(done(frames)).toBeCloseTo(6000 - 20, 0);
+  });
+
+  it("fills the queue when none ever works, and then new messages are refused", () => {
+    const broken = worker(400, "worker", { failRate: 1 });
+    const frames = run([client(), queue({ buffer: 1000 }), broken], pipe, 200);
+    near(lost(frames.slice(0, 48)), 0);
+    near(frames[199].nodes.queue.dropped, 200);
+    near(frames[199].nodes.worker.offered, 400);
+    near(done(frames), 0);
+    near(1000, frames[199].nodes.queue.queue);
+  });
+
+  it("waits out an outage of what the worker calls", () => {
+    const frames = run(
+      [client(), queue(), worker(1000), worker(1000, "mail")],
+      [...pipe, link("worker", "mail")],
+      200,
+      (tick) => (tick > 50 && tick <= 100 ? ["mail"] : []),
+    );
+    near(frames[99].nodes.queue.queue + frames[99].nodes.queue.returned! * DT, 1000);
+    near(frames[199].nodes.queue.queue, 0);
+    near(done(frames), 4000);
+    // The calls to what is down are refused, but no job is lost.
+    near(total(frames, ({ totals }) => totals.lost), 0);
+  });
+
+  it("goes back only for the reader that failed it", () => {
+    const readers = [worker(1000, "good"), worker(1000, "bad", { failRate: 0.5 })];
+    const edges = [link("client", "queue"), link("queue", "good"), link("queue", "bad")];
+    const frames = run([client(), queue(), ...readers], edges, 300);
+    near(frames[299].nodes.good.offered, 200);
+    near(frames[299].nodes.bad.offered, 400);
+    expect(done(frames, "bad")).toBeCloseTo(6000 - 20, 0);
+  });
+
+  it("goes back when it gives up waiting for the worker", () => {
+    const line = worker(100, "worker", { buffer: 400, timeoutMs: 1000 });
+    const others = [client(), client(95, "people"), worker(1000, "front"), queue(), line];
+    const frames = run(others, [...pipe, link("people", "front"), link("front", "worker")], 300);
+    near(total(frames, ({ totals }) => totals.lost), 0);
+  });
+});
+
 describe("a queue with several readers", () => {
   const nodes = [client(), queue(), worker(400, "a"), worker(400, "b")];
   const edges = [link("client", "queue"), link("queue", "a"), link("queue", "b")];

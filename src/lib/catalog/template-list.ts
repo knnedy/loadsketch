@@ -261,7 +261,7 @@ export const templates: Template[] = [
       { id: "messaging", label: "Working on them", color: purple },
       { id: "backends", label: "Backends", color: amber },
     ],
-    note: "# Order pipeline\n\nCustomers only wait for the order to be written down. The rest happens after.\n\n- [ ] Take the worker down. Customers notice nothing, and the orders wait until it is back\n- [ ] Take Stripe down. Retries pile up until the breaker opens\n- [ ] Run a **3× spike**. The gateway's rate limit turns the extra away",
+    note: "# Order pipeline\n\nCustomers only wait for the order to be written down. The rest happens after.\n\n- [ ] Take the worker down. Customers notice nothing, and the orders wait until it is back\n- [ ] Take Stripe down. Retries pile up until the breaker opens, and the orders go back in the queue\n- [ ] Run a **3× spike**. The gateway's rate limit turns the extra away",
     components: [
       { id: "client", componentId: "client", label: "Customers", at: [0, 0.5], config: { rps: 60 } },
       { id: "gateway", componentId: "api-gateway", at: [1, 0.5], group: "ingress", config: { rateLimit: 120, rateBurst: 240 } },

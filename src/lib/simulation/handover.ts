@@ -13,6 +13,12 @@ export interface Handover {
   behind: () => { edge: SimEdge; messages: number }[];
 }
 
+// How many messages are behind the requests a reader got.
+export const messagesIn = (volume: number, edge: SimEdge, node: SimNode) => {
+  const each = (node.fanout === "split" ? 1 : edge.share) * (1 - node.hitRatio);
+  return each > 0 ? volume / each : 0;
+};
+
 // Splits an amount by weight. What one can't take goes to the others.
 export function shareOut(
   amount: number,
@@ -84,11 +90,12 @@ export function planHandover(
     serve: (held, arrivals) => {
       let longest = 0;
       for (const reader of readers) {
-        const wanted = Math.min(reader.before, held) + arrivals;
+        const before = Math.min(reader.before, held);
+        const wanted = before + arrivals;
         reader.taken = Math.min(wanted, reader.most);
         reader.after = wanted - reader.taken;
         longest = Math.max(longest, reader.after);
-        reader.after = Math.min(reader.after, node.buffer);
+        reader.after = Math.min(reader.after, Math.max(node.buffer, before - reader.taken));
       }
       return Math.max(0, held + arrivals - longest);
     },

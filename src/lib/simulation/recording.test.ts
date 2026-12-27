@@ -97,6 +97,31 @@ describe("what went wrong", () => {
     expect(stopped.why).toMatch(/while Order worker is down/);
   });
 
+  it("says so when a queue fills up because its jobs fail", () => {
+    const worker = base.edges.find((e) => e.source === QUEUE)!.target;
+    const failing = (failRate: number, spike = 3) =>
+      find({
+        ...base,
+        nodes: base.nodes.map((n) =>
+          n.id === worker ? { ...n, failRate }
+          : n.id === QUEUE ? { ...n, buffer: 1000, capacity: 5000 }
+          : n.id === DB ? { ...n, capacity: 5000 }
+          : n,
+        ),
+      }, spike);
+    const some = failing(0.8);
+    expect(some.problem).toMatchObject({ id: QUEUE, fix: { kind: "grow", id: worker } });
+    expect(some.problem!.why).toMatch(/^80% of the jobs Order worker takes fail and go back in the queue/);
+    const all = failing(1);
+    expect(all.problem).toMatchObject({ id: QUEUE, fix: null });
+    expect(all.problem!.why).toMatch(/^Every job Order worker takes fails and goes back/);
+    const few = failing(0.1, 1);
+    expect(few.problem).toBeNull();
+    expect(few.notes).toContainEqual(
+      expect.objectContaining({ name: "Jobs for Order worker", text: expect.stringMatching(/^[\d.]+K? failed, tried again$/) }),
+    );
+  });
+
   it("explains an outage", () => {
     const outage = { id: DB, from: 90, until: 120 };
     const { problem, run } = find(calm, 3, [outage]);

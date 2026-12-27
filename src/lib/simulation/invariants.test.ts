@@ -198,7 +198,7 @@ describe("engine invariants", () => {
     });
   });
 
-  it("2. each queue moves by admitted minus served minus timed out, and stays within its buffer", () => {
+  it("2. each queue moves by admitted minus served minus timed out plus put back, and only what was put back goes beyond its buffer", () => {
     check((graph, frames) => {
       const buffers = new Map(
         graph.nodes.map((node) => [node.id, node.buffer]),
@@ -213,8 +213,9 @@ describe("engine invariants", () => {
             before + (node.admitted - node.served - node.timedOut) * DT,
           );
           expect(node.queue).toBeGreaterThanOrEqual(0);
-          expect(node.queue).toBeLessThanOrEqual(buffers.get(id) ?? 0);
-          previous.set(id, node.queue);
+          const most = Math.max(buffers.get(id) ?? 0, before - node.served * DT);
+          expect(node.queue).toBeLessThanOrEqual(most + tolerance(most));
+          previous.set(id, node.queue + (node.returned ?? 0) * DT);
         }
       }
     });
@@ -270,10 +271,15 @@ describe("engine invariants", () => {
         graph.edges
           .filter(
             (edge) =>
-              edge.retries === 0 ||
-              edge.mode === "async" ||
-              roles.get(edge.source) === "queue",
+              roles.get(edge.source) !== "queue" &&
+              (edge.retries === 0 || edge.mode === "async"),
           )
+          .map((edge) => edge.id),
+      );
+
+      const jobs = new Set(
+        graph.edges
+          .filter((edge) => roles.get(edge.source) === "queue" && edge.share > 0)
           .map((edge) => edge.id),
       );
 
@@ -285,6 +291,7 @@ describe("engine invariants", () => {
             edge.flow + tolerance(edge.flow),
           );
           if (inert.has(id)) expect(edge.retry).toBe(0);
+          if (jobs.has(id)) expect(edge.retry).toBe(edge.failed);
           sum += edge.retry;
         }
         expectClose(frame.totals.retries, sum);
@@ -294,6 +301,13 @@ describe("engine invariants", () => {
 
   it("7. timeouts only happen where a line and a timeout exist, and add up in the totals", () => {
     check((graph, frames) => {
+      const queues = new Set(
+        graph.nodes.filter(({ role }) => role === "queue").map(({ id }) => id),
+      );
+      // Jobs from a queue are put back, so they are not refused for good.
+      const readers = new Set(
+        graph.edges.filter(({ source }) => queues.has(source)).map(({ target }) => target),
+      );
       const inert = new Set(
         graph.nodes
           .filter((node) => node.timeoutMs === 0 || node.buffer === 0)
@@ -303,13 +317,17 @@ describe("engine invariants", () => {
       for (const frame of frames) {
         let timedOut = 0;
         let refused = 0;
+        let putBack = 0;
         for (const [id, node] of Object.entries(frame.nodes)) {
           if (inert.has(id)) expect(node.timedOut).toBe(0);
           timedOut += node.timedOut;
           refused += node.dropped + node.timedOut;
+          if (readers.has(id)) putBack += node.dropped + node.timedOut;
         }
         expectClose(frame.totals.timedOut, timedOut);
-        expectClose(frame.totals.dropped + frame.totals.lost, refused);
+        const gone = frame.totals.dropped + frame.totals.lost;
+        expect(gone).toBeLessThanOrEqual(refused + tolerance(refused));
+        expect(gone).toBeGreaterThanOrEqual(refused - putBack - tolerance(refused));
       }
     });
   });
@@ -488,7 +506,8 @@ describe("engine invariants", () => {
         for (const edge of graph.edges) {
           const source = nodes.get(edge.source)!;
           if (source.role !== "queue") continue;
-          add(edge.id, frame.edges[edge.id].flow);
+          // Jobs that failed are handed over again.
+          add(edge.id, frame.edges[edge.id].flow - frame.edges[edge.id].retry);
           const most = (moved.get(source.id) ?? 0) * (1 - source.hitRatio);
           expect(moved.get(edge.id)!).toBeLessThanOrEqual(
             most * edgeShare(edge, source) + tolerance(most),

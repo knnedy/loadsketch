@@ -8,7 +8,7 @@ import {
 } from "./latency-estimate";
 import { copiesIn, freshFleet, review, scales, wake } from "./autoscale";
 import { isAsyncEdge, isLooped } from "./graph";
-import { planHandover } from "./handover";
+import { messagesIn, planHandover } from "./handover";
 import {
   DONE,
   REFUSED,
@@ -60,6 +60,8 @@ export interface StepResult {
 interface Pass {
   generated: number;
   arrivals: number;
+  // The part of `arrivals` that came from queues.
+  read: number;
   admitted: number;
   served: number;
   dropped: number;
@@ -86,6 +88,7 @@ export function createState(): SimState {
     looped: {},
     handed: {},
     behind: {},
+    extra: {},
     fleets: {},
   };
 }
@@ -194,6 +197,8 @@ interface Plan {
   // Edges that leave a queue, by the queue and by who reads from it.
   readers: Map<string, SimEdge[]>;
   reads: Map<string, SimEdge[]>;
+  // Where it changes what comes next whether requests end well.
+  judged: Set<string>;
 }
 
 // Graphs are replaced, never changed, so a plan stays right for its graph.
@@ -221,6 +226,7 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     scaled: graph.nodes.filter(scales),
     readers: new Map(),
     reads: new Map(),
+    judged: new Set(),
   };
 
   for (const edge of graph.edges) {
@@ -253,6 +259,15 @@ function planFor(graph: SimGraph, order: string[]): Plan {
       id,
       edges.reduce((sum, edge) => sum + edge.share, 0),
     );
+  }
+
+  for (const { target } of [...plan.retried, ...plan.breakable]) plan.judged.add(target);
+  for (const id of plan.reads.keys()) plan.judged.add(id);
+  // How a request ends depends on everything it waits for.
+  for (const id of plan.judged) {
+    for (const edge of outgoing.get(id) ?? []) {
+      if (!plan.async.has(edge.id)) plan.judged.add(edge.target);
+    }
   }
 
   plans.set(graph, plan);
@@ -334,6 +349,7 @@ function advance(
   // never more than the reader does in a tick.
   const handed = new Map(Object.entries(state.handed));
   const passes = new Map<string, Pass>();
+  const modes = new Map<string, BreakerState["mode"]>();
 
   // Retries due this tick come out of per-edge state, so they are known
   // before any node is processed. That keeps the pass acyclic. They pass
@@ -480,6 +496,7 @@ function advance(
     passes.set(id, {
       generated,
       arrivals,
+      read,
       admitted: entering - settled.overflow,
       served: settled.served,
       dropped: unavailable + limited + settled.overflow + settled.evicted,
@@ -549,21 +566,6 @@ function advance(
       ? fleet
       : review(nodes.get(id)!, fleet, nextTick, busy, Math.round(1 / DT));
   }
-  const flowsNext = {
-    tick: nextTick,
-    queues,
-    waiting: waitingNext,
-    tokens: tokensNext,
-    looped: loopedNext,
-    handed: Object.fromEntries([...handed].filter(([, volume]) => volume > 0)),
-    behind: behindNext,
-    fleets: fleetsNext,
-  };
-  // How requests end changes what comes next only through retries and breakers.
-  if (!seen && !plan.retried.length && !plan.breakable.length) {
-    return { state: { ...flowsNext, retries: {}, breakers: {} }, frame: null };
-  }
-
   // How a request to each node ends, worked out from the last node back, and
   // the mean delay each node adds by itself.
   const outcomes = new Map<string, Outcome>();
@@ -588,6 +590,7 @@ function advance(
 
   for (let i = order.length - 1; i >= 0; i--) {
     const id = order[i];
+    if (!seen && !plan.judged.has(id)) continue;
     const node = nodes.get(id);
     const pass = passes.get(id);
     if (!node || !pass) continue;
@@ -663,10 +666,77 @@ function advance(
     );
   }
 
-  const nodeFrames: Record<string, NodeFrame> = {};
-  const edgeFrames: Record<string, EdgeFrame> = {};
+  // A job that failed goes back in its queue, to be tried again.
+  const returned = new Map<string, number>();
+  for (const [id, readers] of plan.readers) {
+    const node = nodes.get(id)!;
+    const now = queues[id] ?? 0;
+    let most = now;
+    for (const edge of readers) {
+      const failed = (edgeFlow.get(edge.id) ?? 0) * (1 - successOf(edge.target));
+      if (!(failed > 0)) continue;
+      const messages = messagesIn(failed, edge, node);
+      if (node.fanout === "split") {
+        most += messages;
+      } else {
+        behindNext[edge.id] = (behindNext[edge.id] ?? 0) + messages;
+        most = Math.max(most, behindNext[edge.id]);
+      }
+    }
+    if (most <= now) continue;
+    returned.set(id, most - now);
+    queues[id] = most;
+    waitingNext[id]?.push({ tick: nextTick, volume: most - now });
+  }
+  const extra: Record<string, number> = {};
+  for (const id of plan.readers.keys()) {
+    const over = (queues[id] ?? 0) - nodes.get(id)!.buffer;
+    if (over > 0) extra[id] = over;
+  }
+
   const retries: Record<string, RetryEntry[]> = {};
   const breakersNext: Record<string, BreakerState> = {};
+  // Attempts the breaker blocked fail too, so they are retried like any
+  // other failure.
+  const failShare = (edge: SimEdge) => 1 - gateOf(edge) * successOf(edge.target);
+  for (const edge of plan.breakable) {
+    const breaker = breakerNow.get(edge.id)!;
+    const sent = (edgeFlow.get(edge.id) ?? 0) + (retryFlow.get(edge.id) ?? 0);
+    modes.set(edge.id, breaker.mode);
+    observeBreaker(breaker, edge, sent * gateOf(edge), 1 - successOf(edge.target), nextTick);
+    breakersNext[edge.id] = breaker;
+  }
+  // Attempts that failed this tick come back after their backoff, until the
+  // edge's retries are used up.
+  for (const edge of plan.retried) {
+    const pending = waiting.get(edge.id)!;
+    const fail = failShare(edge);
+    const again = (attempt: number, volume: number) =>
+      schedule(pending, nextTick + retryDelayTicks(edge.backoffMs, attempt), attempt, volume * fail);
+    again(1, edgeFlow.get(edge.id) ?? 0);
+    for (const { attempt, volume } of released.get(edge.id) ?? []) {
+      if (attempt < edge.retries) again(attempt + 1, volume);
+    }
+    if (pending.length > 0) retries[edge.id] = pending;
+  }
+
+  const next: SimState = {
+    tick: nextTick,
+    queues,
+    retries,
+    waiting: waitingNext,
+    breakers: breakersNext,
+    tokens: tokensNext,
+    looped: loopedNext,
+    handed: Object.fromEntries([...handed].filter(([, volume]) => volume > 0)),
+    behind: behindNext,
+    extra,
+    fleets: fleetsNext,
+  };
+  if (!seen) return { state: next, frame: null };
+
+  const nodeFrames: Record<string, NodeFrame> = {};
+  const edgeFrames: Record<string, EdgeFrame> = {};
   let generated = 0;
   let goodput = 0;
   let dropped = 0;
@@ -700,6 +770,8 @@ function advance(
     };
     const fleet = fleets.get(id);
     if (fleet) Object.assign(nodeFrames[id], copiesIn(fleet));
+    const back = returned.get(id);
+    if (back) nodeFrames[id].returned = back / DT;
 
     generated += pass.generated / DT;
     goodput += (pass.generated / DT) * successOf(id);
@@ -709,7 +781,9 @@ function advance(
       pass.arrivals > 0
         ? Math.min(1, (asyncInflow.get(id) ?? 0) / pass.arrivals)
         : 0;
-    lost += (pass.dropped / DT) * viaAsync;
+    // A queue tries its failed jobs again, so those are not lost.
+    const viaQueue = pass.arrivals > 0 ? pass.read / pass.arrivals : 0;
+    lost += (pass.dropped / DT) * Math.max(0, viaAsync - viaQueue);
     dropped += (pass.dropped / DT) * (1 - viaAsync);
 
     const expired = pass.timedOut / DT;
@@ -717,7 +791,8 @@ function advance(
     if (node.role === "queue") {
       lost += expired;
     } else {
-      lost += expired * viaAsync;
+      const again = Math.min(expired, pass.arrivals / DT) * viaQueue;
+      lost += Math.max(0, expired * viaAsync - again);
       dropped += expired * (1 - viaAsync);
     }
   }
@@ -736,52 +811,23 @@ function advance(
         ? pass.admission * (1 - target.failRate) * (1 - pass.timeoutShare)
         : 1;
     const targetFail = 1 - successOf(edge.target);
-    // Attempts the breaker blocked fail too, so they are retried like any
-    // other failure.
-    const attemptFail = 1 - open * (1 - targetFail);
-    const breaker = breakerNow.get(edge.id);
+    const again = plan.async.has(edge.id) && plan.readers.has(edge.source);
 
     edgeFrames[edge.id] = {
       flow,
-      retry: (retry * open) / DT,
+      retry: again ? flow * targetFail : (retry * open) / DT,
       blocked,
-      breaker: breaker ? breaker.mode : "off",
+      breaker: modes.get(edge.id) ?? "off",
       failed: flow * targetFail,
-      rejected: flow * (1 - accepted),
+      // Nothing is refused for good when it is tried again.
+      rejected: again ? 0 : flow * (1 - accepted),
     };
-    retrying += (retry * open) / DT;
+    retrying += edgeFrames[edge.id].retry;
     shortCircuited += blocked;
-
-    if (breaker) {
-      observeBreaker(breaker, edge, attempts, targetFail, nextTick);
-      breakersNext[edge.id] = breaker;
-    }
-
-    // Attempts that failed this tick come back after their backoff, until
-    // the edge's retries are used up.
-    const pending = waiting.get(edge.id);
-    if (!pending) continue;
-    schedule(
-      pending,
-      nextTick + retryDelayTicks(edge.backoffMs, 1),
-      1,
-      original * attemptFail,
-    );
-    for (const entry of released.get(edge.id) ?? []) {
-      if (entry.attempt >= edge.retries) continue;
-      const attempt = entry.attempt + 1;
-      schedule(
-        pending,
-        nextTick + retryDelayTicks(edge.backoffMs, attempt),
-        attempt,
-        entry.volume * attemptFail,
-      );
-    }
-    if (pending.length > 0) retries[edge.id] = pending;
   }
 
   return {
-    state: { ...flowsNext, retries, breakers: breakersNext },
+    state: next,
     frame: {
       t: nextTick * DT,
       nodes: nodeFrames,

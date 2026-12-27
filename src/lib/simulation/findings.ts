@@ -1,14 +1,17 @@
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
+import { isAsyncEdge } from "@/lib/simulation/graph";
 import { formatLatency } from "@/lib/simulation/latency-display";
 import { growthOf, type Growth } from "@/lib/simulation/growth";
 import type { NodeSummary } from "@/lib/simulation/summary";
-import type { NodeFrame, SimNode } from "@/lib/simulation/types";
+import type { Frame, NodeFrame, SimGraph, SimNode } from "@/lib/simulation/types";
 import { clock, limitOf, perSecond, type Run } from "./recording";
 
 const NEAR_LIMIT = 0.8;
 const WORTH_NOTING = 1;
 const VISIBLE_RATE = 0.5;
+// The share of jobs that has to fail before it is part of the reason.
+const NOTICEABLE = 0.1;
 
 export type Cause = "down" | "limit" | "timeout" | "full" | "errors";
 export type Target = { kind: "node" | "edge"; id: string };
@@ -83,6 +86,21 @@ function whyNotEnough(config: SimNode, run: Run, second: number) {
   return `It adds copies by itself, but new ones take time to start. ${count(refused)} requests were lost.`;
 }
 
+// Follows failed calls to where they start.
+function whatFails(id: string, { nodes, edges }: SimGraph, frame: Frame): string {
+  const configs = new Map(nodes.map((node) => [node.id, node]));
+  const seen = new Set([id]);
+  for (const at of seen) {
+    const worst = edges
+      .filter((edge) => edge.source === at && edge.share > 0 && !isAsyncEdge(edge, configs.get(at)))
+      .map(({ target }) => ({ target, success: frame.nodes[target].success }))
+      .sort((a, b) => a.success - b.success)[0];
+    if (!worst || worst.success > 1 - NOTICEABLE) return at;
+    seen.add(worst.target);
+  }
+  return [...seen].at(-1)!;
+}
+
 // A queue fills up because of whoever reads from it, unless it gets more
 // than it can move itself.
 function whyQueueFull(
@@ -99,6 +117,7 @@ function whyQueueFull(
       id: edge.target,
       node: frame.nodes[edge.target],
       takes: frame.edges[edge.id].flow,
+      fails: frame.edges[edge.id].failed / Math.max(frame.edges[edge.id].flow, VISIBLE_RATE),
     }));
   const offered = run.frames.map(({ nodes }) => nodes[config.id].offered);
   const own = {
@@ -123,6 +142,18 @@ function whyQueueFull(
     return {
       why: `Nothing takes its messages while ${nameOf(stopped.id)} is down. ${filled}`,
       fix: { kind: "revive", id: stopped.id },
+    };
+  }
+  if (busiest.fails >= NOTICEABLE) {
+    const name = nameOf(busiest.id);
+    const all = busiest.fails > 0.995;
+    const culprit = whatFails(busiest.id, run.graph, frame);
+    const because = culprit === busiest.id ? "" : ` because of ${nameOf(culprit)}`;
+    const share = all ? "Every job" : `${Math.round(busiest.fails * 100)}% of the jobs`;
+    return {
+      why: `${share} ${name} takes ${all ? "fails" : "fail"}${because} and ${all ? "goes" : "go"} back in the queue, to be tried again. ${filled}`,
+      // No size helps when nothing it does works.
+      fix: all ? null : { kind: "grow", id: busiest.id },
     };
   }
   return {
@@ -246,12 +277,15 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       tone: "warm",
     });
   }
-  for (const { id, target, retried } of summary.retryEdges) {
+  for (const { id, source, target, retried } of summary.retryEdges) {
+    const jobs = configOf.get(source)?.role === "queue";
     notes.push({
       target: { kind: "edge", id },
       second: secondOf((i) => frames[i].edges[id].retry >= VISIBLE_RATE),
-      name: `Calls to ${name(target)}`,
-      text: `${count(retried)} extra from retries`,
+      name: `${jobs ? "Jobs for" : "Calls to"} ${name(target)}`,
+      text: jobs
+        ? `${count(Math.round(retried))} failed, tried again`
+        : `${count(retried)} extra from retries`,
       tone: "warm",
     });
   }

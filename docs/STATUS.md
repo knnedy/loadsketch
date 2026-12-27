@@ -91,6 +91,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
   read, and stored that way with the next save. Saves now keep the size of each card. Older
   saves are told apart by where traffic sits, which can be wrong for a diagram made on this
   branch before the fix: it then opens about 14% wider apart, once.
+- **Fixed: a job whose worker failed vanished.** It goes back in its queue and is tried
+  again (ADR 2). Results name what makes the jobs fail when that fills the queue.
 - **Open: a long link label hides behind the cards** when they are close, as in the
   Resilient API template during a run.
 - **Tests cover logic only:** no component, server action or browser tests.
