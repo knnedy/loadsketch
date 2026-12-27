@@ -11,7 +11,7 @@ import type { ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
 import { FIT } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
-import { cardOf, isPart, lookOf } from "@/lib/topology/kinds";
+import { cardOf, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { boxOf, freeSpot, type Point } from "@/lib/topology/placement";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { useTopologyStoreApi } from "./store/topology-provider";
@@ -19,9 +19,11 @@ import type { TopologyStore } from "./store/topology-store";
 
 const SAME_EDIT_MS = 800;
 const NOTE_WIDTH = 240;
-// The open library, with the space around it, covers this much of the canvas.
-const LIBRARY_WIDTH = 340;
-const LEFT_OF_LIBRARY = `${LIBRARY_WIDTH}px` as const;
+// The results on the left and the settings on the right, with their margins.
+const RESULTS = 324;
+const SETTINGS = 360;
+// The bar at the bottom.
+const BAR = 88;
 // Room kept beside a new component for the next one.
 const NEXT = 260;
 
@@ -52,18 +54,29 @@ function createActions(
   const edit = createEditor(store);
   const { select } = topology();
 
-  const covered = () =>
-    topology().library !== null &&
-    (paneOf()?.clientWidth ?? 0) > LIBRARY_WIDTH * 2;
+  const wide = () => (paneOf()?.clientWidth ?? 0) >= 1000;
+  const beside = () => ({
+    left: wide() && topology().running && topology().showRun ? RESULTS : 0,
+    right:
+      wide() &&
+      (topology().edges.some((edge) => edge.selected) ||
+        topology().nodes.some(
+          (n) => n.selected && !isNote(n) && n.id !== topology().placed,
+        ))
+        ? SETTINGS
+        : 0,
+  });
+  const padding = () => {
+    const { left } = beside();
+    return left ? { ...FIT.padding, left: `${left + 24}px` as const } : FIT.padding;
+  };
 
   const showAll = () => {
     // Waits for React Flow to measure what was just added.
-    setTimeout(() => {
-      const padding = covered()
-        ? { x: FIT.padding, y: FIT.padding, left: LEFT_OF_LIBRARY }
-        : FIT.padding;
-      void flow.fitView({ ...FIT, padding, duration: calmly() });
-    }, 60);
+    setTimeout(
+      () => void flow.fitView({ ...FIT, padding: padding(), duration: calmly() }),
+      60,
+    );
   };
 
   // Moves the view only when the item can't be seen, and no further than it
@@ -75,19 +88,19 @@ function createActions(
     const at = flow.getViewport();
     const into = (start: number, size: number, room: number, margin: number) => {
       if (start < 0) return Math.min(margin, 72) - start;
-      return start + size > room ? room - margin - start - size : 0;
+      return start + size > room - 24 ? room - margin - start - size : 0;
     };
-    const left = covered() ? LIBRARY_WIDTH : 0;
+    const { left, right: settings } = beside();
     const right = into(
       x * at.zoom + at.x - left,
       width * at.zoom,
-      pane.clientWidth - left,
+      pane.clientWidth - left - settings,
       after,
     );
     // More above, for the bar on a selection.
     const down = sideways
       ? 0
-      : into(y * at.zoom + at.y, height * at.zoom, pane.clientHeight, 72);
+      : into(y * at.zoom + at.y, height * at.zoom, pane.clientHeight - BAR, 72);
     if (!right && !down) return;
     if (at.zoom < 0.6 && !sideways) {
       flow.setCenter(x + width / 2, y + height / 2, {
@@ -102,53 +115,41 @@ function createActions(
     );
   };
 
-  // The results resize the canvas. If everything was in view it still is, and
-  // otherwise the middle stays in the middle.
-  const resize = (change: () => void) => {
+  // The results cover part of the canvas. If the whole diagram was in view it
+  // still is afterwards, and otherwise the view stays where it was.
+  const keepWhole = (change: () => void) => {
     const pane = paneOf();
     if (!pane) return change();
-    const { clientWidth: width, clientHeight: height } = pane;
     const seen = flow.getViewport();
     const all = getViewportForBounds(
       flow.getNodesBounds(flow.getNodes()),
-      width,
-      height,
+      pane.clientWidth,
+      pane.clientHeight,
       FIT.minZoom,
       FIT.maxZoom,
-      FIT.padding,
+      padding(),
     );
     const whole =
       Math.abs(all.zoom - seen.zoom) < 0.01 &&
       Math.hypot(all.x - seen.x, all.y - seen.y) < 4;
     change();
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (whole) {
-          flow.fitView({ ...FIT, duration: calmly() });
-          return;
-        }
-        const down = (pane.clientHeight - height) / 2;
-        if (down) flow.setViewport({ ...seen, y: seen.y + down });
-      }),
-    );
+    if (whole) showAll();
   };
 
   const toggleResults = () =>
-    resize(() => topology().setShowRun(!topology().showRun));
+    keepWhole(() => topology().setShowRun(!topology().showRun));
 
   // Building never changes the zoom. The first component starts on the left
   // at full size, and the view follows only when one lands out of sight.
   const showNew = (id: string, first: boolean) => {
     const pane = paneOf();
     if (!pane) return;
-    const wide = pane.clientWidth > LIBRARY_WIDTH * 2;
-    if (!first) return reveal(id, false, wide ? NEXT : 40);
+    if (!first) return reveal(id, false, wide() ? NEXT : 40);
     const { x, y, width, height } = flow.getNodesBounds([id]);
-    const left = covered() ? LIBRARY_WIDTH : 0;
-    const start = wide ? left + 80 : (pane.clientWidth - width) / 2;
+    const start = (pane.clientWidth - width) / (wide() ? 4 : 2);
     flow.setViewport({
       x: start - x,
-      y: (pane.clientHeight - height) / 2 - y,
+      y: (pane.clientHeight - BAR - height) / 2 - y,
       zoom: 1,
     });
   };
@@ -169,7 +170,7 @@ function createActions(
     reveal,
     showAll,
     toggleRun: () =>
-      resize(() => store.setState((s) => ({ running: !s.running, library: null }))),
+      keepWhole(() => store.setState((s) => ({ running: !s.running, library: null }))),
     toggleResults,
     // The settings and the results go, or come back.
     toggleFocus: () => {

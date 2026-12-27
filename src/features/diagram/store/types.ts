@@ -131,8 +131,6 @@ export interface Library {
   // Where the next component goes, when a link was dropped on empty canvas.
   at?: Point;
   after?: string;
-  // Closes after one pick. Opened from the rail it stays, to add several.
-  once?: boolean;
 }
 
 export interface UiSlice {

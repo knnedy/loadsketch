@@ -46,13 +46,12 @@ export function Traffic() {
     load.kind === "constant" ? 1 : load.kind === "ramp" ? load.to : load.factor;
   return (
     <Popover.Root>
-      <Popover.Trigger className="press flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border bg-(--raised) px-2.5 text-[13px] font-medium hover:bg-(--hover)">
-        <span className="font-normal text-muted-foreground max-md:hidden">Traffic</span>
+      <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium hover:bg-(--hover)">
         <span className="first-letter:uppercase">{profileLabel(load)}</span>
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="top" align="end" sideOffset={10} className="z-50">
+        <Popover.Positioner side="top" align="end" sideOffset={16} className="z-50">
           <Popover.Popup className="panel pop w-84 max-w-[94vw] origin-(--transform-origin) space-y-4 p-4 text-[13px] outline-none">
             <Popover.Title className="text-sm font-semibold">
               What happens to traffic

@@ -33,7 +33,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
   of a run. 12px for labels, never below 11px.
 - Corners: 8px on buttons, 12px on cards, 14px on floating panels.
 - Only things that float have a shadow: `.panel` gives them their surface.
-- `--side` is the width of the settings and of both ends of the run, so they line up.
+- `--side` is the width of the settings.
 
 ## Motion
 

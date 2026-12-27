@@ -27,7 +27,7 @@ export function useShortcuts() {
       action();
     };
     if (command && key === "k") {
-      does(() => openLibrary(library ? null : { tab: "components", once: true }));
+      does(() => openLibrary(library ? null : { tab: "components" }));
       return;
     }
     if (isTyping(event.target)) return;

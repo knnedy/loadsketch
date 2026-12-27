@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Command } from "cmdk";
 import { Search, X } from "lucide-react";
@@ -27,16 +27,19 @@ function Row({
   item,
   group,
   onPick,
+  onDrop,
 }: {
   item: ComponentDef;
   group: string;
   onPick: (item: ComponentDef) => void;
+  onDrop: () => void;
 }) {
   const { icon, kind, type } = lookOf({ componentId: item.id, category: item.category });
   return (
     <Command.Item
       value={`${item.label} ${group}`}
       draggable
+      onDragEnd={onDrop}
       onDragStart={(event) => {
         event.dataTransfer.setData(DRAG_TYPE, item.id);
         event.dataTransfer.effectAllowed = "copy";
@@ -55,7 +58,7 @@ function Row({
 }
 
 function Components() {
-  const { at, after, once } = useTopologyStore((s) => s.library)!;
+  const { at, after } = useTopologyStore((s) => s.library)!;
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const names = useRun((s) => s.names);
   const { addComponent } = useDiagram();
@@ -69,7 +72,7 @@ function Components() {
   const pick = (item: ComponentDef) => {
     addComponent(item, { at, after });
     recent.record(item.id);
-    if (once) openLibrary(null);
+    openLibrary(null);
   };
   return (
     <Command loop className="flex min-h-0 flex-1 flex-col">
@@ -100,7 +103,7 @@ function Components() {
           <Command.Group heading="Recent">
             {recent.ids.map((id) => {
               const item = byId.get(id);
-              return item && <Row key={id} item={item} group="Recent" onPick={pick} />;
+              return item && <Row key={id} item={item} group="Recent" onPick={pick} onDrop={() => openLibrary(null)} />;
             })}
           </Command.Group>
         )}
@@ -109,7 +112,7 @@ function Components() {
             {componentCatalog
               .filter((item) => item.category === category)
               .map((item) => (
-                <Row key={item.id} item={item} group={label} onPick={pick} />
+                <Row key={item.id} item={item} group={label} onPick={pick} onDrop={() => openLibrary(null)} />
               ))}
           </Command.Group>
         ))}
@@ -145,16 +148,32 @@ function TemplateCard({ template }: { template: Template }) {
 export function Library({ userTemplates }: { userTemplates: TemplateSummary[] }) {
   const library = useTopologyStore((s) => s.library);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
+  const box = useRef<HTMLElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const open = library !== null;
+  useEffect(() => {
+    if (!open) return;
+    const press = ({ target }: PointerEvent) => {
+      const inside = (target as Element).closest("[data-dock]");
+      if (!inside && !box.current?.contains(target as Node)) openLibrary(null);
+    };
+    addEventListener("pointerdown", press, true);
+    return () => removeEventListener("pointerdown", press, true);
+  }, [open, openLibrary]);
   if (!library) return null;
   const { tab } = library;
   return (
     <aside
+      ref={box}
+      // Out of the way while dragging. Removing it would end the drag.
+      onDragStart={() => setTimeout(() => setDragging(true))}
+      onDragEnd={() => setDragging(false)}
       aria-label={tab === "components" ? "Add a component" : "Templates"}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key === "Escape") openLibrary(null);
       }}
-      className="panel absolute top-3 bottom-3 left-3 z-30 flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-[13px]">
+      className={`panel absolute bottom-20 left-1/2 z-30 flex h-[min(480px,calc(100%-6rem))] w-80 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col overflow-hidden text-[13px] ${dragging ? "invisible" : ""}`}>
       <div className="flex h-12 shrink-0 items-center justify-between pr-2 pl-4 text-sm font-semibold">
         {tab === "components" ? "Add a component" : "Templates"}
         <button

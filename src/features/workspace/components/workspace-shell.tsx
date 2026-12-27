@@ -3,7 +3,6 @@
 import "../workspace.css";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
-import { Plus } from "lucide-react";
 import type { AppUser } from "@/features/auth/components/user-menu";
 import { Canvas } from "@/features/canvas/components/canvas";
 import { DiagramActionsProvider, useDiagram } from "@/features/diagram/diagram-actions";
@@ -12,15 +11,16 @@ import {
   useTopologyStore,
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
-import { RunDock } from "@/features/run/components/run-dock";
+import { Player } from "@/features/run/components/player";
+import { ResultCard } from "@/features/run/components/result-card";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import { isNote } from "@/lib/topology/kinds";
 import type { InitialTopology } from "@/lib/topology/types";
 import type { SnapshotSummary } from "../actions/snapshot-actions";
 import type { TemplateSummary } from "../actions/template-actions";
+import { Dock } from "../frame/dock";
 import { Library } from "../frame/library";
-import { Rail } from "../frame/rail";
 import { TopBar } from "../frame/top-bar";
 import { useSettingsView } from "../hooks/use-settings-view";
 import { useShortcuts } from "../hooks/use-shortcuts";
@@ -74,23 +74,6 @@ function useSettingsOpen() {
   return { open, hold };
 }
 
-function AddButton() {
-  const library = useTopologyStore((s) => s.library);
-  const openLibrary = useTopologyStore((s) => s.openLibrary);
-  if (library) return null;
-  return (
-    <button
-      type="button"
-      aria-label="Add a component"
-      onClick={() => openLibrary({ tab: "components", once: true })}
-      className="press absolute right-3 bottom-3 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg sm:hidden">
-      <Plus className="size-5" />
-    </button>
-  );
-}
-
-// The tools run down the whole side, so nothing in them moves when the run
-// opens or closes.
 function Workspace(
   props: Omit<WorkspaceShellProps, "initialTopology" | "initialRun">,
 ) {
@@ -102,33 +85,27 @@ function Workspace(
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <TopBar {...props} />
-      <div className="flex min-h-0 flex-1">
-        <Rail />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1">
-            <main
-              onPointerDownCapture={hold}
-              className="relative min-w-0 flex-1 overflow-hidden bg-(--canvas)">
-              <Canvas />
-              <Library userTemplates={userTemplates} />
-              <AddButton />
-            </main>
-            {open && (
-              <aside aria-label="Settings" className="side-panel flex min-h-0 flex-col">
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => select([])}
-                  className="press absolute top-0 right-1/2 z-10 hidden h-6 w-20 translate-x-1/2 place-items-center max-lg:grid">
-                  <span className="h-1 w-9 rounded-full bg-(--line)" />
-                </button>
-                <Settings />
-              </aside>
-            )}
-          </div>
-          <RunDock />
+      <main className="relative min-h-0 flex-1 overflow-hidden bg-(--canvas)">
+        <div className="absolute inset-0" onPointerDownCapture={hold}>
+          <Canvas />
         </div>
-      </div>
+        <ResultCard />
+        <Player />
+        <Dock />
+        <Library userTemplates={userTemplates} />
+        {open && (
+          <aside aria-label="Settings" className="side-panel panel flex min-h-0 flex-col">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => select([])}
+              className="press absolute top-0 right-1/2 z-10 hidden h-6 w-20 translate-x-1/2 place-items-center max-lg:grid">
+              <span className="h-1 w-9 rounded-full bg-(--line)" />
+            </button>
+            <Settings />
+          </aside>
+        )}
+      </main>
       <Shortcuts />
       <HistoryDialog projectId={projectId} snapshots={snapshots} />
       <ShareDialog projectId={projectId} initialToken={shareToken} />
@@ -137,12 +114,12 @@ function Workspace(
   );
 }
 
-// Low windows start with the run closed to one line.
+// Small screens start with only the headline of the results.
 function RoomForRun() {
   const store = useTopologyStoreApi();
   useState(() =>
     store.setState({
-      showRun: matchMedia("(min-width: 640px) and (min-height: 700px)").matches,
+      showRun: matchMedia("(min-width: 640px) and (min-height: 560px)").matches,
     }),
   );
   return null;

@@ -6,7 +6,7 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 
 const button =
-  "press grid h-8 min-w-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4";
+  "press grid h-9 min-w-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4";
 
 // Everything for getting around the diagram, in one place.
 export function ZoomBar() {
@@ -15,15 +15,15 @@ export function ZoomBar() {
   const { showAll } = useDiagram();
   const openPanel = useTopologyStore((s) => s.openPanel);
   return (
-    <div className="panel absolute right-4 bottom-4 z-10 flex p-1 text-xs max-sm:hidden">
-      <button type="button" aria-label="Find" title="Find something in the diagram" onClick={() => openPanel("search")} className={button}>
+    <div className="panel absolute right-4 bottom-4 z-10 flex p-1.5 text-xs max-sm:hidden">
+      <button type="button" aria-label="Find" title="Find something in the diagram" onClick={() => openPanel("search")} className={`${button} max-lg:hidden`}>
         <Search />
       </button>
-      <span aria-hidden className="mx-1 my-1.5 w-px bg-border" />
+      <span aria-hidden className="mx-1 my-1.5 w-px bg-border max-lg:hidden" />
       <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoomOut()} className={button}>
         <Minus />
       </button>
-      <button type="button" title="Zoom to 100%" onClick={() => zoomTo(1, { duration: 200 })} className={`${button} w-12`}>
+      <button type="button" title="Zoom to 100%" onClick={() => zoomTo(1, { duration: 200 })} className={`${button} w-12 max-lg:hidden`}>
         {Math.round(zoom * 100)}%
       </button>
       <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoomIn()} className={button}>

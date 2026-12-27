@@ -8,7 +8,8 @@ import { Canvas } from "@/features/canvas/components/canvas";
 import { DiagramActionsProvider } from "@/features/diagram/diagram-actions";
 import { TopologyProvider } from "@/features/diagram/store/topology-provider";
 import { RunButton } from "@/features/run/components/run-button";
-import { RunDock } from "@/features/run/components/run-dock";
+import { Player } from "@/features/run/components/player";
+import { ResultCard } from "@/features/run/components/result-card";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
@@ -53,8 +54,9 @@ export function ShareViewer({
               </header>
               <main className="relative min-h-0 flex-1 bg-(--canvas)">
                 <Canvas />
+                <ResultCard />
+                <Player />
               </main>
-              <RunDock />
             </div>
           </DiagramActionsProvider>
         </ReactFlowProvider>

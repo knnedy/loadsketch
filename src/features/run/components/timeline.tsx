@@ -2,48 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { formatRateCompact } from "@/lib/simulation/capacity";
-import { formatLatency } from "@/lib/simulation/latency-display";
 import type { Frame } from "@/lib/simulation/types";
 import { clock, perSecond } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import { useRun } from "../run-provider";
-import { SPEEDS } from "../store/run-store";
 import { useGoTo } from "../use-run-actions";
-import { Details } from "./details";
 import { linePath, peaksOf } from "./load-chart";
-import { Traffic } from "./traffic";
 
 const lostIn = ({ totals }: Frame) => totals.dropped + totals.lost;
 const place = (second: number) => `${((second - 1) / (SECONDS - 1)) * 100}%`;
-
-const percent = (share: number) =>
-  `${share < 1 ? Math.min(99.9, Math.floor(share * 1000) / 10) : 100}%`;
-
-// The whole run in three figures. The first two also name the colours.
-function Totals() {
-  const findings = useRun((s) => s.findings);
-  const summary = useRun((s) => s.run.summary);
-  if (!summary) return <span>&nbsp;</span>;
-  const { answered, lost } = findings;
-  const p99 = summary.latency?.p99;
-  const items: { name: string; value: string; sign?: string; hot?: boolean }[] = [
-    { name: "answered", value: percent(answered), sign: "var(--answered)" },
-    { name: "lost", value: formatRateCompact(lost), sign: "var(--hot-fill)", hot: lost >= 1 },
-  ];
-  if (p99) items.push({ name: "slowest 1%", value: formatLatency(p99) });
-  return (
-    <ul aria-label="The whole run" className="flex min-w-0 gap-5 overflow-hidden whitespace-nowrap max-sm:gap-3">
-      {items.map(({ name, value, sign, hot }) => (
-        <li key={name} className="flex items-baseline gap-1.5 last:min-w-0">
-          {sign && <span aria-hidden className="size-2 self-center rounded-xs" style={{ background: sign }} />}
-          <span className={`font-semibold ${hot ? "text-(--hot)" : ""}`}>{value}</span>
-          <span className="truncate text-muted-foreground">{name}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function Scrubber() {
   const frames = useRun((s) => s.run.frames);
@@ -75,9 +42,9 @@ export function Scrubber() {
   const peek = hover ? frames[hover - 1] : null;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="relative min-w-0 flex-1">
       <div
-        className="relative min-h-12 flex-1 rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
+        className="relative h-8 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           const share = (event.clientX - box.left) / box.width;
@@ -91,16 +58,16 @@ export function Scrubber() {
             preserveAspectRatio="none"
             className="absolute inset-0 size-full">
             <path d={`${drawn.sent}L100,100L0,100Z`} fill="var(--hot-fill)" />
-            <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--background)" />
+            <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--card)" />
             <path d={`${drawn.answered}L100,100L0,100Z`} fill="var(--answered)" opacity=".24" />
             <path d={drawn.answered} fill="none" stroke="var(--answered)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
           </svg>
         )}
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-(--now) bg-background opacity-50" />
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-(--now) bg-(--card) opacity-55" />
         {outages.map(({ id, from, until }) => (
           <span
             key={id}
-            className="outage pointer-events-none absolute inset-y-0 flex items-end overflow-hidden p-1 text-[11px] leading-4 font-medium whitespace-nowrap"
+            className="outage pointer-events-none absolute inset-y-0 flex items-end overflow-hidden p-0.5 text-[11px] leading-4 font-medium whitespace-nowrap"
             style={{
               left: `${(from / SECONDS) * 100}%`,
               width: `${((until - from) / SECONDS) * 100}%`,
@@ -144,18 +111,13 @@ export function Scrubber() {
         />
       </div>
       <div aria-hidden className="mt-1 h-1 rounded-full bg-(--track)" style={{ background: drawn?.strip }} />
-      <div aria-hidden className="mt-1 flex justify-between text-[11px] leading-4 text-muted-foreground">
-        {[0, 1, 2, 3, 4, 5].map((minute) => (
-          <span key={minute}>{minute}:00</span>
-        ))}
-      </div>
       {problem && (
         <button
           type="button"
           aria-label={problem.title}
           title={problem.title}
           onClick={() => goTo({ kind: "node", id: problem.id }, problem.second)}
-          className="press absolute bottom-3.75 z-10 size-3.5 -translate-x-1/2 rounded-full border-2 border-background bg-(--hot-fill) after:absolute after:-inset-2"
+          className="press absolute -bottom-1.25 z-10 size-3.5 -translate-x-1/2 rounded-full border-2 border-(--card) bg-(--hot-fill) after:absolute after:-inset-2"
           style={{ left: place(problem.second) }}
         />
       )}
@@ -178,69 +140,5 @@ export function PlayButton() {
       className="press grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background hover:opacity-90 disabled:opacity-40">
       <Sign className={`size-3.5 fill-current ${playing ? "" : "translate-x-px"}`} />
     </button>
-  );
-}
-
-// The same timeline as one thin line, for when the run is closed.
-export function MiniTrack() {
-  const { problem } = useRun((s) => s.findings);
-  const second = useRun((s) => s.second);
-  const seek = useRun((s) => s.seek);
-  return (
-    <span className="relative h-1 w-56 rounded-full bg-(--track) has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring">
-      <span className="block h-full w-(--now) rounded-full bg-foreground" />
-      {problem && (
-        <span
-          aria-hidden
-          className="absolute top-1/2 size-2.5 -translate-1/2 rounded-full border-2 border-background bg-(--hot-fill)"
-          style={{ left: place(problem.second) }}
-        />
-      )}
-      <input
-        type="range"
-        aria-label="Time in the run"
-        aria-valuetext={clock(second)}
-        min={1}
-        max={SECONDS}
-        value={second}
-        onChange={(event) => seek(Number(event.target.value))}
-        className="absolute inset-x-0 -inset-y-2 cursor-ew-resize opacity-0"
-      />
-    </span>
-  );
-}
-
-export function Timeline() {
-  const second = useRun((s) => s.second);
-  const speed = useRun((s) => s.speed);
-  const setSpeed = useRun((s) => s.setSpeed);
-  return (
-    <>
-      <div className="mb-3 flex shrink-0 items-center gap-3 sm:max-xl:pr-9">
-        <PlayButton />
-        <span className="text-sm font-semibold">
-          {clock(second)}
-          <span className="font-normal text-muted-foreground"> / {clock(SECONDS)}</span>
-        </span>
-        <div role="group" aria-label="Speed" className="flex text-xs font-medium max-sm:hidden">
-          {SPEEDS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={speed === value}
-              onClick={() => setSpeed(value)}
-              className="press h-7 min-w-8 rounded-md px-1.5 text-muted-foreground hover:text-foreground aria-pressed:bg-(--track) aria-pressed:text-foreground">
-              {value}×
-            </button>
-          ))}
-        </div>
-        <span className="ml-auto"><Traffic /></span>
-      </div>
-      <Scrubber />
-      <div className="mt-2 flex shrink-0 items-center gap-3">
-        <Totals />
-        <Details />
-      </div>
-    </>
   );
 }

@@ -1,8 +1,10 @@
+/* Floats over the canvas and ends above the zoom bar, so nothing moves. */
 .side-panel {
-  position: relative;
+  position: absolute;
+  inset: 12px 12px 88px auto;
+  z-index: 30;
   width: var(--side);
-  flex-shrink: 0;
-  border-left: 1px solid var(--border);
+  overflow: hidden;
 }
 @media (max-width: 1023px) {
   .side-panel {
@@ -11,10 +13,6 @@
     z-index: 40;
     width: auto;
     height: min(62dvh, 560px);
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    box-shadow: var(--lift);
   }
 }
 

@@ -83,7 +83,7 @@
   /* How far the run on screen has come. */
   --now: 0%;
   /* The settings and both ends of the run share one width, so they line up. */
-  --side: 320px;
+  --side: 304px;
 }
 
 .dark {
@@ -116,7 +116,7 @@
 
 @media (min-width: 1600px) {
   :root {
-    --side: 360px;
+    --side: 336px;
   }
 }
 

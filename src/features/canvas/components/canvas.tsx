@@ -79,7 +79,6 @@ export function Canvas() {
       tab: "components",
       at: { x, y: y - CARD.height / 2 },
       after: link.fromNode!.id,
-      once: true,
     });
   };
 

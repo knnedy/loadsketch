@@ -40,7 +40,7 @@ function NodeItems({ id }: { id: string }) {
       {single && !readOnly && (
         <Item
           icon={<Plus />}
-          onSelect={() => openLibrary({ tab: "components", after: id, once: true })}>
+          onSelect={() => openLibrary({ tab: "components", after: id })}>
           Add after this
         </Item>
       )}
@@ -108,7 +108,7 @@ function CanvasItems({ at }: { at?: Point }) {
       <Item
         icon={<Plus />}
         keys={["mod", "K"]}
-        onSelect={() => openLibrary({ tab: "components", at, once: true })}>
+        onSelect={() => openLibrary({ tab: "components", at })}>
         Add a component here
       </Item>
       <Item icon={<StickyNote />} onSelect={() => addNote(at)}>

@@ -1,12 +1,9 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
-import { ChevronUp } from "lucide-react";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
 import { Section } from "@/components/controls";
 import { clock } from "@/lib/simulation/recording";
-import { Scroll } from "@/components/scroll";
 import { useRun } from "../run-provider";
 import { useGoTo } from "../use-run-actions";
 import { Nearby } from "./nearby";
@@ -46,7 +43,7 @@ function SlowPath() {
   );
 }
 
-function Totals() {
+function Numbers() {
   const summary = useRun((s) => s.run.summary);
   if (!summary) return null;
   const { latency } = summary;
@@ -93,39 +90,25 @@ function Totals() {
 
 // Everything about the run that the first look leaves out.
 export function Details() {
-  const run = useRun((s) => s.run);
-  if (!run.summary) return null;
+  const looped = useRun((s) => s.run.looped);
   return (
-    <Popover.Root>
-      <Popover.Trigger className="press -my-1 -mr-2 ml-auto flex h-7 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground data-popup-open:bg-(--hover) data-popup-open:text-foreground">
-        More
-        <ChevronUp className="size-3.5" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner side="top" align="end" sideOffset={8} className="z-50">
-          <Popover.Popup className="panel pop flex max-h-[min(70dvh,560px)] w-88 max-w-[94vw] origin-(--transform-origin) flex-col overflow-hidden text-[13px] outline-none">
-            <Popover.Title className="sr-only">More about this run</Popover.Title>
-            <Scroll className="flex-1 [&_section:first-child]:border-t-0">
-              <div className="p-4 xl:hidden">
-                <Nearby />
-              </div>
-              <SlowPath />
-              <Totals />
-              <Section title="How this is worked out">
-            <p className="text-xs leading-4.5 text-muted-foreground">
-              The run is simulated in steps of 0.1 seconds with average traffic,
-              so read it as the shape of a failure and not a forecast.
-              Capacities are assumptions until you set them. Response times are
-              estimates: each component works on capacity × time per request at
-              once, and components are slow independently of each other. Waiting
-              only adds time where there is a waiting line.
-              {run.looped && " Work that goes round a loop arrives one step later."}
-            </p>
-              </Section>
-            </Scroll>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+    <>
+      <div className="p-4">
+        <Nearby />
+      </div>
+      <SlowPath />
+      <Numbers />
+      <Section title="How this is worked out">
+        <p className="text-xs leading-4.5 text-muted-foreground">
+          The run is simulated in steps of 0.1 seconds with average traffic, so
+          read it as the shape of a failure and not a forecast. Capacities are
+          assumptions until you set them. Response times are estimates: each
+          component works on capacity × time per request at once, and components
+          are slow independently of each other. Waiting only adds time where
+          there is a waiting line.
+          {looped && " Work that goes round a loop arrives one step later."}
+        </p>
+      </Section>
+    </>
   );
 }

@@ -12,28 +12,24 @@ One place for each job, so nothing is said twice and nothing covers the diagram.
 Some people only want the drawing. **Run** adds the traffic, the charts and the results,
 and **Stop** goes back to the design.
 
-- **Left is what you design with,** and it stays short: one Add button, templates, group,
-  note, tidy up, undo and redo. Component types belong in the library, which opens over
-  the canvas and stays, to add several. This side is as tall as the window, so nothing
-  in it moves when the run opens or closes.
-- **Right is what you selected,** and only then. Placing a component doesn't open it, so
-  several can be added in a row. Closing it moves the diagram back.
-- **The bottom is what happened,** only while running, left to right: what broke and
-  what to do, the timeline with its totals, and what came close. "More" has where time
-  goes, every number and how they are worked out. It closes to one line that keeps play
-  and the headline.
+- **The canvas fills the window.** Everything else floats over it, so nothing on it moves
+  when something opens. There is no sidebar.
+- **The bar at the bottom is what you are doing.** While designing: one Add button,
+  templates, group, note, tidy up, undo and redo. While running it becomes the player:
+  play, the timeline, speed and traffic.
+- **The library** opens above that bar and closes after one pick, a drag or a click away.
+- **Top left is what happened,** only while running: what broke, what to do and three
+  figures. "More" has what came close, where time goes, every number and how they are
+  worked out. Closed, it keeps the headline.
+- **Right is what you selected,** and only then. Placing a component doesn't open it.
+  Closing it moves the diagram back.
 - **The top** has the project: menu, name, run, export and share.
-- **The corner of the canvas** is for getting around: find, zoom and show everything.
-- **The diagram gets everything else.** It opens whole, never above 100% and with
-  room around it. Adding a component never changes the zoom. Command \ leaves only the canvas.
-- **Edges line up.** The logo, the tools and the answer start together on the left. The
-  settings and the last part of the run have the same width.
-- Tools are white around a grey canvas, so the white cards stand out. Its dots keep their
-  size at every zoom, so they can always be seen.
+- **Bottom right** is for getting around: find, zoom and show everything.
+- **The diagram opens whole,** never above 100% and with room around it. Adding a
+  component never changes the zoom. Command \ hides the settings and the results.
+- Its dots keep their size at every zoom, so they can always be seen.
 - **Cards are small,** 176 by 104, so five fit side by side at full size.
-- **Small screens:** under 1280px what came close moves into "More". On a phone the run
-  is stacked below the diagram, settings are a sheet, and the tools become one add
-  button.
+- **Small screens:** settings are a sheet, and the results start as their headline.
 
 ## How it helps
 

@@ -104,8 +104,8 @@ export function Answer() {
   const { tone, title, why, next, other } = useAnswer();
   return (
     <>
-      <h2 aria-live="polite" className="flex gap-2.5 text-[17px] leading-5.5 font-semibold tracking-[-0.015em] text-balance">
-        <Sign tone={tone} className="mt-0.5" />
+      <h2 aria-live="polite" className="flex gap-2 pr-7 text-[15px] leading-5 font-semibold tracking-[-0.015em] text-balance">
+        <Sign tone={tone} className="mt-px" />
         {title}
       </h2>
       <p role="status" className="mt-1.5 leading-4.5 text-pretty text-muted-foreground">

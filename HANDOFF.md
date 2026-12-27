@@ -69,6 +69,8 @@ was learned from the directions they turned down (`da9c6fb`, `0b46711`, `228c5d4
 - [x] After the user's review: a project opens as a design, and runs only on request.
   Export has its own button, and undo and redo sit with the tools. Component types on the
   sidebar were tried and rejected as crowded. Cards are smaller and never open enlarged
+- [x] The sidebar and the run panel are gone. One bar floats at the bottom, as in the
+  original app, and turns into the player. The results are a card that closes
 
 Editing, files, templates, history, saving, conflicts between tabs, outages and share links
 were tested in a browser against a throwaway Postgres.
@@ -79,8 +81,9 @@ Agreed with the user, in this order:
 
 1. Components: more of them, and a logo for each. Four point to logos that don't exist, and
    several share one. Let people make their own. Ship the logos with the app
-2. The other pages: home, sign-in, projects, empty, loading and error
-3. Stage 5, features. It starts with a plan
+2. Templates: good examples, once the components are done
+3. The other pages: home, sign-in, projects, empty, loading and error
+4. Stage 5, features. It starts with a plan
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

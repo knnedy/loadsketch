@@ -1,23 +1,19 @@
-/* What broke, when, and what came close. */
-.run-area {
-  display: grid;
-  grid-template: 100% / var(--side) minmax(0, 1fr) var(--side);
-  height: 208px;
-}
-@media (max-width: 1279px) {
-  .run-area {
-    grid-template-columns: var(--side) minmax(0, 1fr);
-  }
+/* Centred between the edges, and clear of the zoom bar on the right. */
+.player {
+  bottom: 16px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(680px, calc(100% - 500px));
 }
 @media (max-width: 1023px) {
-  .run-area {
-    grid-template-columns: 264px minmax(0, 1fr);
+  .player {
+    inset-inline: 16px 148px;
+    width: auto;
   }
 }
 @media (max-width: 639px) {
-  .run-area {
-    display: block;
-    height: auto;
+  .player {
+    inset-inline: 12px;
   }
 }
 
