@@ -127,6 +127,9 @@ component shows the same. Design what people see first, then build.
 The new logo and icons (`src/components/brand.tsx`, `src/app/icon.svg`) are provisional: the user
 will judge them once the name is decided.
 
+The settings of a component and of a link were redesigned (`src/features/workspace/settings`): what it can
+take and its copies lead, connections can be followed, and a link is drawn between its two ends.
+
 The user doubts the name, because it only says that things break. Decide before launch.
 
 ## Open issues by stage

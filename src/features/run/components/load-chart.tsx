@@ -26,6 +26,14 @@ export function linePath(values: number[], top: number) {
     .join("");
 }
 
+// A limit far above the traffic would flatten the line, so it is left out.
+const near = (limit: number, peak: number) => Number.isFinite(limit) && limit < peak * 4;
+
+// Whether the chart below draws the limit, so the words beside it agree.
+export const showsLimit = (frames: Frame[], config: SimNode) =>
+  scales(config) ||
+  near(limitOf(config), Math.max(1, ...frames.map((frame) => frame.nodes[config.id]?.offered ?? 0)));
+
 // One component over the whole run. The dashed line is its limit, and red is
 // the part above it. A queue shows how much is waiting instead.
 export const LoadChart = memo(function LoadChart({
@@ -54,8 +62,7 @@ export const LoadChart = memo(function LoadChart({
       const top = Math.max(peak, ...most) * HEADROOM;
       return { line: linePath(values, top), limitY: null, limits: linePath(most, top) };
     }
-    // A limit far above the traffic would flatten the line, so it is left out.
-    const shown = Number.isFinite(limit) && limit < peak * 4;
+    const shown = near(limit, peak);
     const top = Math.max(peak, shown ? limit : 0) * HEADROOM;
     return {
       line: linePath(values, top),

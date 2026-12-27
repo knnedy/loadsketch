@@ -1,10 +1,21 @@
-/* Floats over the canvas and ends above the zoom bar, so nothing moves. */
+/* Floats over the canvas, as tall as what it says and never over the zoom bar. */
 .side-panel {
   position: absolute;
-  inset: 12px 12px 88px auto;
+  top: 12px;
+  right: 12px;
   z-index: 30;
   width: var(--side);
+  max-height: calc(100% - 100px);
   overflow: hidden;
+  transition:
+    transform 200ms var(--out),
+    opacity 200ms var(--out);
+}
+@starting-style {
+  .side-panel {
+    opacity: 0;
+    transform: translateX(10px);
+  }
 }
 @media (max-width: 1023px) {
   .side-panel {
@@ -12,7 +23,45 @@
     inset: auto 8px 8px;
     z-index: 40;
     width: auto;
-    height: min(62dvh, 560px);
+    max-height: min(62dvh, 560px);
+  }
+  @starting-style {
+    .side-panel {
+      transform: translateY(24px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-panel {
+    transition: none;
+  }
+}
+
+/* One block for each copy, filled as far as it is busy. */
+.copy {
+  position: relative;
+  flex: 1;
+  max-width: 34px;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid var(--tint-line);
+  border-radius: 6px;
+  background: var(--tint);
+}
+.copy[data-spare] {
+  border: 1px dashed var(--line);
+  background: transparent;
+}
+.copy > span {
+  position: absolute;
+  inset: 0;
+  background: var(--fill);
+  transform-origin: bottom;
+  transition: transform 200ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy > span {
+    transition: none;
   }
 }
 

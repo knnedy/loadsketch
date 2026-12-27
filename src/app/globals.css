@@ -85,7 +85,7 @@
   /* How far the run on screen has come. */
   --now: 0%;
   /* The settings and both ends of the run share one width, so they line up. */
-  --side: 304px;
+  --side: 336px;
 }
 
 .dark {
@@ -120,7 +120,7 @@
 
 @media (min-width: 1600px) {
   :root {
-    --side: 336px;
+    --side: 360px;
   }
 }
 
@@ -310,8 +310,35 @@
   box-shadow: 0 1px 3px oklch(0 0 0 / 25%);
 }
 
+/* Switches */
+.switch {
+  flex-shrink: 0;
+  width: 36px;
+  height: 21px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.switch[data-checked] {
+  background: var(--primary);
+}
+.switch-thumb {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
+  transition: transform 160ms var(--out);
+}
+.switch-thumb[data-checked] {
+  transform: translateX(15px);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :is(.press, .pop) {
+  :is(.press, .pop, .switch-thumb) {
     transition: none;
   }
 }

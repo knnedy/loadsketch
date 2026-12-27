@@ -21,7 +21,7 @@ const SAME_EDIT_MS = 800;
 const NOTE_WIDTH = 240;
 // The results on the left and the settings on the right, with their margins.
 const RESULTS = 376;
-const SETTINGS = 360;
+const SETTINGS = 384;
 // The bar at the bottom.
 const BAR = 88;
 // Room kept beside a new component for the next one.

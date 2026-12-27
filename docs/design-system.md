@@ -49,7 +49,10 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 
 In `src/components`:
 
-- `controls.tsx`: buttons, sections, fields, choices and figures of the settings
+- `controls.tsx`: buttons, sections, choices and figures of the settings. `Choice` is for
+  looks, `Options` is for an answer with consequences, which are then all in view
+- `field.tsx`: a number with a slider, or − and + when it is a small count. A setting that
+  can be off has a switch, and its number only shows while it is on
 - `slider.tsx`, `colours.tsx`, `tile.tsx`: a slider, the colour picker, a logo on its tint
 - `brand.tsx`, `theme-button.tsx`: the logo that leads home, and the theme. The same drawing is
   in `src/app/icon.svg`, `favicon.ico` (for older browsers) and `apple-icon.png` (for phones)

@@ -22,7 +22,13 @@ and **Stop** goes back to the design.
   figures. "More" has what came close, where time goes, every number and how they are
   worked out. Closed, it keeps the headline.
 - **Right is what you selected,** and only then. Placing a component doesn't open it.
-  Closing it moves the diagram back.
+  Closing it moves the diagram back. It is as tall as what it says.
+- **A component's settings** open with what it can take, with a block for each copy and
+  the count beside them, so one more shows what it adds. While running, the same place
+  shows how much is in use. Then its numbers, then what it is connected to.
+- **A link's settings** open with the link itself between its two ends, drawn as it is on
+  the canvas, and its label is written on the line. Both ends, and each connection of a
+  component, can be pressed, so a design can be followed without leaving the panel.
 - **The top** has the way back, the project with its menu, run, export and share.
 - **Bottom right** is for getting around: find, zoom and show everything.
 - **The diagram opens whole,** never above 100% and with room around it. Adding a

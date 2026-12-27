@@ -1,15 +1,15 @@
 "use client";
 
-import { Choice, Disclosure, Field, Figures, Section } from "@/components/controls";
+import { Choice, Field, Figures, Options, Section } from "@/components/controls";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRun, useShare } from "@/features/run/run-provider";
 import { protocolPresets } from "@/lib/catalog/protocols";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { EDGE_DEFAULTS } from "@/lib/simulation/presets";
-import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import type { AppEdge } from "@/lib/topology/types";
 import { perSecond } from "@/lib/simulation/recording";
+import { LinkStrip } from "./link-strip";
 
 export function LinkSettings({ edge }: { edge: AppEdge }) {
   const { id, source, target } = edge;
@@ -37,10 +37,20 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
     now?.breaker ?? "off"
   ];
 
+  const rename = (label: string) => edit(`${id}:label`, () => setLabel(id, label));
+
   return (
     <>
+      <LinkStrip
+        source={source}
+        target={target}
+        data={data}
+        waits={waits}
+        hot={failed >= 0.5 && !queue}
+        onLabel={rename}
+      />
       {now && (
-        <div className="p-4">
+        <div className="px-4 pt-1 pb-5">
           <Figures
             items={[
               { name: "Carrying", value: perSecond(now.flow) },
@@ -63,9 +73,36 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
           />
         </div>
       )}
+      <Section title="On the diagram">
+        <div className="flex flex-wrap gap-1.5">
+          {protocolPresets.map((protocol) => (
+            <button
+              key={protocol}
+              type="button"
+              aria-pressed={data.label === protocol}
+              onClick={() => rename(data.label === protocol ? "" : protocol)}
+              className="press h-7.5 rounded-lg border px-2.5 text-xs font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary/6 aria-pressed:text-foreground">
+              {protocol}
+            </button>
+          ))}
+        </div>
+        <Choice
+          label="Arrow"
+          value={data.direction}
+          options={[
+            { value: "forward", label: "One way" },
+            { value: "bidirectional", label: "Both ways" },
+            { value: "none", label: "No arrow" },
+          ]}
+          onChange={(direction) => setDirection(id, direction)}
+        />
+        <p className="text-xs leading-4.5 text-muted-foreground">
+          The label and the arrow only change how the link looks.
+        </p>
+      </Section>
       <Section>
         <Field
-          label={splits ? "Weight" : "Used by"}
+          label={splits ? "Weight" : "Goes through"}
           hint={
             splits
               ? `Gets about ${Math.round(share * 100)}% of what ${from} sends.`
@@ -80,19 +117,19 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
           onReset={() => setShare(id, undefined)}
         />
       </Section>
-      <Section title="After sending">
+      <Section title={queue ? "How the queue sends" : `After calling ${to}`}>
         {queue ? (
-          <p className="text-xs leading-4 text-muted-foreground">
+          <p className="text-xs leading-4.5 text-pretty text-muted-foreground">
             A queue sends only what the other side has room for, and keeps the rest until then. A
             job that fails goes back in the queue and is tried again until it works.
           </p>
         ) : (
-          <Choice
-            label="After sending"
+          <Options
+            label={`After calling ${to}`}
             value={data.style}
             options={[
-              { value: "sync", label: "Waits", hint: `If ${to} fails, ${from} fails too.` },
-              { value: "async", label: "Moves on", hint: `If ${to} loses a request, nobody is told.` },
+              { value: "sync", label: "Waits for the answer", hint: `If ${to} fails, the request fails too.` },
+              { value: "async", label: "Carries on without it", hint: `Faster, but if ${to} loses it, nobody is told.` },
             ]}
             onChange={(style) => setStyle(id, style)}
           />
@@ -104,12 +141,12 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
             label="Tries again"
             hint={
               retries
-                ? `Every retry is extra traffic for ${to}, which can keep it down.`
-                : `A failed call fails the request.`
+                ? `One request can become ${retries + 1} calls, which can keep ${to} down.`
+                : "A failed call fails the request."
             }
-            unit="×"
             min={0}
             max={5}
+            counts
             off="Never"
             value={retries}
             changed={data.retries !== undefined}
@@ -141,13 +178,14 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
             hint={
               threshold
                 ? `Stops calling ${to} once this many calls fail.`
-                : `Off. Turn it on to stop calling ${to} while it fails.`
+                : `Stops calling ${to} while it keeps failing.`
             }
             unit="%"
             min={0}
             max={95}
             step={5}
             off="Off"
+            start={50}
             value={Math.round(threshold * 1000) / 10}
             changed={data.breakerThreshold !== undefined}
             onChange={(next) =>
@@ -186,44 +224,6 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
           )}
         </Section>
       )}
-      <Disclosure
-        title="Label and arrow"
-        aside={data.label}
-        startOpen={!!data.label}>
-        <input
-          aria-label="Label"
-          placeholder="Label, like gRPC"
-          value={data.label ?? ""}
-          maxLength={MAX_LABEL_LENGTH}
-          onChange={(event) => edit(`${id}:label`, () => setLabel(id, event.target.value))}
-          className="h-9 w-full rounded-lg border bg-(--well) px-2.5"
-        />
-        <div className="flex flex-wrap gap-1.5">
-          {protocolPresets.map((protocol) => (
-            <button
-              key={protocol}
-              type="button"
-              aria-pressed={data.label === protocol}
-              onClick={() => setLabel(id, data.label === protocol ? "" : protocol)}
-              className="press h-7 rounded-lg border px-2 text-xs text-muted-foreground hover:bg-(--hover) hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground">
-              {protocol}
-            </button>
-          ))}
-        </div>
-        <Choice
-          label="Arrow"
-          value={data.direction}
-          options={[
-            { value: "forward", label: "One way" },
-            { value: "bidirectional", label: "Both ways" },
-            { value: "none", label: "None" },
-          ]}
-          onChange={(direction) => setDirection(id, direction)}
-        />
-        <p className="text-xs text-muted-foreground">
-          These only change how the link looks.
-        </p>
-      </Disclosure>
     </>
   );
 }

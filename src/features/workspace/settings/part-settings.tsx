@@ -5,32 +5,25 @@ import { Power, PowerOff } from "lucide-react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { NodeConfigPatch } from "@/features/diagram/store/types";
-import { LoadChart } from "@/features/run/components/load-chart";
-import { useNow, useRun } from "@/features/run/run-provider";
-import { useFix } from "@/features/run/use-run-actions";
-import { formatRateCompact } from "@/lib/simulation/capacity";
-import {
-  estimateNodeLatency,
-  formatLatency,
-  latencyTitle,
-} from "@/lib/simulation/latency-display";
+import { useRun } from "@/features/run/run-provider";
 import type { PresetKey } from "@/lib/simulation/presets";
 import { baseOf, profileFor } from "@/lib/simulation/profiles";
 import type { SimNode } from "@/lib/simulation/types";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { lookOf } from "@/lib/topology/kinds";
-import { clock, limitOf, perSecond, readingOf } from "@/lib/simulation/recording";
+import { clock } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import {
-  Choice,
   Disclosure,
   Field,
-  Figures,
-  primary,
+  Options,
   secondary,
   Section,
+  Toggle,
   type FieldSpec,
 } from "@/components/controls";
+import { Connections } from "./connections";
+import { Lead } from "./lead";
 
 export type Key =
   | "rps"
@@ -52,14 +45,14 @@ const MANY = 1_000_000_000;
 
 export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   rps: { label: "Requests sent", hint: "Before any change in traffic.", unit: "/s", scale: "double", min: 0, max: 160000, limit: MANY },
-  capacity: { label: "Can handle", hint: "Requests each copy finishes per second.", unit: "/s", scale: "double", min: 1, max: 160000, limit: MANY },
-  instances: { label: "Copies", hint: "They share the work equally.", min: 1, max: 20, limit: 10000 },
+  capacity: { label: "Each copy handles", hint: "Requests it finishes per second.", unit: "/s", scale: "double", min: 1, max: 160000, limit: MANY },
+  instances: { label: "Copies", hint: "They share the work.", min: 1, max: 20, limit: 10000, counts: true },
   hitRatio: { label: "Answers itself", hint: "The rest goes on to what's behind it.", unit: "%", min: 0, max: 100, factor: 100 },
-  buffer: { label: "Can keep waiting", hint: "Past this, requests are refused.", scale: "double", min: 0, max: 160000, limit: MANY, off: "None" },
-  timeoutMs: { label: "Gives up after", hint: "Requests that wait longer than this fail.", unit: "ms", scale: "double", min: 0, max: 60000, off: "Never" },
-  rateLimit: { label: "Rate limit", hint: "Refuses anything above this, before it takes up room.", unit: "/s", scale: "double", min: 0, max: 160000, limit: MANY, off: "Off" },
+  buffer: { label: "Can keep waiting", hint: "Past this, requests are refused.", scale: "double", min: 0, max: 160000, limit: MANY, off: "None", start: 1000 },
+  timeoutMs: { label: "Gives up after", hint: "Requests that wait longer than this fail.", unit: "ms", scale: "double", min: 0, max: 60000, off: "Never", start: 1000 },
+  rateLimit: { label: "Rate limit", hint: "Refuses anything above this, before it takes up room.", unit: "/s", scale: "double", min: 0, max: 160000, limit: MANY, off: "Off", start: 1000 },
   rateBurst: { label: "Burst", hint: "Requests let through at once after a quiet moment.", scale: "double", min: 0, max: 160000, limit: MANY, off: "Auto" },
-  maxInstances: { label: "At most", hint: "It never adds more than this.", min: 1, max: 50, limit: 10000 },
+  maxInstances: { label: "At most", hint: "It never adds more.", min: 1, max: 50, limit: 10000, counts: true },
   startupS: { label: "New copy ready after", hint: "Until then it doesn't help.", unit: "s", min: 0, max: 120, step: 5, limit: 600 },
   targetBusy: { label: "Keeps copies busy", hint: "Adds copies above this, and removes them below it.", unit: "%", min: 10, max: 100, step: 5, factor: 100 },
   quietS: { label: "Removes extras after", hint: "How long it has to be quiet first.", unit: "s", min: 0, max: 300, step: 15, limit: 3600 },
@@ -67,17 +60,16 @@ export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   failRate: { label: "Fails anyway", hint: "Requests that fail however busy it is.", unit: "%", min: 0, max: 100, step: 0.5, factor: 100 },
 };
 
-const HOW_MANY = { label: "How many", hint: "They share the work equally." };
-const LEAST = { label: "At least", hint: "It starts with these, and they always run." };
+const LEAST = { label: "At least", hint: "These always run." };
 
 const main: Record<PresetKey, Key[]> = {
   client: ["rps"],
-  cache: ["capacity", "instances", "hitRatio"],
-  loadBalancer: ["capacity", "instances"],
-  gateway: ["capacity", "instances", "rateLimit"],
+  cache: ["capacity", "hitRatio"],
+  loadBalancer: ["capacity"],
+  gateway: ["capacity", "rateLimit"],
   compute: ["capacity", "latencyMs"],
-  database: ["capacity", "instances", "buffer"],
-  queue: ["capacity", "instances", "buffer"],
+  database: ["capacity", "buffer"],
+  queue: ["capacity", "buffer"],
   external: ["latencyMs", "failRate"],
 };
 const every: Key[] = ["buffer", "timeoutMs", "rateLimit", "rateBurst", "latencyMs", "failRate"];
@@ -105,8 +97,7 @@ function moreOf(preset: PresetKey, data: TopologyNodeData, base: SimNode) {
 function specOf(key: Key, preset: PresetKey) {
   const spec = specs[key];
   if (preset !== "queue") return spec;
-  if (key === "capacity") return { ...spec, label: "Can pass on", hint: "Messages each copy sends out per second, if there is room for them." };
-  if (key === "instances") return { ...spec, label: "Copies", hint: "Also called brokers, shards or partitions." };
+  if (key === "capacity") return { ...spec, label: "Each copy passes on", hint: "Messages per second, if there is room for them." };
   if (key === "timeoutMs") return { ...spec, label: "Drops after", hint: "Older messages are thrown away without telling anyone." };
   return spec;
 }
@@ -115,8 +106,8 @@ const KUBERNETES =
   "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/";
 const FIRST_MOST = 10;
 
-// A fixed number of copies, or one that follows the traffic.
-function Copies({
+// Copies that follow the traffic, for the components that can do that.
+function Autoscaling({
   fields,
   least,
   automatic,
@@ -128,31 +119,30 @@ function Copies({
   onChange: (patch: NodeConfigPatch) => void;
 }) {
   return (
-    <Section title="Copies">
-      <Choice
-        label="Number of copies"
-        value={automatic ? "automatic" : "fixed"}
-        options={[
-          { value: "fixed", label: "Fixed", hint: "Always the same number." },
-          { value: "automatic", label: "Automatic", hint: "Adds copies when they get busy, and removes them when it's quiet." },
-        ]}
+    <Section>
+      <Toggle
+        label="Add copies when busy"
+        hint="And remove them when it's quiet."
+        on={automatic}
         onChange={(next) =>
           onChange(
-            next === "automatic"
+            next
               ? { maxInstances: Math.max(FIRST_MOST, least) }
               : { maxInstances: undefined, targetBusy: undefined, startupS: undefined, quietS: undefined },
           )
         }
       />
-      {fields(automatic ? ["instances", "maxInstances", "startupS"] : ["instances"])}
       {automatic && (
-        <p className="text-xs leading-4.5 text-pretty text-muted-foreground">
-          It checks every 15 seconds and at most doubles, or adds 4 if that is more, like Kubernetes.{" "}
-          <a href={KUBERNETES} target="_blank" rel="noreferrer" className="whitespace-nowrap text-primary hover:underline">
-            Read it<span className="sr-only"> (opens in a new tab)</span>
-          </a>{" "}
-          The times and how busy it keeps them are our estimates.
-        </p>
+        <>
+          {fields(["instances", "maxInstances", "startupS"])}
+          <p className="text-xs leading-4.5 text-pretty text-muted-foreground">
+            It checks every 15 seconds and at most doubles, or adds 4 if that is more, like Kubernetes.
+            The times and how busy it keeps them are our estimates.{" "}
+            <a href={KUBERNETES} target="_blank" rel="noreferrer" className="whitespace-nowrap text-primary hover:underline">
+              How Kubernetes does it<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
+        </>
       )}
     </Section>
   );
@@ -238,17 +228,12 @@ function OutageControls({ id, name }: { id: string; name: string }) {
 
 export function PartSettings({ id, data }: { id: string; data: TopologyNodeData }) {
   const update = useTopologyStore((s) => s.updateNodeConfig);
-  const run = useRun((s) => s.run);
-  const firstToBreak = useRun((s) => s.findings.problem?.id === id);
-  const fixing = useRun((s) => s.fixing !== null);
-  const showRun = useTopologyStore((s) => s.showRun);
   const running = useTopologyStore((s) => s.running);
   const { edit } = useDiagram();
-  const fix = useFix();
-  const { config, now } = useNow(id);
-  const { preset } = lookOf(data);
+  const { preset, kind } = lookOf(data);
   const base = baseOf(data.componentId, data.category);
   const source = preset === "client";
+  const choosesLinks = source || preset === "loadBalancer" || preset === "compute" || preset === "gateway";
   const more = moreOf(preset, data, base);
   const changed = more.filter((key) => data[key] !== undefined);
 
@@ -258,7 +243,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
     keys.map((key) => {
       const { factor = 1, ...spec } = {
         ...specOf(key, preset),
-        ...(key === "instances" && preset === "compute" && (data.maxInstances ? LEAST : HOW_MANY)),
+        ...(key === "instances" && LEAST),
       };
       const value = Math.round((data[key] ?? base[key]) * factor * 10) / 10;
       return (
@@ -286,110 +271,32 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
       );
     });
 
-  const reading = config ? readingOf(config, now) : null;
-  const latency = now && !now.down ? estimateNodeLatency(now) : null;
-  const limited = !!config && !source && Number.isFinite(limitOf(config));
-  const lost = now ? now.dropped + now.timedOut : 0;
-  const waiting = !!config?.buffer;
-  const summary = run.summary?.nodes.find((node) => node.id === id);
-  const tooSmall =
-    limited &&
-    !!summary &&
-    summary.firstRefusedAt !== null &&
-    summary.peakUtilization > 0.99 &&
-    // The run below already says this about the first thing to break.
-    !(showRun && firstToBreak);
-
   return (
     <>
-      {config && run.frames.length > 0 && (
-        <div className="p-4">
-          <LoadChart frames={run.frames} config={config} className="h-20" />
-          <p className="mt-2 mb-3.5 text-xs text-muted-foreground">
-            {preset === "queue"
-              ? "Waiting over the run"
-              : source
-                ? "Sent over the run"
-                : "Arriving over the run"}
-            {limited && preset !== "queue" && ". The dashed line is its limit"}
-            {limited && !!now?.copies && ", which moves with its copies"}
-          </p>
-          <Figures
-            items={[
-              { name: source ? "Sending" : "Arriving", value: perSecond(now?.offered ?? 0) },
-              ...(now?.down
-                ? [{ name: "Right now", value: "Down", tone: "hot" as const }]
-                : lost >= 0.5
-                  ? [{ name: "Losing", value: perSecond(lost), tone: "hot" as const }]
-                  : limited
-                    ? [
-                        {
-                          name: "Busy",
-                          value: `${Math.round(Math.min(1, now?.utilization ?? 0) * 100)}%`,
-                          tone: reading?.health === "warm" ? ("warm" as const) : undefined,
-                        },
-                      ]
-                    : []),
-              ...(waiting
-                ? [{ name: "Waiting", value: formatRateCompact(now?.queue ?? 0) }]
-                : []),
-              ...(latency
-                ? [{ name: "Slowest 1%", value: formatLatency(latency.p99) }]
-                : []),
-            ]}
-          />
-          {!!now?.copies && (
-            <p className="mt-2 text-xs">
-              {now.copies === 1 ? "1 copy" : `${now.copies} copies`} running
-              {!!now.starting && `, ${now.starting} more starting`}.
-            </p>
-          )}
-          {latency && (
-            <p title={latencyTitle(latency)} className="mt-2 text-xs text-muted-foreground">
-              Typical answer {formatLatency(latency.p50)}, estimated with
-              everything it calls.
-            </p>
-          )}
-          {tooSmall && (
-            <div className="mt-4 rounded-[10px] bg-(--hot-tint) p-3">
-              <p className="text-[13px] leading-4.5">
-                It gets more than it can handle in this run.
-              </p>
-              <button type="button" disabled={fixing} onClick={() => void fix(id)} className={`${primary} mt-3 w-full disabled:opacity-60`}>
-                {fixing ? "Finding the right size" : "Find the right size"}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <Lead
+        id={id}
+        kind={kind}
+        copies={
+          data.maxInstances
+            ? undefined
+            : {
+                value: data.instances ?? base.instances,
+                changed: data.instances !== undefined,
+                onChange: (next) =>
+                  set("instances", { instances: next === base.instances ? undefined : next }),
+                onReset: () => set("instances", { instances: undefined }),
+              }
+        }
+      />
       <Section>{fields(mainOf(preset, base))}</Section>
       {preset === "compute" && (
-        <Copies
+        <Autoscaling
           fields={fields}
           least={data.instances ?? base.instances}
           automatic={!!data.maxInstances}
           onChange={(patch) => set("maxInstances", patch)}
         />
       )}
-      {!source && <Origin data={data} />}
-      {(source || preset === "loadBalancer" || preset === "compute" || preset === "gateway") && (
-        <Section title="Sends each request to">
-          <Choice
-            label="Where requests go"
-            value={data.fanout ?? base.fanout}
-            options={[
-              { value: "all", label: "Every link", hint: "Like a server that calls a cache and a payment service." },
-              { value: "split", label: "One of them", hint: "Like a load balancer. Each link's weight sets its part." },
-            ]}
-            onChange={(fanout) =>
-              edit(`${id}:fanout`, () =>
-                update(id, { fanout: fanout === base.fanout ? undefined : fanout }),
-              )
-            }
-          />
-        </Section>
-      )}
-      {running && !source && <OutageControls id={id} name={data.label} />}
       {more.length > 0 && (
         <Disclosure
           title="More settings"
@@ -398,6 +305,25 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
           {fields(more)}
         </Disclosure>
       )}
+      <Connections id={id} what={preset === "queue" ? "messages" : "requests"} source={source}>
+        {choosesLinks && (
+          <Options
+            label="Where each request goes"
+            value={data.fanout ?? base.fanout}
+            options={[
+              { value: "all", label: "Each request goes to all of them", hint: "Like a server that calls a cache and a payment service." },
+              { value: "split", label: "Each request goes to one of them", hint: "Like a load balancer. The weight on each link sets its part." },
+            ]}
+            onChange={(fanout) =>
+              edit(`${id}:fanout`, () =>
+                update(id, { fanout: fanout === base.fanout ? undefined : fanout }),
+              )
+            }
+          />
+        )}
+      </Connections>
+      {running && !source && <OutageControls id={id} name={data.label} />}
+      {!source && <Origin data={data} />}
     </>
   );
 }

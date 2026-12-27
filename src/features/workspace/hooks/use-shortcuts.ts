@@ -9,7 +9,7 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     target instanceof HTMLTextAreaElement ||
-    (target instanceof HTMLInputElement && target.type !== "range"));
+    (target instanceof HTMLInputElement && !["range", "radio", "checkbox"].includes(target.type)));
 
 // The keys listed in `src/lib/shortcuts.ts`.
 export function useShortcuts() {
@@ -41,7 +41,8 @@ export function useShortcuts() {
       else if (key === "\\") does(diagram.toggleFocus);
       return;
     }
-    const button = event.target instanceof HTMLButtonElement;
+    // Space already presses these.
+    const button = event.target instanceof Element && !!event.target.closest("button, input, [role=switch]");
     if (key === "escape") {
       if (library) openLibrary(null);
       else diagram.select([]);
