@@ -1,0 +1,59 @@
+/* Large soft folds in two corners, each lit along its rim. */
+.auth-backdrop {
+  --fold: oklch(0.88 0.06 195);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dark .auth-backdrop {
+  --fold: oklch(0.42 0.08 198);
+}
+.auth-fold {
+  position: absolute;
+  width: 110rem;
+  height: 110rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 72%,
+    color-mix(in oklch, var(--fold) 70%, transparent) 99.6%,
+    transparent
+  );
+  mask-image: linear-gradient(to right, transparent, black 45%, transparent);
+}
+.auth-fold:nth-child(1) {
+  top: 38%;
+  left: 62%;
+}
+.auth-fold:nth-child(2) {
+  top: 46%;
+  left: 72%;
+  opacity: 0.8;
+}
+.auth-fold:nth-child(3) {
+  top: 55%;
+  left: 83%;
+  opacity: 0.6;
+}
+.auth-fold:nth-child(4) {
+  right: 68%;
+  bottom: 52%;
+  rotate: 180deg;
+}
+.auth-fold:nth-child(5) {
+  right: 79%;
+  bottom: 60%;
+  rotate: 180deg;
+  opacity: 0.7;
+}
+/* On a phone they stay under the form. */
+@media (width < 48rem) {
+  .auth-fold:nth-child(-n + 3) {
+    translate: -34rem 34dvh;
+  }
+  .auth-fold:nth-child(n + 4) {
+    display: none;
+  }
+}

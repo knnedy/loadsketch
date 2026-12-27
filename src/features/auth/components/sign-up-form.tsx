@@ -1,53 +1,39 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { Check } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import {
   AuthError,
   AuthField,
   AuthHeading,
+  AuthKeeps,
   AuthSubmitButton,
-  AuthSwitch,
+  useAuthForm,
 } from "./auth-form-parts";
 
 const MIN_PASSWORD_LENGTH = 8;
 
 export function SignUpForm({ redirectTo }: { redirectTo: string }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    setError(null);
-    setPending(true);
-
-    const { error: signUpError } = await authClient.signUp.email({
-      name: String(formData.get("name")),
-      email: String(formData.get("email")),
-      password: String(formData.get("password")),
-    });
-
-    if (signUpError) {
-      setError(signUpError.message ?? "Couldn't create your account.");
-      setPending(false);
-      return;
-    }
-
-    router.push(redirectTo);
-    router.refresh();
-  }
+  const [longEnough, setLongEnough] = useState(false);
+  const signIn = `/sign-in?redirect=${encodeURIComponent(redirectTo)}`;
+  const { pending, problem, submit } = useAuthForm(redirectTo, (form) =>
+    authClient.signUp.email({
+      name: String(form.get("name")),
+      email: String(form.get("email")),
+      password: String(form.get("password")),
+    }),
+  );
 
   return (
     <>
-      <AuthHeading title="Create your account">
-        {redirectTo.startsWith("/design")
-          ? "Your design comes with you, and opens on any computer."
-          : "Save your diagrams and open them anywhere."}
-      </AuthHeading>
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <AuthHeading
+        title="Create your account"
+        question="Already have one?"
+        href={signIn}
+        link="Sign in"
+      />
+      <form onSubmit={submit} className="space-y-5">
         <AuthField
           id="name"
           label="Name"
@@ -68,17 +54,19 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
           type="password"
           autoComplete="new-password"
           minLength={MIN_PASSWORD_LENGTH}
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          onChange={(event) => setLongEnough(event.target.value.length >= MIN_PASSWORD_LENGTH)}
+          hint={
+            <span className={`flex items-center gap-1 ${longEnough ? "text-foreground" : ""}`}>
+              {longEnough && <Check aria-hidden className="size-3.5 text-(--ok)" />}
+              At least {MIN_PASSWORD_LENGTH} characters
+            </span>
+          }
           required
         />
-        {error && <AuthError message={error} />}
+        {problem && <AuthError problem={problem} signIn={signIn} />}
         <AuthSubmitButton pending={pending}>Create account</AuthSubmitButton>
       </form>
-      <AuthSwitch
-        question="Already have an account?"
-        href={`/sign-in?redirect=${encodeURIComponent(redirectTo)}`}>
-        Sign in
-      </AuthSwitch>
+      <AuthKeeps redirectTo={redirectTo} />
     </>
   );
 }

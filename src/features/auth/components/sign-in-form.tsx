@@ -1,48 +1,32 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import {
   AuthError,
   AuthField,
   AuthHeading,
+  AuthKeeps,
   AuthSubmitButton,
-  AuthSwitch,
+  useAuthForm,
 } from "./auth-form-parts";
 
 export function SignInForm({ redirectTo }: { redirectTo: string }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    setError(null);
-    setPending(true);
-
-    const { error: signInError } = await authClient.signIn.email({
-      email: String(formData.get("email")),
-      password: String(formData.get("password")),
-    });
-
-    if (signInError) {
-      setError(signInError.message ?? "Couldn't sign in. Please try again.");
-      setPending(false);
-      return;
-    }
-
-    router.push(redirectTo);
-    router.refresh();
-  }
+  const { pending, problem, submit } = useAuthForm(redirectTo, (form) =>
+    authClient.signIn.email({
+      email: String(form.get("email")),
+      password: String(form.get("password")),
+    }),
+  );
 
   return (
     <>
-      <AuthHeading title="Sign in to Faultscape">
-        Your diagrams are where you left them.
-      </AuthHeading>
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <AuthHeading
+        title="Sign in to Faultscape"
+        question="New here?"
+        href={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}
+        link="Create an account"
+      />
+      <form onSubmit={submit} className="space-y-5">
         <AuthField
           id="email"
           label="Email"
@@ -58,14 +42,10 @@ export function SignInForm({ redirectTo }: { redirectTo: string }) {
           autoComplete="current-password"
           required
         />
-        {error && <AuthError message={error} />}
+        {problem && <AuthError problem={problem} signIn="/sign-in" />}
         <AuthSubmitButton pending={pending}>Sign in</AuthSubmitButton>
       </form>
-      <AuthSwitch
-        question="New here?"
-        href={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}>
-        Create an account
-      </AuthSwitch>
+      <AuthKeeps redirectTo={redirectTo} />
     </>
   );
 }

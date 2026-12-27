@@ -148,6 +148,7 @@ The top bar has the name and whether it is saved as one block, and Run as its on
 phone, signing in is in the project menu. In a run the view fits between the results and the settings
 (`fitBetween` in `diagram-actions.tsx`), unless cards would get smaller than 55%.
 The theme follows the device, with one button between light and dark (`src/components/theme-button.tsx`).
+Sign-in and sign-up are one centred column on soft folds, with no diagram (`src/app/(auth)/layout.tsx`).
 
 The user doubts the name, because it only says that things break. Decide before launch.
 

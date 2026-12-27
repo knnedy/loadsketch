@@ -1,15 +1,83 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Mark } from "@/components/brand";
 import { primary } from "@/components/controls";
 
-export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
+export interface AuthProblem {
+  text: string;
+  // They have an account already, so the other page is the way on.
+  signIn?: boolean;
+}
+
+const problems: Record<string, AuthProblem> = {
+  INVALID_EMAIL_OR_PASSWORD: { text: "That email and password don’t go together. Check both and try again." },
+  USER_ALREADY_EXISTS: { text: "This email already has an account.", signIn: true },
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { text: "This email already has an account.", signIn: true },
+};
+const UNREACHED: AuthProblem = { text: "Couldn’t reach the server. Check your connection and try again." };
+
+type Answer = { error: { code?: string; message?: string; status?: number } | null };
+
+// Sends the form, and goes on once it is accepted. It stays busy until the next
+// page is there, so nobody presses twice.
+export function useAuthForm(redirectTo: string, send: (form: FormData) => Promise<Answer>) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<AuthProblem | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setProblem(null);
+    setPending(true);
+    const answer = await send(form).catch(() => null);
+    if (answer && !answer.error) {
+      router.push(redirectTo);
+      router.refresh();
+      return;
+    }
+    const error = answer?.error;
+    setPending(false);
+    setProblem(
+      error?.status === 429
+        ? { text: "Too many tries. Wait a minute, then try again." }
+        : error?.message
+          ? (problems[error.code ?? ""] ?? { text: error.message })
+          : UNREACHED,
+    );
+  }
+
+  return { pending, problem, submit };
+}
+
+// The mark leads home, and the way to the other page is right under the title.
+export function AuthHeading({
+  title,
+  question,
+  href,
+  link,
+}: {
+  title: string;
+  question: string;
+  href: string;
+  link: string;
+}) {
   return (
-    <div className="mb-8">
-      <h1 className="text-3xl leading-9 font-semibold tracking-tight">{title}</h1>
-      <p className="mt-2 text-sm text-pretty text-muted-foreground">{children}</p>
+    <div className="mb-8 flex flex-col items-center text-center">
+      <Link href="/" aria-label="Faultscape, home" className="press rounded-xl">
+        <Mark className="size-11" />
+      </Link>
+      <h1 className="mt-6 text-[1.75rem] leading-9 font-semibold tracking-tight">{title}</h1>
+      <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
+        {question}{" "}
+        <Link href={href} className="font-medium text-foreground underline decoration-(--line) underline-offset-4 hover:decoration-current">
+          {link}
+        </Link>
+      </p>
     </div>
   );
 }
@@ -32,7 +100,7 @@ export function AuthField({
           name={id}
           type={secret && shown ? "text" : type}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className={`h-11 w-full rounded-lg border bg-(--well) px-3 text-base transition-colors hover:border-(--line) focus-visible:-outline-offset-1! sm:text-sm ${secret ? "pr-12" : ""}`}
+          className={`h-11 w-full rounded-[10px] border bg-(--raised) px-3.5 text-base shadow-xs transition-colors hover:border-(--line) focus-visible:-outline-offset-1! sm:text-sm ${secret ? "pr-12" : ""}`}
           {...props}
         />
         {secret && (
@@ -52,11 +120,19 @@ export function AuthField({
   );
 }
 
-export function AuthError({ message }: { message: string }) {
+export function AuthError({ problem, signIn }: { problem: AuthProblem; signIn: string }) {
   return (
     <p role="alert" className="flex gap-2 rounded-lg bg-(--hot-tint) px-3 py-2.5 text-[13px] leading-4.5 text-(--hot)">
       <CircleAlert className="mt-px size-4 shrink-0" />
-      {message}
+      <span>
+        {problem.text}
+        {problem.signIn && (
+          <>
+            {" "}
+            <Link href={signIn} className="font-medium underline underline-offset-2">Sign in instead</Link>
+          </>
+        )}
+      </span>
     </p>
   );
 }
@@ -72,26 +148,17 @@ export function AuthSubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={`${primary} h-11! w-full text-sm! disabled:cursor-wait disabled:opacity-70`}>
+      className={`${primary} h-11! w-full rounded-[10px]! text-sm! disabled:cursor-wait disabled:opacity-70`}>
       {pending && <LoaderCircle className="animate-spin motion-reduce:animate-none" />}
       {children}
     </button>
   );
 }
 
-export function AuthSwitch({
-  question,
-  href,
-  children,
-}: {
-  question: string;
-  href: string;
-  children: ReactNode;
-}) {
+// For someone who was designing without an account.
+export function AuthKeeps({ redirectTo }: { redirectTo: string }) {
+  if (!redirectTo.startsWith("/design")) return null;
   return (
-    <p className="mt-6 text-center text-sm text-muted-foreground">
-      {question}{" "}
-      <Link href={href} className="font-medium text-primary hover:underline">{children}</Link>
-    </p>
+    <p className="mt-4 text-center text-[13px] text-muted-foreground">The design you have open comes with you.</p>
   );
 }

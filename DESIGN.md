@@ -100,9 +100,12 @@ and **Stop** goes back to the design.
 
 ## Sign-in and sign-up
 
-- **The form leads.** It has a plain side to itself, with one title and one button.
-- The picture beside it says nothing, and small screens leave it out. A failing system with
-  its verdict was tried there, and nobody could tell it was a sign-in page.
+- **The form is the page:** one narrow column in the middle, with the mark, a title, the way
+  to the other page, the fields and one button. The mark leads home, so there is no bar.
+- Behind it are soft folds in two corners. They have nothing to read and nothing to do.
+- **No diagrams here.** Four were tried beside, around and behind the form, and all were
+  turned down. What people came for is the form.
+- What went wrong is said in our own words, with what to do about it.
 
 ## The home page
 
