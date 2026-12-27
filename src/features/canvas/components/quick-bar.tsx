@@ -25,7 +25,7 @@ function Action({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="press grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4">
+      className="press grid size-8 place-items-center max-sm:size-10 rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4">
       {children}
     </button>
   );

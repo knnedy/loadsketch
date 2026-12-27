@@ -14,6 +14,7 @@ import {
 } from "@/features/diagram/store/topology-provider";
 import { Player } from "@/features/run/components/player";
 import { ResultCard } from "@/features/run/components/result-card";
+import { RoomForRun } from "@/features/run/components/room-for-run";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import { isNote } from "@/lib/topology/kinds";
@@ -24,6 +25,7 @@ import { accountPlace, browserPlace } from "../autosave/place";
 import { Dock } from "../frame/dock";
 import { Library } from "../frame/library";
 import { TopBar } from "../frame/top-bar";
+import { Sheet } from "./sheet";
 import { useSettingsView } from "../hooks/use-settings-view";
 import { useShortcuts } from "../hooks/use-shortcuts";
 import { HistoryDialog } from "../panels/history-dialog";
@@ -101,7 +103,7 @@ function Workspace(
         initialVersion={initialVersion}
         user={account?.user}
       />
-      <main className="relative min-h-0 flex-1 overflow-hidden bg-(--canvas)">
+      <main className="relative min-h-0 flex-1 overflow-clip bg-(--canvas)">
         <div className="absolute inset-0" onPointerDownCapture={hold}>
           <Canvas />
         </div>
@@ -110,16 +112,9 @@ function Workspace(
         <Dock />
         <Library userTemplates={account?.userTemplates} />
         {open && (
-          <aside aria-label="Settings" className="side-panel panel flex min-h-0 flex-col">
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => select([])}
-              className="press absolute top-0 right-1/2 z-10 hidden h-6 w-20 translate-x-1/2 place-items-center max-lg:grid">
-              <span className="h-1 w-9 rounded-full bg-(--line)" />
-            </button>
+          <Sheet label="Settings" onClose={() => select([])}>
             <Settings />
-          </aside>
+          </Sheet>
         )}
       </main>
       <Shortcuts />
@@ -134,17 +129,6 @@ function Workspace(
       )}
     </div>
   );
-}
-
-// Small screens start with only the headline of the results.
-function RoomForRun() {
-  const store = useTopologyStoreApi();
-  useState(() =>
-    store.setState({
-      showRun: matchMedia("(min-width: 640px) and (min-height: 560px)").matches,
-    }),
-  );
-  return null;
 }
 
 const never = () => () => {};

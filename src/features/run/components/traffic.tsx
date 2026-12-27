@@ -58,7 +58,7 @@ function Shapes({ base, value, onChange }: { base: LoadProfile; value: Shape | n
   const lines = shapes.map(({ kind }) => factorsOf(reshape(base, kind)));
   const top = Math.max(1, ...lines.flat()) * 1.1;
   return (
-    <div role="radiogroup" aria-label="Shape of the traffic" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div role="radiogroup" aria-label="Shape of the traffic" className="grid grid-cols-4 gap-1.5 sm:gap-2">
       {shapes.map(({ kind, name: title, does }, i) => {
         const line = linePath(lines[i], top);
         return (
@@ -72,13 +72,13 @@ function Shapes({ base, value, onChange }: { base: LoadProfile; value: Shape | n
               onChange={() => onChange(kind)}
               className="sr-only"
             />
-            <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-3 h-12 w-full">
+            <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-2.5 h-9 w-full sm:mt-3 sm:h-12">
               <path d={`${line}L100,100L0,100Z`} fill="var(--answered)" opacity=".18" />
               <path d={line} fill="none" stroke="var(--answered)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
             </svg>
-            <span className="border-t px-3 py-2">
+            <span className="border-t px-1 py-1.5 max-sm:text-center sm:px-3 sm:py-2">
               <span className="block leading-4.5 font-semibold">{title}</span>
-              <span className="block text-xs leading-4 text-muted-foreground">{does}</span>
+              <span className="block text-xs leading-4 text-muted-foreground max-sm:sr-only">{does}</span>
             </span>
           </label>
         );
@@ -103,8 +103,8 @@ export function Traffic() {
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="top" align="end" sideOffset={16} collisionPadding={8} className="z-50">
-          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[94vw] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-[13px] outline-none">
+        <Popover.Positioner side="top" align="end" sideOffset={16} collisionPadding={12} className="z-50">
+          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[calc(100vw-1.5rem)] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-[13px] outline-none">
             <Scroll>
               <div className="space-y-4 p-4">
                 <Popover.Title className="text-sm font-semibold">

@@ -9,7 +9,8 @@
   overflow: hidden;
   transition:
     transform 200ms var(--out),
-    opacity 200ms var(--out);
+    opacity 200ms var(--out),
+    max-height 200ms var(--out);
 }
 @starting-style {
   .side-panel {
@@ -23,7 +24,11 @@
     inset: auto 8px 8px;
     z-index: 40;
     width: auto;
-    max-height: min(62dvh, 560px);
+    --sheet-tall: calc(100dvh - 72px);
+    max-height: min(54dvh, 480px);
+  }
+  .side-panel[data-tall] {
+    max-height: var(--sheet-tall);
   }
   @starting-style {
     .side-panel {

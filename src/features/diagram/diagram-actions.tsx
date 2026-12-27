@@ -10,7 +10,7 @@ import {
 } from "@xyflow/react";
 import type { ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
-import { FIT } from "@/lib/fit-view";
+import { BAR, FIT, READABLE, READING, startView } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
 import { cardOf, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { boxOf, freeSpot, spotOutside, type Point } from "@/lib/topology/placement";
@@ -23,10 +23,8 @@ const NOTE_WIDTH = 240;
 // The results on the left and the settings on the right, with their margins.
 const RESULTS = 376;
 const SETTINGS = 384;
-// The bar at the bottom.
-const BAR = 88;
-// Below this a card is too small to read, so the diagram isn't shrunk to fit.
-const READABLE = 0.55;
+// Narrower than this is a phone.
+const PHONE = 640;
 // Room kept beside a new component for the next one.
 const NEXT = 260;
 
@@ -58,6 +56,7 @@ function createActions(
   const { select } = topology();
 
   const wide = () => (paneOf()?.clientWidth ?? 0) >= 1000;
+  const phone = () => (paneOf()?.clientWidth ?? PHONE) < PHONE;
   const beside = () => ({
     left: wide() && topology().running && topology().showRun ? RESULTS : 0,
     right:
@@ -105,6 +104,44 @@ function createActions(
       () => void flow.fitView({ ...FIT, padding: padding(), duration: calmly() }),
       60,
     );
+  };
+
+  // A narrow window can't show a whole design at a size anyone can read, so it
+  // opens where the traffic starts.
+  const showStart = (moving = true) => {
+    const pane = paneOf();
+    const { nodes } = topology();
+    const parts = nodes.filter(isPart).map((node) => boxOf(node, nodes));
+    if (!pane || !parts.length) return showAll();
+    const first = parts.reduce((a, b) => (b.x < a.x ? b : a));
+    const size = { width: pane.clientWidth, height: pane.clientHeight };
+    const view = startView(flow.getNodesBounds(flow.getNodes()), first, size);
+    void flow.setViewport(view, { duration: moving ? calmly() : 0 });
+  };
+  const tooSmall = () => {
+    return phone() && (wholeView()?.zoom ?? 1) < READABLE;
+  };
+  const showNewDesign = () =>
+    void setTimeout(() => (tooSmall() ? showStart() : showAll()), 60);
+
+  // Puts what is selected in the middle of what a sheet leaves free.
+  const revealAbove = (covered: number) => {
+    const pane = paneOf();
+    const { nodes, edges } = topology();
+    const link = edges.find((edge) => edge.selected);
+    const chosen = nodes.filter((node) => node.selected).map((node) => node.id);
+    const ids = chosen.length || !link ? chosen : [link.source, link.target];
+    if (!pane || !ids.length) return;
+    const view = getViewportForBounds(
+      flow.getNodesBounds(ids),
+      pane.clientWidth,
+      pane.clientHeight - covered,
+      FIT.minZoom,
+      Math.max(flow.getZoom(), READING),
+      // More above, for the bar on a selection and the headline of a run.
+      { x: "16px", top: topology().running ? "124px" : "68px", bottom: "20px" },
+    );
+    return flow.setViewport(view, { duration: calmly() });
   };
 
   // Moves the view only when the item can't be seen, and no further than it
@@ -204,9 +241,14 @@ function createActions(
     select,
     selectAll: () => select(topology().nodes.map((node) => node.id)),
     reveal,
+    revealAbove,
     fitBetween,
     fitAgain,
     showAll,
+    showStart: () => showStart(),
+    // Everywhere else a diagram opens whole.
+    openSmall: () => tooSmall() && showStart(false),
+    isWhole: () => isAt(wholeView()),
     toggleRun: () =>
       keepWhole(() => store.setState((s) => ({ running: !s.running, library: null }))),
     toggleResults,
@@ -216,6 +258,8 @@ function createActions(
       if (topology().running) toggleResults();
     },
     goTo: ({ kind, id }: Target) => {
+      // On a phone the results would lie over it.
+      if (phone()) topology().setShowRun(false);
       if (kind === "node") {
         select([id]);
         reveal(id);
@@ -280,15 +324,15 @@ function createActions(
     },
     addTemplate: (template: Template) => {
       topology().insertTemplate(template);
-      showAll();
+      showNewDesign();
     },
     insert: (nodes: AppNode[], edges: AppEdge[]) => {
       topology().insertTopology(nodes, edges);
-      showAll();
+      showNewDesign();
     },
     replace: (nodes: AppNode[], edges: AppEdge[]) => {
       topology().replaceTopology(nodes, edges);
-      showAll();
+      showNewDesign();
     },
     duplicate: () => {
       const copies = topology()

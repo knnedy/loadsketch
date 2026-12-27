@@ -48,7 +48,10 @@ and **Stop** goes back to the design.
   room for the one selected.
 - Its dots keep their size at every zoom, so they can always be seen.
 - **Cards are small,** 176 by 104, so five fit side by side at full size.
-- **Small screens:** settings are a sheet, and the results start as their headline.
+- **On a phone a design opens where its traffic starts,** large enough to read, because all of
+  it would be too small. One button goes between that and the whole design.
+- **On a phone settings are a sheet,** and what was tapped moves into view above it. Its handle
+  makes it taller, and a swipe down sends it away. The results start as their headline.
 
 ## How it helps
 
