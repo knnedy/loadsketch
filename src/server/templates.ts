@@ -21,7 +21,7 @@ export async function listTemplates(userId: string) {
 
   return rows.map(({ nodes, edges, ...template }) => ({
     ...template,
-    preview: buildProjectPreview(makeRoom(nodes), edges),
+    preview: buildProjectPreview(makeRoom(nodes), edges, { named: true }),
   }));
 }
 

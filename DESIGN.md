@@ -152,8 +152,11 @@ and **Stop** goes back to the design.
 - A 500 opens with one part already down. It offers to try again and shows an error code.
 - Three small cards with a broken line were tried first. They looked like any other page.
 - **Loading** keeps the frame of the page, and says so only after 0.4 s.
-- **An empty canvas** asks what you are designing and offers three examples. It has no
-  second Add button.
+- **An empty canvas** asks what you are designing and offers three examples. They are small
+  systems on large cards, so their logos can be recognised. It has no second Add button.
+- **Templates are looked at one at a time,** like the examples on the projects page: names and
+  logos on one side, and on the other a picture large enough to read. Your own come first.
+  A grid of small pictures was tried, and nobody could tell them apart.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.
