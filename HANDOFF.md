@@ -42,7 +42,8 @@ The inspector, run summary and canvas were compared in a browser with commit
 - [x] Diagrams with loops can run (finding 6)
 - [x] `version` and `run_settings` on `topologies`. All migrations are now one file,
   `0000_init`, which needs an empty database.
-  The user has migrated their database. New changes need new migration files.
+  Until launch there is only ever this one file and one snapshot: a change makes them again, and the
+  user empties their database and migrates. After launch, changes need new files.
 - [x] Two tabs no longer overwrite each other (finding 8)
 - [x] Run settings are saved and shared (finding 7)
 - [x] Runs stay responsive on large diagrams (finding 11)
@@ -160,8 +161,8 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** the rest of Stage 6 below. The user has to run the new migration, `0001_rate_limits`, on their own
-database: until then signing in fails in a production build. Try the phone on a real one.
+**Next:** the rest of Stage 6 below. `0000_init` was made again with `rate_limits` in it, so the user has to
+empty their own database and migrate. Try the phone on a real one.
 
 ## Open issues by stage
 
