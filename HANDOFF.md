@@ -4,8 +4,8 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 5 are done.** Stage 6, screens and launch, needs a plan and the user's approval
-  first. The research is in `docs/STATUS.md`.
+- **Stages 0 to 5 are done.** Stage 6, launch at `loadsketch.kennedymwendwa.com`, is approved and under
+  way. The research is in `docs/STATUS.md`.
 - Branch: `rebuild/foundation`, pushed when Stage 5 ended. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -160,7 +160,8 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** write the Stage 6 plan and wait for approval. The desktop and phone UI are done. Try the phone on a real one.
+**Next:** the rest of Stage 6 below. The user has to run the new migration, `0001_rate_limits`, on their own
+database: until then signing in fails in a production build. Try the phone on a real one.
 
 ## Open issues by stage
 
@@ -190,16 +191,22 @@ Every issue found goes in the stage that will fix it. Details are in
 - [ ] Dragging from the library doesn't work on touch screens. Tapping does
 - [ ] Text sizes are written by hand in components instead of coming from tokens
 - [ ] No `.env.example` or LICENSE
-- [ ] A missing project answers 200 instead of 404, because its loading screen is sent
-  first. Only people who are signed in can get there
-- [ ] No security headers in `next.config.ts`
-- [ ] Try saving an image in Firefox and Safari. It draws from a `data:` picture, which the
-  security headers have to allow
+- [x] A missing project answered 200 instead of 404. Its layout now checks before the loading
+  screen is sent
+- [x] Security headers in `next.config.ts`. Inline scripts are allowed, because forbidding them would
+  make every page wait for the server
+- [x] Saving and copying an image works in Chromium, Firefox and WebKit. WebKit drew shadows as grey
+  blocks, so pictures made there have none. Real Safari still has to be tried
+- [x] A sign-in form sent before the page was ready put the password in the address, and the cursor
+  jumped back to the first field once it was
 - [ ] A long link label hides behind the cards when they are close
-- [ ] No component, server action or browser tests in the repo
+- [x] Browser tests in `e2e/`, run with `pnpm test:browser`. They need `E2E_DATABASE_URL`, an empty
+  database made for tests, and a build
 - [ ] Check the first CI run on GitHub
-- [ ] One test of the limits (`limits.test.ts`, "agrees with the engine's own climb") can pass its
-  20 seconds on a busy computer, so watch it in CI
+- [x] One slow test of the limits has its own time limit of 90 seconds
+- [x] The database connection is set up for many short-lived servers (`src/server/db/index.ts`)
+- [x] Sign-in attempts were counted in memory, so each server on Vercel would count alone. They are in
+  the database now (`rate_limits`)
 
 **Very last**
 
