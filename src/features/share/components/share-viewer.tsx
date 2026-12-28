@@ -18,7 +18,8 @@ import { ResultCard } from "@/features/run/components/result-card";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
-import { CopyButton, type SaveCopy } from "./copy-button";
+import type { SaveCopy } from "@/components/use-copy";
+import { CopyButton } from "./copy-button";
 
 const never = () => () => {};
 const nothing = () => {};

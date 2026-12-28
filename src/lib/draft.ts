@@ -110,10 +110,11 @@ export function startDraft(draft: Draft, storage?: SettingStorage) {
 }
 
 // Work already there is only replaced when `replacing` is its key, which is what
-// the first try gives back to ask about.
+// the first try gives back to ask about. An `untouched` copy can be replaced later
+// without asking.
 export function keepCopy(
   name: string,
-  work: Work,
+  { untouched = false, ...work }: Work & { untouched?: boolean },
   replacing: string | null,
   storage?: SettingStorage,
 ): CopyResult {
@@ -124,7 +125,7 @@ export function keepCopy(
     return { ok: false, error: "taken", key, name: draft?.name ?? null };
   }
   const { untouched: _, ...copy } = newDraft(name, work, draft);
-  return write(copy, storage) ? { ok: true } : { ok: false, error: "storage" };
+  return write(untouched ? { ...copy, untouched } : copy, storage) ? { ok: true } : { ok: false, error: "storage" };
 }
 
 export function renameDraft(name: string, storage?: SettingStorage): boolean {

@@ -148,6 +148,8 @@ and **Stop** goes back to the design.
   system already running below. It breaks by itself, and one button fixes it.
 - This is the only place a run starts without being asked for. With reduced motion it opens
   paused, at the moment things break.
+- **Open this one** goes on with that system in the canvas, with everything that was changed on
+  this page. It opens as a design, like any other, and keeps its traffic for the next run.
 - A framed demo that waited for Run was tried first. It looked like any product page.
 - One section follows: large names to point at, with the system they stand for beside them.
 

@@ -6,7 +6,9 @@ import { dots } from "@/components/diagram-preview";
 import { ThemeButton } from "@/components/theme-button";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { LiveStage } from "@/features/home/components/live-stage";
+import { OpenThis } from "@/features/home/components/open-this";
 import { Systems } from "@/features/home/components/systems";
+import { importDesign } from "@/features/projects/actions/project-actions";
 import { componentCatalog } from "@/lib/catalog/components";
 import { SITE } from "@/lib/site";
 import { findUser } from "@/server/session";
@@ -21,7 +23,7 @@ export default async function Home() {
   return (
     <>
       <div className={`relative h-228 overflow-hidden border-b sm:h-[clamp(46rem,100dvh,64rem)] ${dots}`}>
-        <LiveStage />
+        <LiveStage saveCopy={user ? importDesign : undefined} />
         <div className="pointer-events-none relative z-10 px-5 *:pointer-events-auto sm:px-8">
           <header className="flex h-16 items-center justify-between">
             <Brand />
@@ -43,14 +45,17 @@ export default async function Home() {
               See where it breaks.
             </h1>
             <div className="mt-6 flex items-center gap-5 max-sm:flex-col max-sm:items-start max-sm:gap-4">
-              <Link
-                href={user ? "/projects" : "/design"}
-                className={`${primary} h-11! px-5! text-sm!`}>
-                {user ? "Go to your projects" : "Start designing"}
-              </Link>
-              <p className="max-w-76 text-sm leading-5 text-pretty text-muted-foreground">
-                This one is live. Pause it, fix it, or click a card and take it
-                down.
+              <div className="flex shrink-0 gap-2">
+                <Link
+                  href={user ? "/projects" : "/design"}
+                  className={`${primary} h-11! px-5! text-sm!`}>
+                  {user ? "Go to your projects" : "Start designing"}
+                </Link>
+                <OpenThis example={user ? "/projects?example=url-shortener#examples" : "/design?example=url-shortener"} />
+              </div>
+              <p className="max-w-80 text-sm leading-5 text-pretty text-muted-foreground">
+                This one is live. Pause it, fix it or take a card down, and
+                open it to go on from there.
               </p>
             </div>
           </div>

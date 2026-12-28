@@ -159,6 +159,14 @@ describe("a design kept in the browser", () => {
     expect(read(storage).version).toBeGreaterThan(before);
   });
 
+  it("replaces a copy without asking as long as nobody changed it", () => {
+    const storage = browser();
+    keepCopy("Example", { ...work, untouched: true }, null, storage);
+    expect(hasWork(read(storage))).toBe(false);
+    expect(keepCopy("Shop", work, null, storage)).toEqual({ ok: true });
+    expect(hasWork(read(storage))).toBe(true);
+  });
+
   it("asks before copying over a damaged design, and says when there is no room", () => {
     const storage = browser();
     storage.values.set("loadsketch:design", "{");
