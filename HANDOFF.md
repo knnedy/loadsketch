@@ -193,7 +193,7 @@ Every issue found goes in the stage that will fix it. Details are in
   dragging isn't shown on phones
 - [x] The text sizes that are used in many places are tokens (`text-tiny`, `text-ui`, `text-lead`, `text-title`).
   Pictures of the pages before and after are the same
-- [ ] No `.env.example` or LICENSE
+- [x] README with screenshots, `.env.example` and an MIT license
 - [x] A missing project answered 200 instead of 404. Its layout now checks before the loading
   screen is sent
 - [x] Security headers in `next.config.ts`. Inline scripts are allowed, because forbidding them would
@@ -222,6 +222,9 @@ Every issue found goes in the stage that will fix it. Details are in
 - TypeScript stays on 5, the version Next.js 16.5.3 ships with.
 - Finished features may be improved, not only the unfinished ones.
 
+- Tickets live in public GitHub Issues. The license is MIT.
+- The database is hosted at Neon: the pooled address for the app, the direct one for migrations.
+
 ## Open questions
 
-- Should tickets live in public GitHub Issues or in local markdown?
+- None right now.
