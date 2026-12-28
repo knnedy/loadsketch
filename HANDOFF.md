@@ -161,13 +161,13 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** step 2 of the UI stage below. The user has migrated their own database to `0000_init`.
+**Next:** step 3 of the UI stage below. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
 1. **The UI of the whole app**
    - [x] Tokens: one set of text sizes, corners and shadows, a clearer dark theme, fields that can be seen
-   - [ ] Run keeps the design large
+   - [x] Run keeps the design large
    - [ ] Cards that can be read from further away
    - [ ] The break is the big moment, and so is the fix
    - [ ] Traffic that can be dragged in the run bar

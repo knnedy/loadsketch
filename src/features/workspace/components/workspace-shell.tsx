@@ -14,7 +14,6 @@ import {
 } from "@/features/diagram/store/topology-provider";
 import { Player } from "@/features/run/components/player";
 import { ResultCard } from "@/features/run/components/result-card";
-import { RoomForRun } from "@/features/run/components/room-for-run";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import { isNote } from "@/lib/topology/kinds";
@@ -143,7 +142,6 @@ export function WorkspaceShell({
   if (!ready) return <CanvasLoading name={props.projectName} />;
   return (
     <TopologyProvider initialTopology={initialTopology}>
-      <RoomForRun />
       <RunProvider initialRun={initialRun}>
         <ReactFlowProvider>
           <DiagramActionsProvider>

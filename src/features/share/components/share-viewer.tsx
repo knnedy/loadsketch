@@ -15,7 +15,6 @@ import { TopologyProvider, useTopologyStore } from "@/features/diagram/store/top
 import { RunButton } from "@/features/run/components/run-button";
 import { Player } from "@/features/run/components/player";
 import { ResultCard } from "@/features/run/components/result-card";
-import { RoomForRun } from "@/features/run/components/room-for-run";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import type { InitialTopology } from "@/lib/topology/types";
@@ -61,7 +60,6 @@ export function ShareViewer({
   if (!ready) return <CanvasLoading name={projectName} words="wide" />;
   return (
     <TopologyProvider initialTopology={initialTopology} readOnly>
-      <RoomForRun />
       <RunProvider initialRun={initialRun}>
         <ReactFlowProvider>
           <DiagramActionsProvider>

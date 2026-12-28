@@ -22,9 +22,9 @@ and **Stop** goes back to the design.
   nobody faces the whole list. The arrow keys move through it as it looks.
 - **The tools have their names** beside them where there is room, and say what they do when
   pointed at.
-- **Top left is what happened,** only while running: what broke, what to do and three
-  figures. "More" has what came close, where time goes, every number and how they are
-  worked out. Closed, it keeps the headline.
+- **Top left is what happened,** only while running, in one line: what broke, what it cost
+  and the button that helps. Pressing it opens the rest, and "More" has what came close,
+  where time goes, every number and how they are worked out.
 - **Right is what you selected,** and only then. Placing a component doesn't open it.
   Closing it moves the diagram back. It is as tall as what it says.
 - **A component's settings** open with what it can take, with a block for each copy and
@@ -43,15 +43,16 @@ and **Stop** goes back to the design.
   tools, and on a shared link, which has none, it is here.
 - **The diagram opens whole,** never above 100% and with room around it. Adding a
   component never changes the zoom. Command \ hides the settings and the results.
-- **In a run, everything stays in view between the results and the settings,** and grows back
-  when they close. Where cards would get too small to read, it keeps its size and only makes
-  room for the one selected.
+- **Run doesn't move the design.** It only grows, when leaving the notes out of view makes the
+  cards clearly larger. Settings and open results never stand on both sides: opening settings
+  turns the results back into their line. Where cards would get too small to read, a panel
+  lies over the design instead, and only what is selected moves into view.
 - Its dots keep their size at every zoom, so they can always be seen.
 - **Cards are small,** 176 by 104, so five fit side by side at full size.
 - **On a phone a design opens where its traffic starts,** large enough to read, because all of
   it would be too small. One button goes between that and the whole design.
 - **On a phone settings are a sheet,** and what was tapped moves into view above it. Its handle
-  makes it taller, and a swipe down sends it away. The results start as their headline.
+  makes it taller, and a swipe down sends it away.
 
 ## How it helps
 

@@ -16,7 +16,7 @@ export const createUiSlice: StateCreator<
   write: (id) => set({ writing: id }),
   placed: null,
   running: false,
-  showRun: true,
+  showRun: false,
   setShowRun: (showRun) => set({ showRun }),
   drawAll: null,
 });

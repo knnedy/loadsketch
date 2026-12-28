@@ -1,10 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Counter, primary } from "@/components/controls";
 import { LoadChart, showsLimit } from "@/features/run/components/load-chart";
 import { useNow, useRun } from "@/features/run/run-provider";
 import { useFix } from "@/features/run/use-run-actions";
-import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { mostCopies } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { estimateNodeLatency, formatLatency, latencyTitle } from "@/lib/simulation/latency-display";
@@ -108,7 +108,8 @@ export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: Co
   const run = useRun((s) => s.run);
   const firstToBreak = useRun((s) => s.findings.problem?.id === id);
   const fixing = useRun((s) => s.fixing !== null);
-  const showRun = useTopologyStore((s) => s.showRun);
+  // On a phone the headline has no room for the button that fixes it.
+  const [phone] = useState(() => matchMedia("(max-width: 639px)").matches);
   const { config: ran, now } = useNow(id);
   const fix = useFix();
 
@@ -146,8 +147,8 @@ export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: Co
     !!summary &&
     summary.firstRefusedAt !== null &&
     summary.peakUtilization > 0.99 &&
-    // The run below already says this about the first thing to break.
-    !(showRun && firstToBreak);
+    // The headline already says this about the first thing to break.
+    (phone || !firstToBreak);
   const line = !source && !queue && showsLimit(run.frames, config);
   const facts = [
     ...(config.buffer ? [{ name: "Waiting", value: formatRateCompact(now?.queue ?? 0) }] : []),

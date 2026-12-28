@@ -1,9 +1,9 @@
-// How the whole diagram is shown: never larger than life, with room around it
-// and for the bar at the bottom.
+// How the whole diagram is shown: never larger than life, with room for the bar
+// at the bottom and the headline of a run, so nothing moves when one starts.
 export const FIT = {
   minZoom: 0.24,
   maxZoom: 1,
-  padding: { x: "9%", top: "9%", bottom: "96px" },
+  padding: { x: "5%", top: "76px", bottom: "96px" },
 } as const;
 
 // Below this a card is too small to read, so the diagram isn't shrunk to fit.

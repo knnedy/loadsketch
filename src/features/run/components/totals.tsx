@@ -10,19 +10,22 @@ const percent = (share: number) =>
 const whole = (value: number) => formatRateCompact(Math.round(value));
 
 // The whole run in three figures. The first two also name the colours. After a
-// change they stand next to the same figures from before it.
-export function Totals() {
+// change there are the same figures from before it.
+export function useFigures() {
   const { answered, lost } = useRun((s) => s.findings);
   const summary = useRun((s) => s.run.summary);
   const before = useComparison()?.before;
   const slowest = (latency?: { p99: number } | null) => (latency ? formatLatency(latency.p99) : "–");
-  const items = [
+  return [
     { name: "answered", sign: "var(--answered)", now: percent(answered), was: before && percent(before.answered) },
     { name: "lost", sign: "var(--hot-fill)", now: whole(lost), was: before && whole(before.lost), hot: lost >= 1 },
     { name: "slowest 1%", now: slowest(summary?.latency), was: before && slowest(before.run.summary?.latency) },
   ].filter(({ now, was }) => now !== "–" || (was && was !== "–"));
+}
 
-  if (before) {
+export function Totals() {
+  const items = useFigures();
+  if (useComparison()) {
     return (
       <table className="mx-4 my-3 w-[calc(100%-2rem)] text-right">
         <caption className="sr-only">The whole run, before and after the change</caption>

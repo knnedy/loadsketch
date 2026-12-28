@@ -27,6 +27,8 @@ const SETTINGS = 384;
 const PHONE = 640;
 // Room kept beside a new component for the next one.
 const NEXT = 260;
+// How much larger the cards must get before a run moves the view.
+const WORTH_MOVING = 1.15;
 
 const calmly = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
@@ -76,18 +78,26 @@ function createActions(
     ...(right > 0 && !left && { left: "40px" as const }),
   });
 
-  // Where the view would be to show everything between what is open.
-  const wholeView = (open = beside()) => {
+  // Where the view would be to show everything between what is open. A run
+  // leaves the notes out only if that makes the cards clearly larger.
+  const wholeView = (open = beside(), notes = !topology().running) => {
     const pane = paneOf();
     if (!pane) return null;
-    return getViewportForBounds(
-      flow.getNodesBounds(flow.getNodes()),
-      pane.clientWidth,
-      pane.clientHeight,
-      FIT.minZoom,
-      FIT.maxZoom,
-      padding(open),
-    );
+    const around = (nodes: AppNode[]) =>
+      getViewportForBounds(
+        flow.getNodesBounds(nodes),
+        pane.clientWidth,
+        pane.clientHeight,
+        FIT.minZoom,
+        FIT.maxZoom,
+        padding(open),
+      );
+    const nodes = flow.getNodes();
+    const all = around(nodes);
+    const system = nodes.filter((node) => !isNote(node));
+    if (notes || !system.length || system.length === nodes.length) return all;
+    const larger = around(system);
+    return larger.zoom > all.zoom * WORTH_MOVING ? larger : all;
   };
   const isAt = (view: Viewport | null) => {
     const now = flow.getViewport();
@@ -98,12 +108,15 @@ function createActions(
     );
   };
 
-  const showAll = () => {
+  const isWhole = (open = beside()) =>
+    isAt(wholeView(open, true)) || isAt(wholeView(open, false));
+
+  const showAll = (notes?: boolean) => {
     // Waits for React Flow to measure what was just added.
-    setTimeout(
-      () => void flow.fitView({ ...FIT, padding: padding(), duration: calmly() }),
-      60,
-    );
+    setTimeout(() => {
+      const view = wholeView(beside(), notes);
+      if (view) void flow.setViewport(view, { duration: calmly() });
+    }, 60);
   };
 
   // A narrow window can't show a whole design at a size anyone can read, so it
@@ -183,10 +196,11 @@ function createActions(
   // still is afterwards, and otherwise the view stays where it was.
   const keepWhole = (change: () => void) => {
     const open = beside();
-    const whole = isAt(wholeView()) || isAt(wholeView({ ...open, right: 0 }));
+    const whole = isWhole(open) || isWhole({ ...open, right: 0 });
     change();
     const next = whole && wholeView();
-    if (next && (!beside().right || next.zoom >= READABLE)) showAll();
+    // Better covered than too small to read.
+    if (next && next.zoom >= Math.min(READABLE, flow.getZoom())) showAll();
   };
 
   // Settings opened in a run, with the results on the other side. False when
@@ -195,10 +209,10 @@ function createActions(
     const pane = paneOf();
     const open = beside();
     if (!pane || !topology().running || !open.right) return false;
-    if (!isAt(wholeView({ ...open, right: 0 }))) return false;
-    const { x, width } = flow.getNodesBounds(flow.getNodes());
-    const now = flow.getViewport();
-    if ((x + width) * now.zoom + now.x < pane.clientWidth - open.right) return true;
+    const whole = isWhole({ ...open, right: 0 });
+    // Two panels leave too little of the design, so the results become a line.
+    if (open.left) topology().setShowRun(false);
+    if (!whole) return false;
     const next = wholeView();
     if (!next || next.zoom < READABLE) return false;
     return flow.setViewport(next, { duration: calmly() });
@@ -206,7 +220,9 @@ function createActions(
 
   // They closed again, and the diagram is still where it made room for them.
   const fitAgain = () => {
-    if (isAt(wholeView({ ...beside(), right: SETTINGS }))) showAll();
+    const there = isWhole({ ...beside(), right: SETTINGS });
+    if (there) showAll();
+    return there;
   };
 
   const toggleResults = () =>
@@ -244,18 +260,20 @@ function createActions(
     revealAbove,
     fitBetween,
     fitAgain,
-    showAll,
+    showAll: () => showAll(true),
     showStart: () => showStart(),
     // Everywhere else a diagram opens whole.
     openSmall: () => tooSmall() && showStart(false),
-    isWhole: () => isAt(wholeView()),
+    isWhole: () => isWhole(),
     toggleRun: () =>
-      keepWhole(() => store.setState((s) => ({ running: !s.running, library: null }))),
+      keepWhole(() => store.setState((s) => ({ running: !s.running, showRun: false, library: null }))),
     toggleResults,
     // The settings and the results go, or come back.
     toggleFocus: () => {
+      const { nodes, edges, running, showRun } = topology();
+      const settings = [...nodes, ...edges].some((item) => item.selected);
       select([]);
-      if (topology().running) toggleResults();
+      if (running && (showRun || !settings)) toggleResults();
     },
     goTo: ({ kind, id }: Target) => {
       // On a phone the results would lie over it.

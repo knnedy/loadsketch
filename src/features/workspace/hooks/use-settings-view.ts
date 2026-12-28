@@ -55,10 +55,11 @@ export function useSettingsView(open: boolean) {
     return () => {
       clearTimeout(settle);
       if (!started) return;
+      if (fitAgain()) return;
       // Closed on the way there, or while nobody had moved it since.
       if (!after.current || same(after.current, getViewport())) {
         setViewport(before, { duration: 200 });
-      } else fitAgain();
+      }
     };
   }, [open, reveal, fitBetween, fitAgain, store, getViewport, setViewport]);
 
@@ -67,10 +68,12 @@ export function useSettingsView(open: boolean) {
     const settle = setTimeout(async () => {
       const height = covered();
       if (!height) return;
+      // Open results would lie over what is left.
+      store.getState().setShowRun(false);
       after.current = null;
       await revealAbove(height);
       after.current = getViewport();
     }, 70);
     return () => clearTimeout(settle);
-  }, [open, chosen, revealAbove, getViewport]);
+  }, [open, chosen, revealAbove, store, getViewport]);
 }

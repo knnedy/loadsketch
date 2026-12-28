@@ -58,3 +58,29 @@
     opacity: 0.4;
   }
 }
+
+/* As wide as what the settings leave. */
+.headline {
+  right: 12px;
+}
+@media (min-width: 1024px) {
+  main:has(.side-panel) .headline {
+    right: calc(var(--side) + 24px);
+  }
+}
+.headline-bar {
+  transition:
+    transform var(--normal) var(--out),
+    opacity var(--normal) var(--out);
+}
+@starting-style {
+  .headline-bar {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .headline-bar {
+    transition: none;
+  }
+}

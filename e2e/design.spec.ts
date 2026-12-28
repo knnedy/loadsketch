@@ -25,3 +25,25 @@ test("a spike shows what breaks first", async ({ page }) => {
   await page.getByText("Spike", { exact: true }).click();
   await expect(page.getByRole("region", { name: "Results" })).toContainText("PostgreSQL runs out of room at 1:06");
 });
+
+test("a run leaves the design where it is, and the results open on request", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  const view = () => page.locator(".react-flow__viewport").evaluate((el) => getComputedStyle(el).transform);
+  // Opening a design moves the view into place first.
+  await page.waitForTimeout(600);
+  const before = await view();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("Everything keeps up");
+  await page.waitForTimeout(600);
+  expect(await view()).toBe(before);
+
+  await page.getByRole("button", { name: "Open the results" }).click();
+  await expect(results.getByText("slowest 1%")).toBeVisible();
+  // Settings on the other side leave room for one of the two.
+  await cards(page).filter({ hasText: "PostgreSQL" }).click();
+  await expect(page.getByRole("complementary", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open the results" })).toBeVisible();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await expect.poll(view).toBe(before);
+});

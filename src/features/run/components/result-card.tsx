@@ -6,8 +6,9 @@ import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useClimb, useComparison, useRun } from "../run-provider";
-import { Answer, Sign, useAnswer } from "./answer";
+import { Answer } from "./answer";
 import { Details } from "./details";
+import { Headline } from "./headline";
 import { Limits } from "./limits";
 import { useNearby } from "./nearby";
 import { Story } from "./story";
@@ -56,30 +57,18 @@ function Changes() {
   );
 }
 
-// What happened, in one card. Closed, it keeps only the headline.
+// What happened, in one line until someone wants all of it.
 export function ResultCard() {
   const running = useTopologyStore((s) => s.running);
   const showRun = useTopologyStore((s) => s.showRun);
   const done = useRun((s) => s.run.summary !== null);
   const { toggleResults } = useDiagram();
-  const { tone, title } = useAnswer();
   const [more, setMore] = useState(false);
   const { count } = useNearby();
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
   if (!running) return null;
-  if (!showRun) {
-    return (
-      <button
-        type="button"
-        aria-label={`Open the results: ${title}`}
-        onClick={toggleResults}
-        className="panel press absolute top-3 left-3 z-20 flex h-10 max-w-[calc(100%-1.5rem)] items-center gap-2 pr-3.5 pl-3 text-sm font-medium hover:bg-(--raised)">
-        <Sign tone={tone} />
-        <span className="truncate">{title}</span>
-      </button>
-    );
-  }
+  if (!showRun) return <Headline />;
   return (
     <section
       aria-label="Results"
