@@ -15,6 +15,7 @@ import {
   useTopologyStore,
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
+import { useRun } from "@/features/run/run-provider";
 import { componentCatalog } from "@/lib/catalog/components";
 import { FIT } from "@/lib/fit-view";
 import { DRAG_TYPE, isConnectionValid } from "@/lib/topology/connection";
@@ -55,6 +56,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
   const reconnectEdge = useTopologyStore((s) => s.reconnectEdge);
   const readOnly = useTopologyStore((s) => s.readOnly);
   const running = useTopologyStore((s) => s.running);
+  const moment = useRun((s) => s.moment?.kind);
   const drawAll = useTopologyStore((s) => s.drawAll);
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const showMiniMap = useTopologyStore((s) => s.showMiniMap);
@@ -175,6 +177,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
             // Cards off screen would still redraw every second of a run.
             onlyRenderVisibleElements={!drawAll}
             data-drawing={drawAll ?? undefined}
+            data-moment={moment}
             minZoom={0.15}
             maxZoom={2}
             fitView

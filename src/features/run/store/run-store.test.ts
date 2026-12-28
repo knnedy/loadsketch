@@ -11,6 +11,7 @@ import type { AppNode } from "@/lib/topology/types";
 import {
   comparisonOf,
   createRunStore,
+  isEarly,
   settingsOf,
   type RunStore,
   type Subject,
@@ -248,5 +249,69 @@ describe("looking for the limit", () => {
     store.getState().clearRun();
     expect(store.getState().climbing).toBe(false);
     expect(store.getState().before!.run).toBe(first);
+  });
+});
+
+describe("the moment something breaks", () => {
+  const record = () => {
+    const { graph, load, outages } = store.getState();
+    store.getState().finishRun(recordRun(graph, load, outages));
+  };
+  const playTo = (second: number) => {
+    while (store.getState().second < second) store.getState().tick();
+  };
+  const breaksAt = () => store.getState().findings.problem!.second;
+
+  it("is shown once, when the run gets there, and not given away before", () => {
+    record();
+    expect(isEarly(store.getState())).toBe(true);
+    playTo(breaksAt() - 1);
+    expect(store.getState().moment).toBeNull();
+    playTo(breaksAt());
+    const { moment, findings } = store.getState();
+    expect(moment?.kind).toBe("break");
+    expect([...moment!.says.keys()]).toEqual([findings.problem!.id]);
+    expect(isEarly(store.getState())).toBe(false);
+
+    store.getState().endMoment();
+    playTo(SECONDS);
+    store.getState().tick();
+    expect(isEarly(store.getState())).toBe(false);
+    playTo(breaksAt());
+    expect(store.getState().moment).toBeNull();
+  });
+
+  it("is left out for someone who looks for themselves", () => {
+    record();
+    store.getState().seek(2);
+    expect(isEarly(store.getState())).toBe(false);
+    playTo(breaksAt());
+    expect(store.getState().moment).toBeNull();
+  });
+
+  it("comes at once when someone takes a part down, and brings it back", () => {
+    record();
+    store.getState().takeDown(DB);
+    record();
+    expect(store.getState().moment?.kind).toBe("break");
+    expect(store.getState().moment?.says.has(DB)).toBe(true);
+    store.getState().bringBack(DB);
+    record();
+    expect(store.getState().moment?.kind).toBe("fix");
+  });
+
+  it("says on the component what a fix changed, but not after an undo", () => {
+    record();
+    const fix = () => {
+      const { input } = store.getState();
+      store.getState().setMessage({ text: "", changed: true, input, says: new Map([[DB, "300/s, now 650/s"]]) });
+    };
+    fix();
+    record();
+    expect(store.getState().moment?.says.get(DB)).toBe("300/s, now 650/s");
+    fix();
+    store.getState().setSubject({ ...subjectOf(), input: "undone" });
+    record();
+    expect(store.getState().moment).toBeNull();
   });
 });

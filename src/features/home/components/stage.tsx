@@ -14,7 +14,6 @@ import { Sign, useAnswer } from "@/features/run/components/answer";
 import { Player } from "@/features/run/components/player";
 import { RunProvider, useMessage, useRun, useRunApi } from "@/features/run/run-provider";
 import { exampleOf } from "@/lib/catalog/example";
-import { clock } from "@/lib/simulation/recording";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 
 const SPIKE: RunSettings = {
@@ -57,29 +56,22 @@ function Fit() {
 // Says what broke once it has, and offers to fix it.
 function Verdict() {
   const answer = useAnswer();
-  const { tone, title, why } = answer;
+  const { early, tone, title, why } = answer;
   const problem = useRun((s) => s.findings.problem);
   // The limit has a list of its own, which this small card has no room for.
   const next = problem?.fix ? answer.next : null;
-  const second = useRun((s) => s.second);
-  const load = useRun((s) => s.load);
   const { undo } = useDiagram();
   const message = useMessage();
   if (tone === "busy") return null;
-  const early = problem && !message && second < problem.second;
-  const coming =
-    load.kind === "constant"
-      ? "Everyone gets an answer."
-      : `More traffic arrives at ${clock(load.startS)}.`;
   return (
     <section
       aria-label="What happened"
       className="panel absolute right-5 bottom-23 left-5 z-20 p-4 text-sm sm:mx-auto sm:max-w-96 lg:top-24 lg:right-8 lg:bottom-auto lg:left-auto lg:w-80">
       <h2 className="flex gap-2 text-base leading-5 font-semibold tracking-[-0.015em]">
-        <Sign tone={early ? "ok" : tone} className="mt-px" />
-        {early ? "All fine so far" : title}
+        <Sign tone={tone} className="mt-px" />
+        {title}
       </h2>
-      <p className="mt-1.5 leading-4.5 text-pretty text-muted-foreground">{early ? coming : why}</p>
+      <p className="mt-1.5 leading-4.5 text-pretty text-muted-foreground">{why}</p>
       {!early && (next || message?.changed) && (
         <div className="mt-3 flex gap-2">
           {next && (

@@ -1,5 +1,6 @@
 import { mostCopies } from "./autoscale";
 import { formatRateCompact } from "./capacity";
+import { failingShare } from "./damage";
 import { formatLatency } from "./latency-display";
 import { healthOf, limitOf, perSecond, type Health } from "./recording";
 import type { NodeFrame, SimNode } from "./types";
@@ -26,7 +27,7 @@ export function glanceOf(node: SimNode, now?: NodeFrame): Glance {
   if (!now) return limitAtMost(node);
   const health = healthOf(now);
   const arriving = perSecond(now.offered);
-  if (node.role === "source") return { health, value: arriving, unit: "sent" };
+  if (node.role === "source") return { health, value: arriving, unit: failingShare(now) || "sent" };
   if (now.down) return { health, value: "Down", unit: "" };
   const lost = now.dropped + now.timedOut;
   if (lost >= 0.5) return { health, value: perSecond(lost), unit: "lost" };

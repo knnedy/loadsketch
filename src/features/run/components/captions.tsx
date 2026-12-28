@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { NodeToolbar, Position } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 import { formatRateCompact } from "@/lib/simulation/capacity";
@@ -40,8 +41,9 @@ function Caption({ id, raised, hot, children, above }: Place & {
 
 export function CopiesCaption({ config, ...place }: Place & { config: SimNode }) {
   const { id } = place;
+  const fixed = useRun((s) => s.moment?.kind === "fix" && s.moment.says.has(id));
   const caption = useRun(useShallow((s) => captionAt(config, id, s.run.frames, s.second)));
-  if (!caption) return null;
+  if (!caption || fixed) return null;
   const { text, tone, copies, starting } = caption;
   const blocks = copies + starting <= BLOCKS && (
     <div aria-hidden className="mb-1.5 flex gap-1">
@@ -57,6 +59,18 @@ export function CopiesCaption({ config, ...place }: Place & { config: SimNode })
   );
   return (
     <Caption {...place} hot={tone === "hot"} above={blocks}>
+      {text}
+    </Caption>
+  );
+}
+
+// What a fix just changed, on the component itself.
+export function FixCaption(place: Place) {
+  const text = useRun((s) => (s.moment?.kind === "fix" ? s.moment.says.get(place.id) : undefined));
+  if (!text) return null;
+  return (
+    <Caption {...place} hot={false}>
+      <Check aria-hidden className="mr-1.5 inline size-4 align-[-3px] text-(--ok)" strokeWidth={2.5} />
       {text}
     </Caption>
   );

@@ -16,7 +16,7 @@ const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 // The results in one line above the design: what broke, what it cost and what
 // to do. All of it opens the rest, except its buttons.
 export function Headline() {
-  const { tone, title, why, next, other } = useAnswer();
+  const { early, tone, title, why, next, other } = useAnswer();
   const { toggleResults } = useDiagram();
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
@@ -41,7 +41,7 @@ export function Headline() {
             {firstSentence(why)}
           </p>
         </div>
-        {done && !climb && (
+        {done && !climb && !early && (
           <dl className="ml-1.5 flex shrink-0 gap-4 border-l pl-4 @max-4xl:hidden">
             {figures.map(({ name, now, was, hot }) => (
               <div key={name} className="flex flex-col-reverse">

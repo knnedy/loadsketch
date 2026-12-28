@@ -37,6 +37,7 @@ export const GroupNode = memo(function GroupNode({
       />
       <div
         className={`group-area size-full rounded-2xl border ${selected ? "is-selected" : ""}`}
+        data-worst={worst}
         data-area={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>
         <div

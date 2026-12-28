@@ -17,6 +17,9 @@ import { createRecorder, type Recorder } from "./recorder/recorder";
 import { comparisonOf, createRunStore, type RunState, type RunStore } from "./store/run-store";
 
 const CLIMB_SPEED = 20;
+// Long enough to follow the damage back to where the traffic comes from.
+const MOMENT_MS = { break: 2400, fix: 3600 };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface Run {
   store: RunStore;
@@ -93,7 +96,9 @@ export function RunProvider({
   const { store, recorder } = value;
   const playing = useStore(store, (s) => s.playing && s.run.frames.length > 0);
   // A climb is one long wait for the end, so it always plays fast.
-  const speed = useStore(store, (s) => (s.climb ? CLIMB_SPEED : s.speed));
+  const moment = useStore(store, (s) => s.moment);
+  const slow = moment?.kind === "break";
+  const speed = useStore(store, (s) => (s.climb ? CLIMB_SPEED : slow && !calm() ? 1 : s.speed));
 
   const running = useTopologyStore((s) => s.running);
 
@@ -118,10 +123,16 @@ export function RunProvider({
     return () => clearInterval(timer);
   }, [store, playing, speed]);
 
+  useEffect(() => {
+    if (!moment) return;
+    const timer = setTimeout(() => store.getState().endMoment(), MOMENT_MS[moment.kind]);
+    return () => clearTimeout(timer);
+  }, [store, moment]);
+
   // Without motion a climb opens at its end.
   const climb = useStore(store, (s) => s.climb);
   useEffect(() => {
-    if (climb && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (climb && calm()) {
       store.getState().seek(climb.stop);
     }
   }, [store, climb]);

@@ -5,7 +5,10 @@ import { primary, secondary } from "@/components/controls";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { reached, type Limit } from "@/lib/simulation/limits";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { clock } from "@/lib/simulation/recording";
 import { useClimb, useMessage, useReadOnly, useRun } from "../run-provider";
+import { isEarly } from "../store/run-store";
 import { useFix, useGoTo, useMakeRoom } from "../use-run-actions";
 
 const signs = { ok: Check, warm: CircleAlert, hot: TriangleAlert, busy: LoaderCircle, limit: Gauge };
@@ -18,6 +21,8 @@ interface Action {
 }
 
 interface Reply {
+  // Nothing has broken yet, and it doesn't say that something will.
+  early?: boolean;
   tone: keyof typeof signs;
   title: string;
   why: string;
@@ -58,6 +63,11 @@ export function useAnswer(): Reply {
   const setMessage = useRun((s) => s.setMessage);
   const message = useMessage();
   const readOnly = useReadOnly();
+  const early = useRun(isEarly);
+  const second = useRun((s) => s.second);
+  const load = useRun((s) => s.tested.profile);
+  // Opened, the results hold nothing back.
+  const showRun = useTopologyStore((s) => s.showRun);
   const { undo } = useDiagram();
   const goTo = useGoTo();
   const fix = useFix();
@@ -113,6 +123,21 @@ export function useAnswer(): Reply {
       why: [message?.text, limitText(climb.limits, (id) => names.get(id) ?? "")].filter(Boolean).join(" "),
       next: readOnly ? null : { label: "Make room for more", run: makeRoom, busy: pending },
       other: undoIt,
+    };
+  }
+  if (early && !message && !showRun) {
+    return {
+      early: true,
+      tone: "ok",
+      title: "All fine so far",
+      why:
+        load.kind === "constant"
+          ? "Everyone gets an answer."
+          : second < load.startS
+            ? `More traffic arrives at ${clock(load.startS)}.`
+            : "More traffic is arriving.",
+      next: null,
+      other: null,
     };
   }
   let next: Action | null = null;

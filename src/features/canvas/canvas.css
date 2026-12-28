@@ -5,7 +5,8 @@
   transition:
     background-color var(--normal) ease,
     border-color var(--normal) ease,
-    box-shadow var(--quick) ease;
+    box-shadow var(--quick) ease,
+    opacity var(--slow) ease;
 }
 .react-flow .card[data-health="warm"] {
   border-color: var(--warm-fill);
@@ -13,6 +14,13 @@
 .react-flow .card[data-health="hot"] {
   background: var(--hot-tint);
   border-color: var(--hot-fill);
+}
+.react-flow .card[data-health="hot"][data-far] {
+  background: color-mix(in oklab, var(--hot-fill) 42%, var(--card));
+}
+/* It still works, but some of what passes through it fails further on. */
+.react-flow .card[data-hurt] {
+  border-color: color-mix(in oklab, var(--hot-fill) 55%, var(--border));
 }
 .react-flow .card[data-down] {
   background: var(--canvas);
@@ -33,10 +41,68 @@
   box-shadow: 0 0 0 1px var(--primary);
 }
 
+/* The moment something breaks. The damage travels back to where the traffic comes
+   from, a step at a time, and what isn't touched steps back until it is over. */
+.react-flow[data-moment] :is(.card, .link) {
+  transition-delay: calc(var(--step, 0) * 90ms);
+}
+.react-flow[data-moment="break"]
+  :is(
+    .card:not([data-health="hot"], [data-hurt]),
+    .note,
+    .react-flow__edge:not(:has([data-refused], [data-hurt]))
+  ) {
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .react-flow .card[data-moment] {
+    --pulse: var(--hot-fill);
+    animation: struck 900ms var(--out);
+  }
+  .react-flow .card[data-moment="fix"] {
+    --pulse: var(--ok);
+    animation-name: mended;
+  }
+  /* Whoever sends the traffic notices last. */
+  .react-flow[data-moment="break"] .fails {
+    animation: noticed var(--normal) ease calc(var(--step) * 90ms) backwards;
+  }
+}
+@keyframes noticed {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes struck {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--pulse);
+  }
+  18% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 36px transparent;
+  }
+}
+@keyframes mended {
+  0% {
+    box-shadow: 0 0 0 0 var(--pulse);
+  }
+  100% {
+    box-shadow: 0 0 0 24px transparent;
+  }
+}
+
 /* Its colours, like those of notes, are in `src/components/colours.css`. */
 .react-flow .group-area {
   border-color: var(--area-line);
   background: var(--area);
+  transition: border-color var(--normal) ease;
+}
+.react-flow .group-area[data-worst="hot"] {
+  border-color: var(--hot-fill);
 }
 
 /* A note is coloured paper, so it is never taken for a component. It is as tall
@@ -53,7 +119,11 @@
   transition:
     box-shadow var(--quick) ease,
     background-color var(--quick) ease,
-    color var(--quick) ease;
+    color var(--quick) ease,
+    opacity var(--slow) ease;
+}
+.react-flow__edge {
+  transition: opacity var(--slow) ease;
 }
 .react-flow .react-flow__node.dragging :is(.card, .note) {
   box-shadow: var(--high);
@@ -181,6 +251,9 @@
 .react-flow :is(.link, .flow)[data-refused],
 .react-flow .link[data-open] {
   stroke: var(--hot-fill);
+}
+.react-flow .link[data-hurt] {
+  stroke: color-mix(in oklab, var(--hot-fill) 65%, var(--line));
 }
 .react-flow .link[data-open] {
   stroke-dasharray: 2 6;

@@ -36,7 +36,7 @@ export function useMakeRoom() {
       const copies = lookOf(node.data).preset === "compute";
       const patch = roomFor(graph, climb.limits, limit, copies);
       const config = graph.nodes.find(({ id }) => id === limit.id)!;
-      return [{ node, patch, says: roomText(node.data.label, config, patch) }];
+      return [{ node, patch, ...roomText(node.data.label, config, patch) }];
     });
     edit("room", () => {
       for (const { node, patch } of grown) topology.getState().updateNodeConfig(node.id, patch);
@@ -44,7 +44,8 @@ export function useMakeRoom() {
     setMessage({
       changed: true,
       input: inputTextOf(topology),
-      text: grown.map(({ says }) => says).join(" "),
+      text: grown.map(({ text }) => text).join(" "),
+      says: new Map(grown.map(({ node, short }) => [node.id, short])),
     });
   };
 }
@@ -60,8 +61,13 @@ function roomText(name: string, config: SimNode, patch: Roomier) {
     capacity: `handles ${now}/s, was ${old}/s`,
     rateLimit: `lets ${now}/s through, was ${old}/s`,
   }[key];
-  return `${name} now ${does}.`;
+  const unit = key === "instances" || key === "maxInstances" ? " copies" : "/s";
+  return { text: `${name} now ${does}.`, short: wasNow(old, now, unit) };
 }
+
+// What a fix changed, short enough to stand on a card.
+const wasNow = (old: string, now: string, unit: string) =>
+  `${old}${unit === "/s" ? unit : ""}, now ${now}${unit}`;
 
 // Finds the size at which a component keeps up, and sets it: more copies for
 // servers, more capacity for the rest. `watch` is where requests are refused.
@@ -109,6 +115,7 @@ export function useFix() {
     setMessage({
       changed: true,
       input: inputTextOf(topology),
+      says: new Map([[id, wasNow(old, next, key === "capacity" ? "/s" : " copies")]]),
       text: `${name} now ${
         key === "capacity"
           ? `handles ${next}/s${each}, was ${old}/s`

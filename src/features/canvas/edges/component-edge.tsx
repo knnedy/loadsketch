@@ -73,6 +73,8 @@ export const ComponentEdge = memo(function ComponentEdge({
 
   const flow = now?.flow ?? 0;
   const hot = !!now && now.rejected >= VISIBLE_RATE;
+  const hurt = !hot && !!now && now.failed >= VISIBLE_RATE;
+  const step = useRun((s) => s.moment?.steps.get(id) ?? 0);
   const open = now?.breaker === "open";
   const probing = now?.breaker === "half-open";
   const waits = data?.style !== "async" && !queued;
@@ -101,9 +103,10 @@ export const ComponentEdge = memo(function ComponentEdge({
           interactionWidth={24}
           className="link"
           data-refused={hot || undefined}
+          data-hurt={hurt || undefined}
           data-open={open || undefined}
           data-async={!waits || undefined}
-          style={{ "--width": `${width}px` } as React.CSSProperties}
+          style={{ "--width": `${width}px`, "--step": step } as React.CSSProperties}
         />
         {playing && !open && flow >= VISIBLE_RATE && (
           <path d={path} className="flow" data-refused={hot || undefined} />

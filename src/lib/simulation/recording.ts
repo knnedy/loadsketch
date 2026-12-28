@@ -1,5 +1,6 @@
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
+import { failingShare } from "@/lib/simulation/damage";
 import { orderGraph } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
 import { relevantTo } from "@/lib/simulation/relevant";
@@ -209,7 +210,7 @@ export function readingOf(node: SimNode, now: NodeFrame | undefined): Reading {
   const health = healthOf(now);
   const rate = perSecond(now?.offered ?? 0);
   if (!now) return { health, value: "–", detail: "" };
-  if (node.role === "source") return { health, value: rate, detail: "" };
+  if (node.role === "source") return { health, value: rate, detail: failingShare(now) };
   if (now.down) return { health, value: "Down", detail: rate };
   const lost = now.dropped + now.timedOut;
   if (lost >= 0.5) {

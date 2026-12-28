@@ -95,6 +95,12 @@ and **Stop** goes back to the design.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
   **Make a copy** gives them what is on their screen, to change as their own.
+- **The break is the big moment.** Until the run gets there the headline only says that all is
+  fine. Then playing slows down, the card pulses and fills with red, and the damage travels
+  back along the calls that fail to whoever sent them. What isn't touched steps back until it
+  is over. A fix plays the other way, in green, with what it changed on the card.
+- Each run shows it once. Going along the timeline or opening the results tells the answer at
+  once. With reduced motion only colours change and things fade.
 - Below 80% a card shows its logo, its name and one figure with a word for it, all drawn
   larger: "53% busy", "180/s lost", and "1K/s at most" before a run. Below 45% only the logo
   is left, and the card's colour still says how it is doing.

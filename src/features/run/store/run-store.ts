@@ -1,5 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { changesBetween, differInKind, type Tested } from "@/lib/simulation/changes";
+import { damageFrom } from "@/lib/simulation/damage";
 import { findingsOf, type Findings } from "@/lib/simulation/findings";
 import {
   normalizeProfile,
@@ -36,6 +37,17 @@ export interface Message {
   text: string;
   changed: boolean;
   input: string;
+  // What to say on the components it changed.
+  says?: Map<string, string>;
+}
+
+// Something just broke or was fixed, and the canvas shows it once.
+export interface Moment {
+  kind: "break" | "fix";
+  // The components it is about, with a few words for a fix.
+  says: Map<string, string>;
+  // How far everything else that was hurt is from them.
+  steps: Map<string, number>;
 }
 
 // The run from before the latest changes, to compare with. Those are all to the
@@ -67,6 +79,11 @@ export interface RunState extends Subject {
   configs: Map<string, SimNode>;
   parts: Map<string, SimNode>;
   message: Message | null;
+  moment: Moment | null;
+  // What the next run shows as a moment, because someone just caused it.
+  coming: Pick<Moment, "kind" | "says"> | null;
+  // The run whose first problem was already shown.
+  seen: Run | null;
   // The component whose size is being worked out.
   fixing: string | null;
 
@@ -87,6 +104,7 @@ export interface RunState extends Subject {
   loadSettings: (settings: RunSettings) => void;
   setMessage: (message: Message | null) => void;
   setFixing: (id: string | null) => void;
+  endMoment: () => void;
   toggle: () => void;
   seek: (second: number) => void;
   setSpeed: (speed: Speed) => void;
@@ -134,6 +152,15 @@ const asBefore = (state: RunState): Before => ({
 const lastOf = (state: RunState) =>
   state.climb ? state.resting : state.run.summary ? asBefore(state) : null;
 
+// Whether its first problem is worth a moment: it starts during the run, and
+// requests are lost.
+const breaks = ({ findings: { problem }, climb }: Pick<RunState, "findings" | "climb">) =>
+  !climb && problem && !problem.covered && problem.cause !== "errors" ? problem : null;
+
+// The problem is still to come, and nobody has seen it.
+export const isEarly = (state: RunState) =>
+  state.seen !== state.run && state.second < (breaks(state)?.second ?? 0);
+
 export const settingsOf = ({
   load,
   outages,
@@ -163,6 +190,9 @@ export function createRunStore(
     configs: new Map(),
     parts: new Map(),
     message: null,
+    moment: null,
+    coming: null,
+    seen: null,
     fixing: null,
     second: startOf(settings.profile),
     playing: true,
@@ -184,6 +214,7 @@ export function createRunStore(
       const kept = outages.filter(({ id }) => breakable.has(id));
       set({
         ...subject,
+        coming: null,
         parts: byId(subject.graph),
         findings,
         outages: kept.length === outages.length ? outages : kept,
@@ -191,6 +222,13 @@ export function createRunStore(
     },
     finishRun: (run, climb = null) => {
       const last = lastOf(get());
+      const { coming, second, playing, seen, run: old } = get();
+      const from = coming?.kind === "break" ? run : old;
+      const moment = coming && {
+        ...coming,
+        steps: damageFrom([...coming.says.keys()], from.graph, from.frames[second - 1]),
+      };
+      set({ moment, coming: null, seen: moment?.kind === "break" || !playing ? run : seen });
       if (climb) {
         set({
           run,
@@ -238,6 +276,9 @@ export function createRunStore(
         climb: null,
         resting: null,
         message: null,
+        moment: null,
+        coming: null,
+        seen: null,
         second: startOf(get().load),
         playing: true,
       });
@@ -257,6 +298,7 @@ export function createRunStore(
       // The second on screen is the first one down, so it shows at once.
       const from = Math.min(second - 1, SECONDS - OUTAGE_SECONDS);
       set({
+        coming: { kind: "break", says: new Map([[id, ""]]) },
         message: null,
         climbing: false,
         outages: [
@@ -266,7 +308,12 @@ export function createRunStore(
       });
     },
     bringBack: (id) =>
-      set({ message: null, climbing: false, outages: get().outages.filter((outage) => outage.id !== id) }),
+      set({
+        message: null,
+        climbing: false,
+        coming: { kind: "fix", says: new Map([[id, "Back up"]]) },
+        outages: get().outages.filter((outage) => outage.id !== id),
+      }),
     changeOutage: (next) =>
       set({
         message: null,
@@ -277,7 +324,9 @@ export function createRunStore(
       }),
     loadSettings: ({ profile, outages }) =>
       set({ load: profile, outages, climbing: false, second: startOf(profile) }),
-    setMessage: (message) => set({ message }),
+    setMessage: (message) =>
+      set({ message, ...(message?.says && { coming: { kind: "fix", says: message.says } }) }),
+    endMoment: () => set({ moment: null }),
     setFixing: (fixing) => set({ fixing }),
 
     toggle: () => {
@@ -287,7 +336,12 @@ export function createRunStore(
       set({ playing: !playing, ...again });
     },
     seek: (second) =>
-      set({ second: Math.min(SECONDS, Math.max(1, second)), playing: false }),
+      set({
+        second: Math.min(SECONDS, Math.max(1, second)),
+        playing: false,
+        moment: null,
+        seen: get().run,
+      }),
     setSpeed: (speed) => set({ speed }),
     tick: () => {
       const { second, climb } = get();
@@ -295,7 +349,15 @@ export function createRunStore(
         set({ second: climb.stop, playing: false });
         return;
       }
-      set({ second: second >= SECONDS ? 1 : second + 1 });
+      const next = second >= SECONDS ? 1 : second + 1;
+      const { run, seen } = get();
+      const problem = breaks(get());
+      if (problem?.second !== next || seen === run) {
+        set({ second: next });
+        return;
+      }
+      const steps = damageFrom([problem.id], run.graph, run.frames[next - 1]);
+      set({ second: next, seen: run, moment: { kind: "break", says: new Map([[problem.id, ""]]), steps } });
     },
   }));
 }

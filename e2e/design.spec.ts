@@ -23,7 +23,16 @@ test("a spike shows what breaks first", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Results" })).toContainText("Everything keeps up");
   await page.getByTitle("What happens to traffic").click();
   await page.getByText("Spike", { exact: true }).click();
-  await expect(page.getByRole("region", { name: "Results" })).toContainText("PostgreSQL runs out of room at 1:06");
+  const results = page.getByRole("region", { name: "Results" });
+  // It isn't given away before the run gets there.
+  await expect(results).toContainText("All fine so far");
+  await expect(results).toContainText("PostgreSQL runs out of room at 1:06", { timeout: 15_000 });
+  await expect(cards(page).filter({ hasText: "PostgreSQL" })).toContainText("Losing 180/s");
+  await expect(cards(page).filter({ hasText: "Client" })).toContainText("3% fail");
+
+  await page.getByRole("button", { name: "Find the right size" }).click();
+  await expect(results).toContainText("Everything keeps up");
+  await expect(page.getByText("300/s, now 650/s")).toBeVisible();
 });
 
 test("a run leaves the design where it is, and the results open on request", async ({ page }) => {
