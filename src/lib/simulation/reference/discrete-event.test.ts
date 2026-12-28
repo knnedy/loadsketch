@@ -122,3 +122,92 @@ describe("the average-flow engine agrees with the reference", () => {
     within(estimate.p95, measured.p95, share);
   });
 });
+
+type Part = [id: string, overrides: Record<string, number>];
+
+// Everything has plenty of room, so only the paths make a difference.
+const design = (parts: Part[], links: [string, string, Partial<EdgeInput>?][]): GraphInput => ({
+  nodes: [
+    { id: "client", preset: "client", overrides: { rps: 100 } },
+    ...parts.map(([id, overrides]) => ({
+      id,
+      preset: "compute" as const,
+      overrides: { capacity: 1000, buffer: 100_000, ...overrides },
+    })),
+  ],
+  edges: links.map(([source, target, extra]) => ({
+    id: `${source}-${target}`,
+    source,
+    target,
+    mode: "sync",
+    ...extra,
+  })),
+});
+
+const cached = (hitRatio: number) =>
+  design(
+    [
+      ["api", { latencyMs: 20 }],
+      ["cache", { latencyMs: 2, hitRatio }],
+      ["db", { latencyMs: 200 }],
+    ],
+    [["client", "api"], ["api", "cache"], ["cache", "db"]],
+  );
+
+describe("some requests are much faster than others", () => {
+  it.each([
+    ["a cache that answers half", cached(0.5)],
+    ["a cache that answers 95%", cached(0.95)],
+    ["a cache that answers nearly all", cached(0.995)],
+    [
+      "a cache behind a cache",
+      design(
+        [
+          ["cdn", { latencyMs: 5, hitRatio: 0.6 }],
+          ["api", { latencyMs: 20 }],
+          ["cache", { latencyMs: 2, hitRatio: 0.8 }],
+          ["db", { latencyMs: 300 }],
+        ],
+        [["client", "cdn"], ["cdn", "api"], ["api", "cache"], ["cache", "db"]],
+      ),
+    ],
+    [
+      "a fast and a slow server",
+      design(
+        [
+          ["lb", { latencyMs: 1, capacity: 10_000 }],
+          ["fast", { latencyMs: 10 }],
+          ["slow", { latencyMs: 400 }],
+        ],
+        [["client", "lb"], ["lb", "fast", { share: 0.5 }], ["lb", "slow", { share: 0.5 }]],
+      ),
+    ],
+    [
+      "three calls at the same time",
+      design(
+        [["api", { latencyMs: 5 }], ["a", { latencyMs: 100 }], ["b", { latencyMs: 100 }], ["c", { latencyMs: 100 }]],
+        [["client", "api"], ["api", "a"], ["api", "b"], ["api", "c"]],
+      ),
+    ],
+    [
+      "a slow call that some requests make",
+      design(
+        [["api", { latencyMs: 10 }], ["slow", { latencyMs: 300 }], ["fast", { latencyMs: 30 }]],
+        [["client", "api"], ["api", "slow", { share: 0.3 }], ["api", "fast"]],
+      ),
+    ],
+    [
+      "a long wait before trying again",
+      design(
+        [["api", { latencyMs: 20, failRate: 0.3 }]],
+        [["client", "api", { retries: 3, backoffMs: 500 }]],
+      ),
+    ],
+  ])("the engine agrees on %s", (_, input) => {
+    const estimate = flow(input).latency;
+    const measured = requests(input);
+    within(estimate.p50, measured.p50, 0.1);
+    within(estimate.p95, measured.p95, 0.1);
+    within(estimate.p99, measured.p99, 0.1);
+  });
+});

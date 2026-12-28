@@ -104,8 +104,7 @@ interface PeakSecond {
   frame: Frame;
 }
 
-// Follows the slowest synchronous callee from the slowest client, the same
-// rule the engine uses for parallel calls. Async edges, edges leaving a
+// Follows the slowest synchronous callee from the slowest client. Async edges, edges leaving a
 // queue and open breakers carry no latency, so they are skipped.
 function criticalPath(frame: Frame, graph: SimGraph): LatencyHop[] {
   const roles = new Map(graph.nodes.map((node) => [node.id, node.role]));
@@ -285,6 +284,7 @@ export function summarizeRun(
         moments: {
           mean: frame.nodes[id]?.latencyMs ?? 0,
           variance: frame.nodes[id]?.latencyVariance ?? 0,
+          groups: frame.nodes[id]?.latencyGroups,
         },
       }))
       .filter((part) => part.weight > 0);

@@ -123,3 +123,24 @@ The last row was wrong because a call that only some requests make counted for a
 of them. Its typical time was 374 ms and is now 23, against 24. When about half the requests take
 the slow path the typical time is still too high, 145 against 60, because one curve
 stands for two groups.
+
+## Fast and slow answers, December 2026
+
+One average and one spread per component hid that a cache answers some requests at
+once and sends the rest to a slow database. Response times now keep up to four groups
+of requests, each with its own share, average and spread (`groups` in
+`src/lib/simulation/latency-estimate.ts`). The two groups that differ least are joined
+when there are more, which keeps the overall average and spread exact.
+
+A caller that makes several calls at once now waits for whichever ends last. It used to
+wait for the call that is slowest on average, which is too short.
+
+| Half / 95% / 99% within, ms | Before | Now | Reference |
+|---|---|---|---|
+| A cache that answers half, 200 ms database | 70 / 472 / 819 | 43 / 487 / 795 | 45 / 494 / 818 |
+| A cache that answers 95% | 14 / 157 / 320 | 17 / 85 / 351 | 17 / 88 / 362 |
+| Three calls of 100 ms at once | 75 / 304 / 461 | 163 / 415 / 567 | 163 / 416 / 575 |
+| A 300 ms call that 30% make | 12 / 551 / 1028 | 45 / 553 / 1023 | 46 / 541 / 1030 |
+
+Tests hold eight such designs within 10% at all three points. A run of 500 components
+takes about a quarter longer, 9 s against 7 s, on a design made to be hard.

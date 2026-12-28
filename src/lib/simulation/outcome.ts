@@ -1,6 +1,7 @@
 import {
   ZERO,
   constant,
+  last,
   mixture,
   repeat,
   sum,
@@ -55,29 +56,26 @@ export const after = (delay: Moments, next: Outcome): Outcome => ({
   bad: sum(delay, next.bad),
 });
 
-const slowest = (all: Moments[]) =>
-  all.reduce((most, next) => (next.mean > most.mean ? next : most), ZERO);
-
 // Calls made at the same time. All must succeed, and the caller waits for the
-// slowest, judged by its mean.
+// last one to end, whether it worked or not.
 export function together(calls: Outcome[]): Outcome {
   if (calls.length === 0) return DONE;
-  if (calls.length === 1) return calls[0];
-  // Next to one call, the slowest of the others is the slowest of all, except
-  // for the slowest itself. So two are enough, however many calls there are.
-  const all = calls.map(latencyOf);
-  const first = all.indexOf(slowest(all));
-  const second = slowest(all.filter((_, i) => i !== first));
-  return {
-    ok: calls.reduce((all, call) => all * call.ok, 1),
-    good: slowest(calls.map((call) => call.good)),
-    bad: mixture(
-      calls.map((call, i) => ({
-        weight: 1 - call.ok,
-        moments: slowest([call.bad, i === first || first < 0 ? second : all[first]]),
-      })),
-    ),
-  };
+  return calls.reduce((one, other) => {
+    const ends = [
+      { weight: one.ok * (1 - other.ok), a: one.good, b: other.bad },
+      { weight: (1 - one.ok) * other.ok, a: one.bad, b: other.good },
+      { weight: (1 - one.ok) * (1 - other.ok), a: one.bad, b: other.bad },
+    ];
+    return {
+      ok: one.ok * other.ok,
+      good: one.ok * other.ok > 0 ? last(one.good, other.good) : ZERO,
+      bad: mixture(
+        ends
+          .filter(({ weight }) => weight > 0)
+          .map(({ weight, a, b }) => ({ weight, moments: last(a, b) })),
+      ),
+    };
+  });
 }
 
 // A call that is tried again after each failure, with one more attempt and one

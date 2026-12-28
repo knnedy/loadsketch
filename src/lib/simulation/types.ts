@@ -1,3 +1,5 @@
+import type { Group } from "./latency-estimate";
+
 export type EdgeMode = "sync" | "async";
 
 export type Fanout = "all" | "split";
@@ -126,6 +128,8 @@ export interface NodeFrame {
   success: number;
   latencyMs: number;
   latencyVariance: number;
+  // The same requests in groups, when some are clearly faster than others.
+  latencyGroups?: Group[];
   ownLatencyMs: number;
   // Messages put back in this queue because their job failed, a second.
   returned?: number;

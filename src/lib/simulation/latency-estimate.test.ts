@@ -5,6 +5,7 @@ import {
   estimateLatency,
   exponential,
   gammaQuantile,
+  last,
   mixture,
   quantile,
   sum,
@@ -238,5 +239,80 @@ describe("waitForWorker", () => {
       last = mean;
     }
     expect(last).toBeCloseTo(200, 6);
+  });
+});
+
+describe("groups of requests that take different times", () => {
+  const hits = { weight: 0.9, moments: constant(10) };
+  const misses = { weight: 0.1, moments: constant(500) };
+
+  it("keeps the fast and the slow ones apart", () => {
+    const all = mixture([hits, misses]);
+    expect(quantile(all, 0.5)).toBeCloseTo(10, 2);
+    expect(quantile(all, 0.85)).toBeCloseTo(10, 2);
+    expect(quantile(all, 0.95)).toBeCloseTo(500, 2);
+    expect(all.mean).toBeCloseTo(59, 12);
+  });
+
+  it("follows them through the steps before and after", () => {
+    const all = sum(constant(5), sum(mixture([hits, misses]), constant(1)));
+    expect(quantile(all, 0.5)).toBeCloseTo(16, 2);
+    expect(quantile(all, 0.95)).toBeCloseTo(506, 2);
+  });
+
+  it("stays small, and keeps the mean and the variance", () => {
+    let all = mixture([hits, misses]);
+    let mean = all.mean;
+    let variance = all.variance;
+    for (let i = 1; i <= 12; i++) {
+      const next = mixture([
+        { weight: 0.7, moments: constant(i) },
+        { weight: 0.3, moments: exponential(40 * i) },
+      ]);
+      all = sum(all, next);
+      mean += next.mean;
+      variance += next.variance;
+    }
+    expect(all.groups!.length).toBeLessThanOrEqual(4);
+    const { groups = [] } = all;
+    const share = groups.reduce((total, group) => total + group.share, 0);
+    const average = groups.reduce((total, group) => total + group.share * group.mean, 0);
+    const second = groups.reduce((t, g) => t + g.share * (g.variance + g.mean ** 2), 0);
+    expect(share).toBeCloseTo(1, 9);
+    expect(average / mean).toBeCloseTo(1, 9);
+    expect((second - average ** 2) / variance).toBeCloseTo(1, 9);
+  });
+
+  it("makes one group of requests that take equally long", () => {
+    const same = [hits, { weight: 0.1, moments: constant(10) }];
+    expect(mixture(same).groups).toBeUndefined();
+  });
+});
+
+describe("the last of two steps at the same time", () => {
+  it("is exact for exponentials", () => {
+    // The mean of the longest of two is a + b - ab / (a + b).
+    const equal = last(exponential(100), exponential(100));
+    expect(equal.mean).toBeCloseTo(150, 9);
+    expect(equal.variance).toBeCloseTo(12_500, 6);
+    expect(last(exponential(200), exponential(100)).mean).toBeCloseTo(300 - 200 / 3, 9);
+  });
+
+  it("is the longer one when both are fixed, and never shorter than either", () => {
+    expect(last(constant(10), constant(30))).toEqual({ mean: 30, variance: 0 });
+    expect(last(constant(10), constant(10))).toEqual({ mean: 10, variance: 0 });
+    expect(last(constant(50), exponential(10)).mean).toBeGreaterThan(50);
+    expect(last(ZERO, exponential(10))).toEqual(exponential(10));
+  });
+
+  it("does not depend on their order", () => {
+    const a = mixture([
+      { weight: 1, moments: exponential(10) },
+      { weight: 1, moments: exponential(300) },
+    ]);
+    const one = last(a, exponential(80));
+    const other = last(exponential(80), a);
+    expect(one.mean).toBeCloseTo(other.mean, 9);
+    expect(one.variance).toBeCloseTo(other.variance, 6);
   });
 });

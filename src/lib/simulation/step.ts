@@ -274,6 +274,116 @@ function planFor(graph: SimGraph, order: string[]): Plan {
   return plan;
 }
 
+// How a request to each node ends, worked out from the last node back, and
+// the mean delay each node adds by itself.
+function endings(
+  plan: Plan,
+  passes: Map<string, Pass>,
+  gateOf: (edge: SimEdge) => number,
+  seen: boolean,
+) {
+  const { order, nodes, outgoing } = plan;
+  const outcomes = new Map<string, Outcome>();
+  const owns = new Map<string, number>();
+
+  // One call over an edge, with its retries. An open breaker fails it at once.
+  // The waits are the whole-tick delays the engine really schedules.
+  const callOver = (edge: SimEdge): Outcome => {
+    if (plan.async.has(edge.id)) return DONE;
+    const open = gateOf(edge);
+    const target = outcomes.get(edge.target) ?? DONE;
+    const attempt =
+      open >= 1
+        ? target
+        : oneOf([
+            { weight: open, outcome: target },
+            { weight: 1 - open, outcome: REFUSED },
+          ]);
+    const delays = plan.retryDelaysMs.get(edge.id) ?? [];
+    return withRetries(attempt, seen ? delays : delays.map(() => 0));
+  };
+
+  for (let i = order.length - 1; i >= 0; i--) {
+    const id = order[i];
+    if (!seen && !plan.judged.has(id)) continue;
+    const node = nodes.get(id);
+    const pass = passes.get(id);
+    if (!node || !pass) continue;
+
+    const edges = outgoing.get(id) ?? [];
+    const weight = plan.weights.get(id) ?? 0;
+    let calls = DONE;
+    if (node.fanout === "all") {
+      calls = together(
+        edges
+          .filter((edge) => edge.share > 0 && !plan.async.has(edge.id))
+          .map((edge) =>
+            edge.share >= 1
+              ? callOver(edge)
+              : oneOf([
+                  { weight: edge.share, outcome: callOver(edge) },
+                  { weight: 1 - edge.share, outcome: DONE },
+                ]),
+          ),
+      );
+    } else if (weight > 0) {
+      calls = oneOf(
+        edges.map((edge) => ({
+          weight: edge.share / weight,
+          outcome: callOver(edge),
+        })),
+      );
+    }
+
+    // A node's own delay is its service time plus a wait: for a free worker,
+    // or behind the line in its buffer. A killed node refuses at once. Times
+    // never change what happens next, so nobody needs them for an unseen tick.
+    const lineMs = Math.min(pass.queue / pass.capacity, pass.maxWait) * 1000;
+    const forWorker = waitForWorker({
+      capacity: pass.capacity,
+      latencyMs: node.latencyMs,
+      utilization: pass.utilization,
+      maxWaitMs: Math.min(node.buffer / pass.capacity, pass.maxWait) * 1000,
+    });
+    const own: Moments =
+      node.role === "queue" || pass.down || !seen
+        ? ZERO
+        : sum(
+            exponential(node.latencyMs),
+            lineMs > forWorker.mean ? constant(lineMs) : forWorker,
+          );
+    owns.set(id, own.mean);
+
+    // Refused at once, given up in the line, or handled. What is handled can
+    // still fail, here or in the calls it makes.
+    const handled = after(
+      own,
+      oneOf([
+        { weight: node.hitRatio, outcome: DONE },
+        { weight: 1 - node.hitRatio, outcome: calls },
+      ]),
+    );
+    const gaveUpMs = seen && pass.timeoutShare > 0 ? pass.maxWait * 1000 : 0;
+    const inTime = pass.admission * (1 - pass.timeoutShare);
+    outcomes.set(
+      id,
+      oneOf([
+        { weight: 1 - pass.admission, outcome: REFUSED },
+        {
+          weight: pass.admission * pass.timeoutShare,
+          outcome: { ok: 0, good: ZERO, bad: constant(gaveUpMs) },
+        },
+        { weight: inTime * (1 - node.failRate), outcome: handled },
+        {
+          weight: inTime * node.failRate,
+          outcome: { ok: 0, good: ZERO, bad: latencyOf(handled) },
+        },
+      ]),
+    );
+  }
+  return { outcomes, owns };
+}
+
 type Tick = [
   graph: SimGraph,
   order: string[],
@@ -566,105 +676,8 @@ function advance(
       ? fleet
       : review(nodes.get(id)!, fleet, nextTick, busy, Math.round(1 / DT));
   }
-  // How a request to each node ends, worked out from the last node back, and
-  // the mean delay each node adds by itself.
-  const outcomes = new Map<string, Outcome>();
-  const owns = new Map<string, number>();
+  const { outcomes, owns } = endings(plan, passes, gateOf, seen);
   const successOf = (id: string) => outcomes.get(id)?.ok ?? 1;
-
-  // One call over an edge, with its retries. An open breaker fails it at once.
-  // The waits are the whole-tick delays the engine really schedules.
-  const callOver = (edge: SimEdge): Outcome => {
-    if (isAsync(edge)) return DONE;
-    const open = gateOf(edge);
-    const target = outcomes.get(edge.target) ?? DONE;
-    const attempt =
-      open >= 1
-        ? target
-        : oneOf([
-            { weight: open, outcome: target },
-            { weight: 1 - open, outcome: REFUSED },
-          ]);
-    return withRetries(attempt, plan.retryDelaysMs.get(edge.id) ?? []);
-  };
-
-  for (let i = order.length - 1; i >= 0; i--) {
-    const id = order[i];
-    if (!seen && !plan.judged.has(id)) continue;
-    const node = nodes.get(id);
-    const pass = passes.get(id);
-    if (!node || !pass) continue;
-
-    const edges = outgoing.get(id) ?? [];
-    const weight = plan.weights.get(id) ?? 0;
-    let calls = DONE;
-    if (node.fanout === "all") {
-      calls = together(
-        edges
-          .filter((edge) => edge.share > 0 && !isAsync(edge))
-          .map((edge) =>
-            edge.share >= 1
-              ? callOver(edge)
-              : oneOf([
-                  { weight: edge.share, outcome: callOver(edge) },
-                  { weight: 1 - edge.share, outcome: DONE },
-                ]),
-          ),
-      );
-    } else if (weight > 0) {
-      calls = oneOf(
-        edges.map((edge) => ({
-          weight: edge.share / weight,
-          outcome: callOver(edge),
-        })),
-      );
-    }
-
-    // A node's own delay is its service time plus a wait: for a free worker,
-    // or behind the line in its buffer. A killed node refuses at once.
-    const lineMs = Math.min(pass.queue / pass.capacity, pass.maxWait) * 1000;
-    const forWorker = waitForWorker({
-      capacity: pass.capacity,
-      latencyMs: node.latencyMs,
-      utilization: pass.utilization,
-      maxWaitMs: Math.min(node.buffer / pass.capacity, pass.maxWait) * 1000,
-    });
-    const own: Moments =
-      node.role === "queue" || pass.down
-        ? ZERO
-        : sum(
-            exponential(node.latencyMs),
-            lineMs > forWorker.mean ? constant(lineMs) : forWorker,
-          );
-    owns.set(id, own.mean);
-
-    // Refused at once, given up in the line, or handled. What is handled can
-    // still fail, here or in the calls it makes.
-    const handled = after(
-      own,
-      oneOf([
-        { weight: node.hitRatio, outcome: DONE },
-        { weight: 1 - node.hitRatio, outcome: calls },
-      ]),
-    );
-    const gaveUpMs = pass.timeoutShare > 0 ? pass.maxWait * 1000 : 0;
-    const inTime = pass.admission * (1 - pass.timeoutShare);
-    outcomes.set(
-      id,
-      oneOf([
-        { weight: 1 - pass.admission, outcome: REFUSED },
-        {
-          weight: pass.admission * pass.timeoutShare,
-          outcome: { ok: 0, good: ZERO, bad: constant(gaveUpMs) },
-        },
-        { weight: inTime * (1 - node.failRate), outcome: handled },
-        {
-          weight: inTime * node.failRate,
-          outcome: { ok: 0, good: ZERO, bad: latencyOf(handled) },
-        },
-      ]),
-    );
-  }
 
   // A job that failed goes back in its queue, to be tried again.
   const returned = new Map<string, number>();
@@ -735,6 +748,54 @@ function advance(
   };
   if (!seen) return { state: next, frame: null };
 
+  const frame = frameOf(graph, plan, {
+    tick: nextTick,
+    passes,
+    outcomes,
+    owns,
+    fleets,
+    returned,
+    asyncInflow,
+    edgeFlow,
+    retryFlow,
+    modes,
+    gateOf,
+  });
+  return { state: next, frame };
+}
+
+// What a tick did, for the screen and the summary.
+function frameOf(
+  graph: SimGraph,
+  plan: Plan,
+  {
+    tick,
+    passes,
+    outcomes,
+    owns,
+    fleets,
+    returned,
+    asyncInflow,
+    edgeFlow,
+    retryFlow,
+    modes,
+    gateOf,
+  }: {
+    tick: number;
+    passes: Map<string, Pass>;
+    outcomes: Map<string, Outcome>;
+    owns: Map<string, number>;
+    fleets: Map<string, Fleet>;
+    returned: Map<string, number>;
+    asyncInflow: Map<string, number>;
+    edgeFlow: Map<string, number>;
+    retryFlow: Map<string, number>;
+    modes: Map<string, BreakerState["mode"]>;
+    gateOf: (edge: SimEdge) => number;
+  },
+): Frame {
+  const { order, nodes } = plan;
+  const successOf = (id: string) => outcomes.get(id)?.ok ?? 1;
   const nodeFrames: Record<string, NodeFrame> = {};
   const edgeFrames: Record<string, EdgeFrame> = {};
   let generated = 0;
@@ -768,6 +829,7 @@ function advance(
       latencyVariance: good.variance,
       ownLatencyMs: owns.get(id) ?? 0,
     };
+    if (good.groups) nodeFrames[id].latencyGroups = good.groups;
     const fleet = fleets.get(id);
     if (fleet) Object.assign(nodeFrames[id], copiesIn(fleet));
     const back = returned.get(id);
@@ -827,21 +889,18 @@ function advance(
   }
 
   return {
-    state: next,
-    frame: {
-      t: nextTick * DT,
-      nodes: nodeFrames,
-      edges: edgeFrames,
-      totals: {
-        generated,
-        goodput,
-        dropped,
-        lost,
-        retries: retrying,
-        timedOut,
-        shortCircuited,
-        throttled,
-      },
+    t: tick * DT,
+    nodes: nodeFrames,
+    edges: edgeFrames,
+    totals: {
+      generated,
+      goodput,
+      dropped,
+      lost,
+      retries: retrying,
+      timedOut,
+      shortCircuited,
+      throttled,
     },
   };
 }
