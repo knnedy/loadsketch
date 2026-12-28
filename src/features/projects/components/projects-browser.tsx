@@ -22,6 +22,9 @@ const VIEWS: { value: ViewMode; label: string }[] = [
   { value: "list", label: "List" },
 ];
 
+// Up to this many can be seen at once, so there is nothing to search.
+const FEW = 5;
+
 const sizeOf = ({ preview }: ProjectItem) => preview?.componentCount ?? 0;
 const byName = (a: ProjectItem, b: ProjectItem) =>
   a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
@@ -83,15 +86,15 @@ export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
   return (
     <>
       {last && <LastProject {...last} />}
-      <main className="mx-auto w-full max-w-304 flex-1 px-5 pt-10 pb-20 sm:px-8">
+      <main className="mx-auto w-full max-w-440 flex-1 px-5 pt-10 pb-20 sm:px-8">
         {others.length > 0 && (
-          <section aria-labelledby="projects" className="mb-16">
+          <section aria-labelledby="projects" className="mb-20">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="projects" className="mr-auto text-xl font-semibold tracking-tight max-sm:w-full">
+              <h2 id="projects" className="mr-auto text-title font-semibold tracking-tight max-sm:w-full">
                 {needle ? "Found" : last ? "Other projects" : "Projects"}
               </h2>
-              <SearchBox value={query} onChange={setQuery} />
-              <Menu.Root>
+              {projects.length > FEW && <SearchBox value={query} onChange={setQuery} />}
+              {others.length > 1 && <Menu.Root>
                 <Menu.Trigger className={secondary}>
                   <ArrowUpDown className="text-muted-foreground" />
                   {ORDERS.find((item) => item.value === order)!.label}
@@ -105,13 +108,13 @@ export function ProjectsBrowser({ projects }: { projects: ProjectItem[] }) {
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>
-              </Menu.Root>
+              </Menu.Root>}
             </div>
             {shown.length > 0 ? (
               <ul
                 className={
                   view === "grid"
-                    ? "mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                    ? "mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-5"
                     : "mt-5 divide-y overflow-hidden rounded-2xl border bg-card"
                 }>
                 {shown.map((project) => (

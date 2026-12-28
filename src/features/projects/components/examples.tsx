@@ -37,7 +37,7 @@ export function Examples() {
   );
   return (
     <section aria-labelledby="examples">
-      <h2 id="examples" className="scroll-mt-20 text-xl font-semibold tracking-tight">
+      <h2 id="examples" className="scroll-mt-20 text-title font-semibold tracking-tight">
         Start from an example
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">

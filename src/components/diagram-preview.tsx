@@ -14,8 +14,8 @@ import { Tile } from "./tile";
 export const dots =
   "bg-(--canvas) bg-[radial-gradient(var(--dot)_1px,transparent_1px)] bg-size-[24px_24px]";
 
-const MIN_WIDTH = 720;
-const MIN_HEIGHT = 450;
+const MIN_WIDTH = 640;
+const MIN_HEIGHT = 400;
 // With more than this, a logo would be a speck, so only the cards are drawn.
 const MOST_LOGOS = 60;
 // A wider diagram is drawn too small for its names to be read.
@@ -127,7 +127,7 @@ export function Drawing({
 }) {
   const { bounds, nodes, edges, componentCount } = preview;
   const live = !!names;
-  const padding = live ? 8 : 56;
+  const padding = live ? 8 : 32;
   // A small diagram isn't blown up to fill the space.
   const width = Math.max(bounds.width + padding * 2, tight ? 0 : live ? 1100 : MIN_WIDTH);
   const height = Math.max(bounds.height + padding * 2, live ? 0 : MIN_HEIGHT);

@@ -131,11 +131,15 @@ and **Stop** goes back to the design.
 
 ## The projects page
 
-- **The project someone worked on last leads,** drawn large with its names and logos, and
-  traffic moving on its lines. A wide diagram goes under the title, a tall one beside it.
+- **The project someone worked on last leads:** its name and the way into it on the left, and the
+  design in the rest of the width, with traffic moving on its lines. It leaves room for a row
+  of the others on the first screen. **New project** is the one solid
+  button, because the last project also opens from its picture.
 - **The others are cards.** Their traffic moves while someone points at them.
-- **Examples are browsed, not listed:** a name on the left, one large picture and something
-  to try on the right. A new account gets these under one question.
+- **Examples are browsed, not listed:** a name with its logos on the left, one large picture and
+  something to try on the right, in one box. The large names of the home page were tried here,
+  and the user wanted this back. A new account gets them under an empty canvas with one question.
+- Search is only there once there are more projects than can be seen at once.
 - The traffic there is decoration, so it never comes with a number.
 - An even grid was tried first. It was tidy and underwhelming: a page needs one thing that
   leads, and each part its own shape.

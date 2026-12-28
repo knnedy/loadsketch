@@ -13,7 +13,7 @@ export function ProjectsHeader({
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b bg-background">
       {/* As wide as the page below, so the logo stands over its left edge. */}
-      <div className="mx-auto flex h-14 w-full max-w-304 items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-440 items-center justify-between px-5 sm:px-8">
         <Brand />
         <div className="flex items-center gap-2">
           {children}

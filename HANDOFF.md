@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** step 9 of the UI stage below: the projects page, then the other windows. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** step 9 of the UI stage below: the error, loading and "not found" screens. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -180,7 +180,8 @@ Trademarks haven't been checked.
    - [x] Copy and paste, and the other basics of a canvas
    - [ ] Every other page and window
      - [x] Home, with the new logo
-     - [ ] Projects, the windows of the canvas, shared designs, then the rest
+     - [x] Projects, in the same style and width as home, with the examples as they were
+     - [ ] Error, loading and "not found" screens. The windows of the canvas stay as they are: the user skipped them
 2. **An engine people can trust:** response times behind a cache, slow calls that hold a server, limits on
    requests at once, health checks, caches that fail and refill, copies that behave like real ones
 3. **Break it and fix it:** more ways to fail, better fixes, a page on how the numbers are made

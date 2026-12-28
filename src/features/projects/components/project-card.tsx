@@ -14,16 +14,18 @@ export interface ProjectItem {
   preview: ProjectPreview | null;
 }
 
+const countOf = (count: number) => `${count} component${count === 1 ? "" : "s"}`;
+
 export function ProjectCard({ id, name, updatedAt, preview }: ProjectItem) {
   return (
     <div className="group relative rounded-2xl border bg-card transition-[border-color,box-shadow] duration-(--quick) hover:border-(--line) hover:shadow-high">
       <Link href={`/projects/${id}`} className="block rounded-2xl">
         <DiagramPreview preview={preview} className="rounded-t-[19px] border-b" />
-        <span className="block py-3 pr-14 pl-4">
-          <span className="block truncate text-sm font-semibold">{name}</span>
+        <span className="block py-3.5 pr-14 pl-4">
+          <span className="block truncate text-base font-semibold tracking-tight">{name}</span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             Edited <RelativeTime date={updatedAt} />
-            {preview && ` · ${formatPreviewCounts(preview)}`}
+            {preview && ` · ${countOf(preview.componentCount)}`}
           </span>
         </span>
       </Link>
