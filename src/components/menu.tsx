@@ -18,7 +18,7 @@ export const keyText = (...keys: string[]) =>
 
 export function Keys({ keys, className = "" }: { keys: string[]; className?: string }) {
   return (
-    <kbd className={`font-sans text-xs text-muted-foreground ${className}`}>
+    <kbd className={`font-sans text-xs text-muted-foreground pointer-coarse:hidden ${className}`}>
       {keyText(...keys)}
     </kbd>
   );

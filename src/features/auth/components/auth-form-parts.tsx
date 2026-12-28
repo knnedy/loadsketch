@@ -74,7 +74,7 @@ export function AuthHeading({
       <h1 className="mt-6 text-title leading-9 font-semibold tracking-tight">{title}</h1>
       <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
         {question}{" "}
-        <Link href={href} className="font-medium text-foreground underline decoration-(--line) underline-offset-4 hover:decoration-current">
+        <Link href={href} className="relative font-medium text-foreground underline decoration-(--line) after:absolute after:-inset-x-2 after:-inset-y-3 underline-offset-4 hover:decoration-current">
           {link}
         </Link>
       </p>

@@ -9,14 +9,13 @@ const READ_MS = 6000;
 export function Message() {
   const message = useTopologyStore((s) => s.message);
   const say = useTopologyStore((s) => s.say);
-  const running = useTopologyStore((s) => s.running);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => say(null), READ_MS);
     return () => clearTimeout(timer);
   }, [message, say]);
   return (
-    <div role="alert" className={`pointer-events-none absolute inset-x-4 z-30 flex justify-center ${running ? "bottom-40" : "bottom-24"}`}>
+    <div role="alert" className="pointer-events-none absolute inset-x-4 bottom-[calc(var(--player,3.75rem)+2rem)] z-30 flex justify-center">
       {message && (
         <p className="panel pop max-w-96 px-4 py-2.5 text-center text-sm leading-5 text-pretty">
           {message.text}

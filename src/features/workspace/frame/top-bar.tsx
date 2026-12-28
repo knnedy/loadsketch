@@ -78,9 +78,12 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
                 <Item icon={<Download />} disabled={empty} onSelect={files.openExport}>Export</Item>
               </div>
               <Item icon={<FileUp />} onSelect={files.openFile}>Open a file</Item>
-              <Divider />
-              <Item icon={<Keyboard />} keys={["?"]} onSelect={() => openPanel("shortcuts")}>Keyboard shortcuts</Item>
+              <div className="pointer-coarse:hidden">
+                <Divider />
+                <Item icon={<Keyboard />} keys={["?"]} onSelect={() => openPanel("shortcuts")}>Keyboard shortcuts</Item>
+              </div>
               <div className="sm:hidden">
+                <Divider />
                 <ThemeItem />
                 {guest && (
                   <>
@@ -116,7 +119,7 @@ export function TopBar({
   const files = useDiagramFiles(name, setError);
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   return (
-    <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b px-3 sm:gap-6">
+    <header className="relative flex h-14 shrink-0 items-center justify-between gap-1.5 border-b px-3 sm:gap-6">
       <div className="flex min-w-0 items-center gap-1.5">
         <Brand words="never" />
         <span aria-hidden className="h-6 w-px shrink-0 bg-border max-sm:hidden" />
@@ -149,10 +152,10 @@ export function TopBar({
           <span className="max-lg:hidden">Share</span>
         </button>
         <span className="ml-1 flex"><RunButton /></span>
-        <span aria-hidden className={`mx-2 h-6 w-px bg-border ${user ? "" : "max-sm:hidden"}`} />
+        <span aria-hidden className="mx-2 h-6 w-px bg-border max-sm:hidden" />
         <ThemeButton className="max-sm:hidden" />
         {user ? (
-          <span className="flex sm:ml-1"><UserMenu user={user} /></span>
+          <span className="ml-1 flex"><UserMenu user={user} /></span>
         ) : (
           <NextLink href={SIGN_IN} className={`${secondary} shrink-0 max-sm:hidden`}>Sign in</NextLink>
         )}

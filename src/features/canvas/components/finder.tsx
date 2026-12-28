@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { Command } from "cmdk";
+import { Command, defaultFilter } from "cmdk";
 import { Group, Search, StickyNote } from "lucide-react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { backdrop, dialog } from "@/components/dialog";
@@ -19,7 +19,8 @@ function Found({ onPick }: { onPick: () => void }) {
     return (
       <Command.Item
         key={node.id}
-        value={`${nameOf(node)} ${type} ${node.id}`}
+        value={node.id}
+        keywords={[nameOf(node), type]}
         onSelect={() => {
           goTo({ kind: "node", id: node.id });
           onPick();
@@ -39,6 +40,10 @@ function Found({ onPick }: { onPick: () => void }) {
   });
 }
 
+// What it is called counts for more than what it is.
+const match = (_: string, search: string, [name, type]: string[] = []) =>
+  Math.max(defaultFilter(name, search), defaultFilter(type, search) / 10);
+
 const counted = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -53,7 +58,7 @@ export function Finder() {
         <Dialog.Backdrop className={backdrop} />
         <Dialog.Popup className={`${dialog} top-[16dvh] max-w-md`}>
           <Dialog.Title className="sr-only">Find something in the diagram</Dialog.Title>
-          <Command loop>
+          <Command loop filter={match}>
             <label className="flex h-12 items-center gap-2.5 border-b px-4">
               <Search aria-hidden className="size-4 text-muted-foreground" />
               <Command.Input

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
-import { NodeToolbar, Position } from "@xyflow/react";
+import { NodeToolbar, Position, useInternalNode, useViewportStore } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { captionAt } from "@/lib/simulation/growth";
@@ -17,6 +17,18 @@ interface Place {
   raised: boolean;
 }
 
+// Half of a wide caption. Closer to a side than this, it lines up with its card.
+const HALF = 120;
+
+function useAlign(id: string) {
+  const node = useInternalNode(id);
+  const at = node ? node.internals.positionAbsolute.x + (node.measured.width ?? 0) / 2 : 0;
+  return useViewportStore(({ transform: [x, , zoom], width }) => {
+    const middle = x + at * zoom;
+    return middle + HALF > width ? "end" : middle < HALF ? "start" : "center";
+  });
+}
+
 // Says what a component is doing while it happens. It keeps its size at every
 // zoom, so it can always be read.
 function Caption({ id, raised, hot, children, above }: Place & {
@@ -24,10 +36,12 @@ function Caption({ id, raised, hot, children, above }: Place & {
   children: ReactNode;
   above?: ReactNode;
 }) {
+  const align = useAlign(id);
   return (
     <NodeToolbar
       nodeId={id}
       isVisible
+      align={align}
       position={Position.Top}
       offset={raised ? 60 : 8}
       className="pointer-events-none">

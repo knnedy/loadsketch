@@ -33,6 +33,19 @@ function Now() {
   );
 }
 
+// What floats above it has to know how tall it is, which changes with what it says.
+function sayHeight(player: HTMLElement) {
+  const around = player.parentElement!;
+  const sizes = new ResizeObserver(() =>
+    around.style.setProperty("--player", `${player.offsetHeight}px`),
+  );
+  sizes.observe(player);
+  return () => {
+    sizes.disconnect();
+    around.style.removeProperty("--player");
+  };
+}
+
 // The run as something to play, where the tools are while designing. The time
 // is on the left and the traffic on the right. `children` go above both.
 export function Player({ compare = true, children }: { compare?: boolean; children?: ReactNode }) {
@@ -40,7 +53,7 @@ export function Player({ compare = true, children }: { compare?: boolean; childr
   const { climb } = useClimb();
   if (!running) return null;
   return (
-    <section aria-label="Run" className="player panel absolute z-20 text-sm">
+    <section ref={sayHeight} aria-label="Run" className="player panel absolute z-20 text-sm">
       {children}
       <div className="flex items-start gap-3 px-3 pt-1.5 pb-2 sm:gap-4">
         <span className="self-center">
