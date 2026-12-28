@@ -34,6 +34,16 @@ export async function listProjects(userId: string) {
   }));
 }
 
+export async function ownsProject(userId: string, projectId: string) {
+  if (!isUuid(projectId)) return false;
+  const [row] = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
+    .limit(1);
+  return !!row;
+}
+
 export async function getProjectWithTopology(
   userId: string,
   projectId: string,
