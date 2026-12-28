@@ -15,6 +15,10 @@ const INHERITED = [
 ] as const;
 // Motion would be caught halfway, and what is on screen has settled.
 const STILL = "*,::before,::after{animation:none!important;transition:none!important}";
+// Letters keep their distances when the text is drawn larger.
+const EXACT = "svg{text-rendering:geometricPrecision}";
+// Safari's engine draws soft shadows as hard blocks beside the cards.
+const FLAT = "*,::before,::after{box-shadow:none!important}";
 
 export interface ImageLook {
   dark: boolean;
@@ -153,7 +157,8 @@ export async function renderCanvasToPng(
   svg.classList.remove("light", "dark");
   svg.classList.add(dark ? "dark" : "light");
   const style = document.createElementNS(SVG, "style");
-  style.textContent = styles + STILL;
+  const safari = navigator.vendor.startsWith("Apple");
+  style.textContent = styles + STILL + EXACT + (safari ? FLAT : "");
   const frame = document.createElementNS(SVG, "foreignObject");
   frame.setAttribute("width", "100%");
   frame.setAttribute("height", "100%");
