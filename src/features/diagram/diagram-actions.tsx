@@ -33,12 +33,13 @@ const WORTH_MOVING = 1.15;
 const calmly = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
 
-// Edits with the same key in quick succession are one step to undo.
+// Edits with the same key in quick succession are one step to undo. A drag is
+// one however long it takes, so each has a key of its own.
 function createEditor(store: TopologyStore) {
   let last = { key: "", at: 0 };
-  return (key: string, change: () => void) => {
+  return (key: string, change: () => void, drag = false) => {
     const now = Date.now();
-    const same = last.key === key && now - last.at < SAME_EDIT_MS;
+    const same = last.key === key && (drag || now - last.at < SAME_EDIT_MS);
     last = { key, at: now };
     const history = store.temporal.getState();
     if (same) history.pause();

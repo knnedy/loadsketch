@@ -8,6 +8,7 @@ import {
   type Work,
 } from "@/lib/simulation/recording";
 import type { Outage } from "@/lib/simulation/run-settings";
+import { searchMost } from "@/lib/simulation/traffic";
 import type { Frame, SimGraph } from "@/lib/simulation/types";
 
 export interface Setup {
@@ -20,6 +21,8 @@ export type Job = Setup & { id: number } & (
     | { kind: "record" }
     // Finds the limits, then records traffic climbing past the first.
     | { kind: "climb" }
+    // The most traffic that nothing turns away.
+    | { kind: "most" }
     | { kind: "size"; key: SizeKey; node: string; watch?: string }
   );
 
@@ -28,6 +31,7 @@ export type Answer = { id: number } & (
   | { kind: "frames"; frames: Frame[] }
   | { kind: "run"; run: Omit<Run, "graph" | "frames">; climb: Climb | null }
   | { kind: "size"; size: number | null }
+  | { kind: "most"; most: number | null }
   | { kind: "dropped" }
 );
 
@@ -73,6 +77,11 @@ export function createJobs(send: (answer: Answer) => void) {
       send(done ? { id, kind: "size", size: done.value } : { id, kind: "dropped" });
       return;
     }
+    if (job.kind === "most") {
+      const done = await finish(searchMost(graph, load), current);
+      send(done ? { id, kind: "most", most: done.value } : { id, kind: "dropped" });
+      return;
+    }
     const climbs = job.kind === "climb";
     const found = climbs ? await finish(findLimits(graph), current) : null;
     if (climbs && !found) return send({ id, kind: "dropped" });
@@ -89,7 +98,7 @@ export function createJobs(send: (answer: Answer) => void) {
   }
 
   return (job: Job) => {
-    if (job.kind !== "size") latest = job.id;
+    if (job.kind === "record" || job.kind === "climb") latest = job.id;
     const asked = latest;
     queue = queue.then(() => handle(job, asked));
     return queue;

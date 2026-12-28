@@ -1,6 +1,7 @@
 "use client";
 
 import "../run.css";
+import { useLayoutEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { primary, secondary } from "@/components/buttons";
 import { useDiagram } from "@/features/diagram/diagram-actions";
@@ -22,9 +23,17 @@ export function Headline() {
   const leaveLimit = useRun((s) => s.leaveLimit);
   const done = useRun((s) => s.run.summary !== null);
   const figures = useFigures().slice(0, 2);
+  const bar = useRef<HTMLElement>(null);
+  const adjusting = useRun((s) => s.adjusting);
+  // While traffic is dragged it only ever gets wider, so nothing jumps about.
+  useLayoutEffect(() => {
+    if (!bar.current) return;
+    bar.current.style.minWidth = adjusting ? `${bar.current.offsetWidth}px` : "";
+  });
   return (
     <div className="headline @container pointer-events-none absolute top-3 left-3 z-20">
       <section
+        ref={bar}
         aria-label="Results"
         className="panel headline-bar pointer-events-auto relative flex w-fit max-w-full items-center gap-2.5 py-2 pr-2 pl-3.5">
         <button
@@ -36,7 +45,9 @@ export function Headline() {
         />
         <Sign tone={tone} />
         <div className="min-w-0 @2xl:max-w-88">
-          <h2 aria-live="polite" className="truncate text-sm font-semibold">{title}</h2>
+          <h2 aria-live="polite" className="truncate text-sm font-semibold">
+            {adjusting ? title.replace(/ at \d+:\d\d$/, "") : title}
+          </h2>
           <p role="status" title={why} className="truncate text-xs text-muted-foreground @max-lg:sr-only">
             {firstSentence(why)}
           </p>
@@ -78,7 +89,7 @@ export function Headline() {
             )}
           </div>
         )}
-        <ChevronDown aria-hidden className="mx-1.5 size-4 shrink-0 text-muted-foreground" />
+        <ChevronDown aria-hidden className="mr-1.5 ml-auto size-4 shrink-0 text-muted-foreground" />
       </section>
     </div>
   );

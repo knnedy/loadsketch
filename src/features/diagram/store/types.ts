@@ -56,6 +56,7 @@ export interface NodesSlice {
   onNodesChange: (changes: NodeChangeset<AppNode>) => void;
   addComponent: (component: ComponentDef, place?: Placement) => string;
   updateNodeConfig: (id: string, patch: NodeConfigPatch) => void;
+  updateNodeConfigs: (patches: Map<string, NodeConfigPatch>) => void;
   updateSelectedConfig: (
     patch: NodeConfigPatch,
     appliesTo?: (data: TopologyNodeData) => boolean,

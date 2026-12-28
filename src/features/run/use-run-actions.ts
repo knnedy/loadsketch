@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useRef } from "react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import type { Target } from "@/lib/simulation/findings";
@@ -7,8 +8,9 @@ import { sizesToTry, type SizeKey } from "@/lib/simulation/recording";
 import type { SimNode } from "@/lib/simulation/types";
 import { reached, roomFor, type Roomier } from "@/lib/simulation/limits";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
+import { spread } from "@/lib/simulation/traffic";
 import { isPart, lookOf } from "@/lib/topology/kinds";
-import { inputTextOf, useRecorder, useRunApi } from "./run-provider";
+import { inputTextOf, useRecorder, useRun, useRunApi } from "./run-provider";
 
 // Shows a place in the diagram, and the moment something happened there.
 export function useGoTo() {
@@ -17,6 +19,32 @@ export function useGoTo() {
   return (target: Target, second?: number) => {
     if (second) run.getState().seek(second);
     goTo(target);
+  };
+}
+
+// How much all clients send together, before the traffic changes.
+export function useTraffic() {
+  const { edit } = useDiagram();
+  const topology = useTopologyStoreApi();
+  const graph = useRun((s) => s.graph);
+  const clients = useMemo(() => graph.nodes.filter(({ role }) => role === "source"), [graph]);
+  const amounts = clients.map(({ rps }) => rps);
+  const total = amounts.reduce((a, b) => a + b, 0);
+  // Everyone's part from before a drag, so going through zero doesn't lose it.
+  const parts = useRef(amounts);
+  const drags = useRef(0);
+  return {
+    total,
+    senders: clients.length,
+    hold: () => {
+      drags.current += 1;
+      if (total > 0 || parts.current.length !== amounts.length) parts.current = amounts;
+    },
+    setTotal: (next: number, drag = false) => {
+      const shares = spread(parts.current, next);
+      const patches = new Map(clients.map(({ id }, i) => [id, { rps: shares[i] }]));
+      edit(drag ? `traffic ${drags.current}` : "traffic", () => topology.getState().updateNodeConfigs(patches), drag);
+    },
   };
 }
 
@@ -39,7 +67,7 @@ export function useMakeRoom() {
       return [{ node, patch, ...roomText(node.data.label, config, patch) }];
     });
     edit("room", () => {
-      for (const { node, patch } of grown) topology.getState().updateNodeConfig(node.id, patch);
+      topology.getState().updateNodeConfigs(new Map(grown.map(({ node, patch }) => [node.id, patch])));
     });
     setMessage({
       changed: true,

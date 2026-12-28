@@ -6,6 +6,7 @@ import { clock } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import { useClimb, useRun } from "../run-provider";
 import { SPEEDS } from "../store/run-store";
+import { Amount } from "./amount";
 import { PlayButton, Scrubber } from "./timeline";
 import { Traffic } from "./traffic";
 
@@ -36,10 +37,11 @@ export function Player({ compare = true }: { compare?: boolean }) {
       <PlayButton />
       <span className="w-8 shrink-0 text-right font-semibold">{clock(second)}</span>
       <Scrubber compare={compare} />
-      <span className="shrink-0 text-muted-foreground max-sm:hidden">{clock(SECONDS)}</span>
-      <span aria-hidden className="h-5 w-px shrink-0 bg-border max-sm:hidden" />
+      <span className="shrink-0 text-muted-foreground max-xl:hidden">{clock(SECONDS)}</span>
+      <span aria-hidden className="h-5 w-px shrink-0 bg-border max-xl:hidden" />
       <span className="flex shrink-0 items-center">
         {!climb && <Speed />}
+        {!climb && <Amount />}
         <Traffic />
       </span>
     </section>

@@ -10,6 +10,7 @@ import type { TopologyStore } from "@/features/diagram/store/topology-store";
 import { fromTopology } from "@/lib/simulation/from-topology";
 import { resolveGraph } from "@/lib/simulation/presets";
 import { SECONDS, type RunSettings } from "@/lib/simulation/run-settings";
+import { roundDown, sentBy } from "@/lib/simulation/traffic";
 import { isPart } from "@/lib/topology/kinds";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppNode } from "@/lib/topology/types";
@@ -81,6 +82,27 @@ function followSettings(store: RunStore, recorder: Recorder) {
   });
 }
 
+// Everything that decides how much it keeps up with. How much is sent now isn't
+// part of that, so dragging it never starts the search again.
+function aboutOf({ graph, load, outages, climbing }: RunState) {
+  const sent = sentBy(graph);
+  if (climbing || outages.length || sent <= 0) return null;
+  const nodes = graph.nodes.map((node) => ({ ...node, rps: (node.rps / sent).toFixed(2) }));
+  return JSON.stringify([nodes, graph.edges, load]);
+}
+
+// Looks for the breaking point after each run, once nothing else is waiting.
+function followMost(store: RunStore, recorder: Recorder) {
+  return store.subscribe(async (now, before) => {
+    if (now.run === before.run || !now.run.frames.length) return;
+    const about = aboutOf(now);
+    if (about === now.most?.about) return;
+    if (!about) return store.setState({ most: null });
+    const total = await recorder.findMost({ graph: now.graph, load: now.load, outages: [] });
+    if (total !== undefined) store.setState({ most: { about, total: total && roundDown(total) } });
+  });
+}
+
 export function RunProvider({
   initialRun,
   children,
@@ -107,8 +129,10 @@ export function RunProvider({
   // Nothing is worked out while designing.
   useEffect(() => {
     if (!running) return;
+    const forget = followMost(store, recorder);
     const leave = followSettings(store, recorder);
     return () => {
+      forget();
       leave();
       recorder.close();
       store.getState().clearRun();

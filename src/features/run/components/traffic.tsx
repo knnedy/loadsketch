@@ -15,6 +15,7 @@ import { Scroll } from "@/components/scroll";
 import { clock } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import { useRun } from "../run-provider";
+import { AmountField } from "./amount";
 import { linePath } from "./load-chart";
 
 type Shape = LoadProfile["kind"];
@@ -118,6 +119,7 @@ export function Traffic() {
                     setLoad(reshape(base, kind));
                   }}
                 />
+                {!climb && <AmountField />}
                 {climb && (
                   <p className="leading-4.5 text-muted-foreground">
                     Traffic is climbing to find the limit. Choose one to go back to a normal run.

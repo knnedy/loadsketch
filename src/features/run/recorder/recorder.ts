@@ -55,6 +55,13 @@ export function createRecorder() {
           resolve(answer.kind === "size" ? answer.size : undefined),
         );
       }),
+    // The same, for the most traffic it keeps up with.
+    findMost: (setup: Setup) =>
+      new Promise<number | null | undefined>((resolve) => {
+        ask({ kind: "most", ...setup }, (answer) =>
+          resolve(answer.kind === "most" ? answer.most : undefined),
+        );
+      }),
     close: () => {
       worker?.terminate();
       worker = null;

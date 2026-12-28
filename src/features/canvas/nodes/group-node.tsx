@@ -41,7 +41,7 @@ export const GroupNode = memo(function GroupNode({
         data-area={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>
         <div
-          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-name"}`}>
+          className={`@container flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-name"}`}>
           <span
             aria-hidden
             className="size-2 shrink-0 rounded-xs bg-(--ink)"
@@ -58,11 +58,11 @@ export const GroupNode = memo(function GroupNode({
               data-health={worst ?? "fine"}
               className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
               {worst && (
-                <span className="font-medium text-(--health-text)">
+                <span className="font-medium whitespace-nowrap text-(--health-text) @max-[16rem]:hidden">
                   {words[worst]}
                 </span>
               )}
-              {inflow >= 0.5 && <span>{perSecond(inflow)} in</span>}
+              {inflow >= 0.5 && <span className={worst ? "@max-[20rem]:hidden" : ""}>{perSecond(inflow)} in</span>}
             </span>
           )}
         </div>

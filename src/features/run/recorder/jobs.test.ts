@@ -52,11 +52,13 @@ it("drops older work when the diagram changes, and nothing newer", async () => {
   void work({ ...setup, id: 1, kind: "record" });
   void work({ ...setup, id: 2, kind: "size", key: "capacity", node: DB });
   void work({ ...setup, id: 3, kind: "record" });
-  await work({ ...setup, id: 4, kind: "size", key: "capacity", node: DB });
+  void work({ ...setup, id: 4, kind: "size", key: "capacity", node: DB });
+  await work({ ...setup, id: 5, kind: "most" });
   expect(kindsOf(1)).toEqual(["dropped"]);
   expect(kindsOf(2)).toEqual(["dropped"]);
   expect(kindsOf(3)).toEqual(["frames", "run"]);
   expect(kindsOf(4)).toEqual(["size"]);
+  expect(kindsOf(5)).toEqual(["most"]);
 });
 
 it("finds a size without dropping the recording before it", async () => {

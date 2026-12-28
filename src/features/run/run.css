@@ -3,7 +3,12 @@
   bottom: 16px;
   inset-inline: 0;
   margin-inline: auto;
-  width: min(680px, calc(100% - 500px));
+  width: min(860px, calc(100% - 500px));
+}
+@media (max-width: 1279px) {
+  .player {
+    width: calc(100% - 380px);
+  }
 }
 @media (max-width: 1023px) {
   .player {
@@ -15,6 +20,104 @@
   .player {
     inset-inline: 12px;
   }
+}
+
+@property --most {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* How much is sent: green up to what the design can take, and red past it. */
+.amount {
+  --size: 18px;
+  --tone: var(--primary);
+  --x: calc(var(--size) / 2 + (100% - var(--size)) * var(--at));
+  --edge: calc(var(--size) / 2 + (100% - var(--size)) * var(--most));
+  /* More room after a fix is seen, not only read. */
+  transition: --most var(--slow) var(--out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .amount {
+    transition: none;
+  }
+}
+.amount[data-over] {
+  --tone: var(--hot-fill);
+}
+/* On top the amount up to the edge, then past it, then what is still free. */
+.amount-track {
+  position: absolute;
+  inset-inline: 0;
+  top: 11px;
+  height: 8px;
+  border-radius: 4px;
+  background:
+    linear-gradient(var(--primary) 0 0) 0 / min(var(--x), var(--edge)) 100% no-repeat,
+    linear-gradient(var(--tone) 0 0) 0 / var(--x) 100% no-repeat,
+    linear-gradient(var(--track) 0 0) 0 / var(--edge) 100% no-repeat,
+    color-mix(in oklab, var(--hot-fill) 32%, var(--card));
+}
+.amount .slider {
+  height: 30px;
+  cursor: grab;
+  touch-action: none;
+}
+.amount .slider:active {
+  cursor: grabbing;
+}
+.amount .slider:focus-visible {
+  outline: none;
+}
+.amount .slider::-webkit-slider-runnable-track {
+  background: none;
+}
+.amount .slider::-moz-range-track,
+.amount .slider::-moz-range-progress {
+  background: none;
+}
+.amount .slider::-webkit-slider-thumb {
+  width: var(--size);
+  height: var(--size);
+  margin-top: -7px;
+  border: 2px solid var(--tone);
+  transition: box-shadow var(--quick) ease;
+}
+.amount .slider::-moz-range-thumb {
+  width: var(--size);
+  height: var(--size);
+  border: 2px solid var(--tone);
+  box-sizing: border-box;
+}
+.amount .slider:hover::-webkit-slider-thumb {
+  box-shadow: var(--knob), 0 0 0 5px color-mix(in oklab, var(--tone) 16%, transparent);
+}
+.amount .slider:active::-webkit-slider-thumb {
+  box-shadow: var(--knob), 0 0 0 8px color-mix(in oklab, var(--tone) 22%, transparent);
+}
+.amount .slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring);
+}
+.amount .slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring);
+}
+/* The numbers of the scale, each under its place. */
+.amount-scale {
+  position: relative;
+  height: 12px;
+  margin-top: -5px;
+  font-size: var(--text-tiny);
+  line-height: 12px;
+  color: var(--muted-foreground);
+}
+.amount-scale > * {
+  position: absolute;
+}
+.amount-edge {
+  left: var(--edge);
+  color: var(--hot);
+  font-weight: 600;
+  transform: translateX(-50%);
 }
 
 /* An outage on the timeline. The stripes tell it apart from lost requests. */

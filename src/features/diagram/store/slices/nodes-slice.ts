@@ -109,6 +109,15 @@ export const createNodesSlice =
             : node,
         ),
       }),
+    // Several at once, as a single undo step.
+    updateNodeConfigs: (patches) =>
+      set({
+        nodes: get().nodes.map((node) => {
+          const patch = patches.get(node.id);
+          if (!patch || node.type !== "component") return node;
+          return { ...node, data: applyConfig(node.data as TopologyNodeData, patch) } as AppNode;
+        }),
+      }),
     // Bulk edits read React Flow's `selected` flags, like deleteSelection,
     // and write everything in one `set` so it is a single undo step.
     updateSelectedConfig: (patch, appliesTo) =>

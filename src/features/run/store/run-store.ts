@@ -82,8 +82,13 @@ export interface RunState extends Subject {
   moment: Moment | null;
   // What the next run shows as a moment, because someone just caused it.
   coming: Pick<Moment, "kind" | "says"> | null;
-  // The run whose first problem was already shown.
-  seen: Run | null;
+  // Whether the run on screen is watched from its start. Only then is its first
+  // problem kept for the moment it happens.
+  watching: "soon" | "yes" | "no";
+  // The traffic is being dragged, so what is said about it stays calm.
+  adjusting: boolean;
+  // The most traffic the design keeps up with, and the design that is about.
+  most: { about: string; total: number | null } | null;
   // The component whose size is being worked out.
   fixing: string | null;
 
@@ -105,6 +110,7 @@ export interface RunState extends Subject {
   setMessage: (message: Message | null) => void;
   setFixing: (id: string | null) => void;
   endMoment: () => void;
+  setAdjusting: (adjusting: boolean) => void;
   toggle: () => void;
   seek: (second: number) => void;
   setSpeed: (speed: Speed) => void;
@@ -159,7 +165,7 @@ const breaks = ({ findings: { problem }, climb }: Pick<RunState, "findings" | "c
 
 // The problem is still to come, and nobody has seen it.
 export const isEarly = (state: RunState) =>
-  state.seen !== state.run && state.second < (breaks(state)?.second ?? 0);
+  state.watching === "yes" && state.second < (breaks(state)?.second ?? 0);
 
 export const settingsOf = ({
   load,
@@ -192,7 +198,9 @@ export function createRunStore(
     message: null,
     moment: null,
     coming: null,
-    seen: null,
+    watching: "soon",
+    adjusting: false,
+    most: null,
     fixing: null,
     second: startOf(settings.profile),
     playing: true,
@@ -222,13 +230,14 @@ export function createRunStore(
     },
     finishRun: (run, climb = null) => {
       const last = lastOf(get());
-      const { coming, second, playing, seen, run: old } = get();
+      const { coming, second, playing, watching, run: old } = get();
       const from = coming?.kind === "break" ? run : old;
       const moment = coming && {
         ...coming,
         steps: damageFrom([...coming.says.keys()], from.graph, from.frames[second - 1]),
       };
-      set({ moment, coming: null, seen: moment?.kind === "break" || !playing ? run : seen });
+      const watch = watching === "soon" && playing && !moment;
+      set({ moment, coming: null, watching: watch ? "yes" : "no" });
       if (climb) {
         set({
           run,
@@ -278,19 +287,23 @@ export function createRunStore(
         message: null,
         moment: null,
         coming: null,
-        seen: null,
+        watching: "soon",
         second: startOf(get().load),
         playing: true,
       });
     },
     findLimit: () => set({ climbing: true, message: null }),
     leaveLimit: () =>
-      set({ climbing: false, message: null, second: startOf(get().load), playing: true }),
+      set({ climbing: false, message: null, second: startOf(get().load), playing: true, watching: "soon" }),
     // What a fix said was about the traffic and outages there were then.
     setLoad: (next) => {
       const load = normalizeProfile(next);
       // Another kind of traffic plays from where it starts to matter.
-      const replay = (load.kind !== get().load.kind || get().climbing) && { second: startOf(load), playing: true };
+      const replay = (load.kind !== get().load.kind || get().climbing) && {
+        second: startOf(load),
+        playing: true,
+        watching: "soon" as const,
+      };
       set({ load, message: null, climbing: false, ...replay });
     },
     takeDown: (id) => {
@@ -327,6 +340,7 @@ export function createRunStore(
     setMessage: (message) =>
       set({ message, ...(message?.says && { coming: { kind: "fix", says: message.says } }) }),
     endMoment: () => set({ moment: null }),
+    setAdjusting: (adjusting) => set({ adjusting }),
     setFixing: (fixing) => set({ fixing }),
 
     toggle: () => {
@@ -340,7 +354,7 @@ export function createRunStore(
         second: Math.min(SECONDS, Math.max(1, second)),
         playing: false,
         moment: null,
-        seen: get().run,
+        watching: "no",
       }),
     setSpeed: (speed) => set({ speed }),
     tick: () => {
@@ -350,14 +364,14 @@ export function createRunStore(
         return;
       }
       const next = second >= SECONDS ? 1 : second + 1;
-      const { run, seen } = get();
+      const { run, watching } = get();
       const problem = breaks(get());
-      if (problem?.second !== next || seen === run) {
+      if (problem?.second !== next || watching !== "yes") {
         set({ second: next });
         return;
       }
       const steps = damageFrom([problem.id], run.graph, run.frames[next - 1]);
-      set({ second: next, seen: run, moment: { kind: "break", says: new Map([[problem.id, ""]]), steps } });
+      set({ second: next, watching: "no", moment: { kind: "break", says: new Map([[problem.id, ""]]), steps } });
     },
   }));
 }

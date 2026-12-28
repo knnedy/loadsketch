@@ -8,6 +8,7 @@ export function Slider({
   onChange,
   label,
   valueText,
+  describedBy,
   className = "",
 }: {
   value: number;
@@ -17,6 +18,7 @@ export function Slider({
   onChange: (value: number) => void;
   label: string;
   valueText?: string;
+  describedBy?: string;
   className?: string;
 }) {
   const fill = `${((value - min) / (max - min)) * 100}%`;
@@ -25,6 +27,7 @@ export function Slider({
       type="range"
       aria-label={label}
       aria-valuetext={valueText}
+      aria-describedby={describedBy}
       value={value}
       min={min}
       max={max}

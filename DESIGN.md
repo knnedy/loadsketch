@@ -95,6 +95,15 @@ and **Stop** goes back to the design.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
   **Make a copy** gives them what is on their screen, to change as their own.
+- **Traffic is changed where it plays.** The run bar has a slider for how much is sent. Its
+  scale starts at 0, halfway is half, and its numbers are written under it. It is green up to
+  the most the design can take and red past it, found by running the engine with the same
+  shape of traffic. The handle catches on that point and on where it started.
+- The amount is next to it with what comes of it, "6K/s, 2.9% fail", and can be typed. Nothing
+  floats over the design while dragging, the handle never waits for the design, and the
+  headline keeps its width. With several clients it changes them together.
+- On a small screen the same slider is in the traffic window. While something is taken down,
+  or before a run gets to its break, there is no red part.
 - **The break is the big moment.** Until the run gets there the headline only says that all is
   fine. Then playing slows down, the card pulses and fills with red, and the damage travels
   back along the calls that fail to whoever sent them. What isn't touched steps back until it
