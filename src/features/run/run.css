@@ -33,11 +33,11 @@
   width: 18px;
   height: 12px;
   border: 1.5px solid var(--answered);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--answered);
   transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
+    background-color var(--normal) ease,
+    border-color var(--normal) ease;
 }
 .copy-block[data-tone="hot"] {
   border-color: var(--hot-fill);

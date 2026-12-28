@@ -33,6 +33,8 @@ describe.each(themes)("%s", (_, colors) => {
     ["foreground", "card"],
     ["foreground", "ok-tint"],
     ["foreground", "hot-tint"],
+    ["muted-foreground", "hot-tint"],
+    ["hot", "hot-tint"],
     ["muted-foreground", "background"],
     ["muted-foreground", "canvas"],
     ["muted-foreground", "card"],
@@ -52,6 +54,10 @@ describe.each(themes)("%s", (_, colors) => {
     expect(
       contrast(colors.get(text)!, colors.get(surface)!),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["card", "raised", "well"])("the edge of a field can be seen on %s", (surface) => {
+    expect(contrast(colors.get("field")!, colors.get(surface)!)).toBeGreaterThanOrEqual(3);
   });
 });
 

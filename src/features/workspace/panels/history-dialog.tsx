@@ -90,7 +90,7 @@ function Row({
   onChoose: () => void;
 }) {
   return (
-    <label className="relative flex cursor-pointer items-center gap-3 rounded-[10px] border border-transparent px-3 py-2 hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-focus-visible:outline-2 has-focus-visible:outline-ring">
+    <label className="relative flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2 hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-focus-visible:outline-2 has-focus-visible:outline-ring">
       <input type="radio" name="version" checked={chosen} onChange={onChoose} className="sr-only" />
       <span className="min-w-0">
         <span className="block truncate text-sm leading-5 font-medium">{name}</span>
@@ -254,7 +254,7 @@ function History({
                   maxLength={MAX_SNAPSHOT_NAME_LENGTH}
                   placeholder={`Version ${number}`}
                   aria-label="Name of this version"
-                  className="h-10 w-full rounded-lg border bg-(--well) px-3 text-base transition-colors hover:border-(--line) focus-visible:-outline-offset-1! sm:text-sm"
+                  className="h-10 w-full rounded-lg border border-(--field) bg-(--well) px-3 text-base transition-colors hover:border-muted-foreground focus-visible:-outline-offset-1! sm:text-sm"
                 />
                 <button type="submit" disabled={pending || empty || !now.ok} className={`${primary} h-10! w-full disabled:opacity-60`}>
                   {pending ? "Keeping it…" : "Keep this version"}

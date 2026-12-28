@@ -64,7 +64,7 @@ function Shapes({ base, value, onChange }: { base: LoadProfile; value: Shape | n
         return (
           <label
             key={kind}
-            className="press relative flex cursor-pointer flex-col overflow-hidden rounded-[10px] border hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+            className="press relative flex cursor-pointer flex-col overflow-hidden rounded-lg border hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
             <input
               type="radio"
               name={name}
@@ -98,13 +98,13 @@ export function Traffic() {
     load.kind === "constant" ? 1 : load.kind === "ramp" ? load.to : load.factor;
   return (
     <Popover.Root>
-      <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-ui font-medium hover:bg-(--hover)">
+      <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-(--hover)">
         <span className="first-letter:uppercase">{climb ? "Climbing" : profileLabel(load)}</span>
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="top" align="end" sideOffset={16} collisionPadding={12} className="z-50">
-          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[calc(100vw-1.5rem)] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-ui outline-none">
+          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[calc(100vw-1.5rem)] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-sm outline-none">
             <Scroll>
               <div className="space-y-4 p-4">
                 <Popover.Title className="text-sm font-semibold">

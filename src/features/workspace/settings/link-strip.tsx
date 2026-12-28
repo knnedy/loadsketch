@@ -17,7 +17,7 @@ function End({ id }: { id: string }) {
       type="button"
       title={`Go to ${nameOf(node)}`}
       onClick={() => goTo({ kind: "node", id })}
-      className="press flex w-22 shrink-0 flex-col items-center gap-2 rounded-[10px] py-2 hover:bg-(--hover)">
+      className="press flex w-22 shrink-0 flex-col items-center gap-2 rounded-lg py-2 hover:bg-(--hover)">
       {look && <Tile icon={look.icon} kind={look.kind} size={44} />}
       <span className="line-clamp-2 w-full px-1 text-center text-xs leading-4 font-medium wrap-break-word">
         {nameOf(node)}

@@ -107,7 +107,7 @@ export function AuthField({
           name={id}
           type={secret && shown ? "text" : type}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className={`h-11 w-full rounded-[10px] border bg-(--raised) px-3.5 text-base shadow-xs transition-colors hover:border-(--line) focus-visible:-outline-offset-1! sm:text-sm ${secret ? "pr-12" : ""}`}
+          className={`h-11 w-full rounded-lg border border-(--field) bg-(--raised) px-3.5 text-base transition-colors hover:border-muted-foreground focus-visible:-outline-offset-1! sm:text-sm ${secret ? "pr-12" : ""}`}
           {...props}
         />
         {secret && (
@@ -129,7 +129,7 @@ export function AuthField({
 
 export function AuthError({ problem, signIn }: { problem: AuthProblem; signIn: string }) {
   return (
-    <p role="alert" className="flex gap-2 rounded-lg bg-(--hot-tint) px-3 py-2.5 text-ui leading-4.5 text-(--hot)">
+    <p role="alert" className="flex gap-2 rounded-lg bg-(--hot-tint) px-3 py-2.5 text-sm leading-4.5 text-(--hot)">
       <CircleAlert className="mt-px size-4 shrink-0" />
       <span>
         {problem.text}
@@ -155,7 +155,7 @@ export function AuthSubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={`${primary} h-11! w-full rounded-[10px]! text-sm! disabled:cursor-wait disabled:opacity-70`}>
+      className={`${primary} h-11! w-full rounded-lg! text-sm! disabled:cursor-wait disabled:opacity-70`}>
       {pending && <LoaderCircle className="animate-spin motion-reduce:animate-none" />}
       {children}
     </button>
@@ -166,6 +166,6 @@ export function AuthSubmitButton({
 export function AuthKeeps({ redirectTo }: { redirectTo: string }) {
   if (!redirectTo.startsWith("/design")) return null;
   return (
-    <p className="mt-4 text-center text-ui text-muted-foreground">The design you have open comes with you.</p>
+    <p className="mt-4 text-center text-sm text-muted-foreground">The design you have open comes with you.</p>
   );
 }

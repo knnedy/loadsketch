@@ -44,12 +44,12 @@ function Tool({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`group/tool press relative flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg text-ui font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-pressed:bg-(--hover) aria-pressed:text-foreground ${hint ? "min-[1180px]:px-2.5" : ""} [&_svg]:size-4.5`}>
+      className={`group/tool press relative flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-pressed:bg-(--hover) aria-pressed:text-foreground ${hint ? "min-[1180px]:px-2.5" : ""} [&_svg]:size-4.5`}>
       {children}
       {hint && <span className="max-[1179px]:hidden">{label}</span>}
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background opacity-0 transition-opacity duration-100 group-hover/tool:opacity-100 group-hover/tool:delay-300 group-focus-visible/tool:opacity-100 group-aria-pressed/tool:hidden">
+        className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background opacity-0 transition-opacity duration-(--quick) group-hover/tool:opacity-100 group-hover/tool:delay-300 group-focus-visible/tool:opacity-100 group-aria-pressed/tool:hidden">
         {hint ? (
           <>
             <span className="min-[1180px]:hidden">{label}</span>
@@ -89,7 +89,7 @@ export function Dock() {
         aria-pressed={library?.tab === "components"}
         title={`Add a component (${keyText("mod", "K")})`}
         onClick={() => show("components")}
-        className="press flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary/12 pr-3.5 pl-2.5 text-ui font-semibold whitespace-nowrap text-primary hover:bg-primary/20 aria-pressed:bg-primary/20">
+        className="press flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary/12 pr-3.5 pl-2.5 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary/20 aria-pressed:bg-primary/20">
         <Plus className="size-4.5" />
         <span>
           Add<span className="max-md:hidden"> component</span>

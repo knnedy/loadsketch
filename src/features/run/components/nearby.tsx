@@ -30,7 +30,7 @@ export function Nearby() {
         name={note.name}
         detail={note.text}
         tone={note.tone}
-        value={<span className="text-ui text-muted-foreground">{clock(note.second)}</span>}
+        value={<span className="text-sm text-muted-foreground">{clock(note.second)}</span>}
         onOpen={() => goTo(note.target, note.second)}
       />
     )),

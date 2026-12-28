@@ -66,7 +66,7 @@ export function QuickBar() {
       offset={10}>
       <div className="panel flex items-center p-1">
         {several && (
-          <span className="px-2 text-ui text-muted-foreground">
+          <span className="px-2 text-sm text-muted-foreground">
             {selected.length} selected
           </span>
         )}
@@ -75,7 +75,7 @@ export function QuickBar() {
           <button
             type="button"
             onClick={addGroup}
-            className="press flex h-8 items-center gap-2 rounded-lg px-2.5 text-ui font-medium hover:bg-(--hover)">
+            className="press flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-(--hover)">
             <Group className="size-4" />
             Group
           </button>

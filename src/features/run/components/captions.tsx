@@ -30,7 +30,7 @@ function Caption({ id, raised, hot, children, above }: Place & {
       position={Position.Top}
       offset={raised ? 60 : 8}
       className="pointer-events-none">
-      <div className="panel caption px-3 py-2 text-ui leading-4.5 whitespace-nowrap tabular-nums">
+      <div className="panel caption px-3 py-2 text-name leading-4.5 whitespace-nowrap tabular-nums">
         {above}
         <span className={`font-medium ${hot ? "text-(--hot)" : ""}`}>{children}</span>
       </div>

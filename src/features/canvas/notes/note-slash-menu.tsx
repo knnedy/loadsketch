@@ -70,7 +70,7 @@ export function SlashMenu({
             onMouseEnter={() => onHover(position)}
             onClick={() => state.command(item)}
             className={cn(
-              "flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-ui text-foreground",
+              "flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-foreground",
               position === index && "bg-accent",
             )}>
             <span className="flex size-6 items-center justify-center rounded-md bg-muted text-muted-foreground">

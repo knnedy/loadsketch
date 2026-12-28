@@ -3,7 +3,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 // Our own text sizes, which it would take for colours.
 const twMerge = extendTailwindMerge({
-  extend: { theme: { text: ["tiny", "ui", "lead", "title"] } },
+  extend: { theme: { text: ["tiny", "name", "title", "display", "hero"] } },
 });
 
 export function cn(...inputs: ClassValue[]) {

@@ -62,7 +62,7 @@ export const NoteNode = memo(function NoteNode({
         onClickCapture={tick}
         onDoubleClick={() => !readOnly && write(id)}
         data-far={(far && !editing && !empty) || undefined}
-        className={`note relative min-h-24 rounded-[10px] px-4.5 py-4 ${selected || editing ? "is-selected" : ""} ${editing ? "nopan" : ""}`}
+        className={`note relative min-h-24 rounded-lg px-4.5 py-4 ${selected || editing ? "is-selected" : ""} ${editing ? "nopan" : ""}`}
         data-paper={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>
         <NoteEditor
@@ -75,7 +75,7 @@ export const NoteNode = memo(function NoteNode({
           onFinish={() => write(null)}
         />
         {empty && !editing && !readOnly && (
-          <p className="pointer-events-none absolute top-4 left-4.5 text-ui text-(--soft)">
+          <p className="pointer-events-none absolute top-4 left-4.5 text-name text-(--soft)">
             Double-click to write
           </p>
         )}

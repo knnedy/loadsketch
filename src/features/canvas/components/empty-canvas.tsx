@@ -30,7 +30,7 @@ export function EmptyCanvas() {
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center px-4 pt-4 pb-20">
       <div className="pointer-events-auto w-full max-w-250 text-center">
-        <h2 className="text-2xl font-semibold tracking-tight sm:text-4xl">What are you designing?</h2>
+        <h2 className="text-title font-semibold tracking-tight sm:text-display">What are you designing?</h2>
         <p className="mx-auto mt-2 w-fit bg-(--canvas) px-2 text-sm text-pretty text-muted-foreground">
           Add your first component below, or start from one of these and change it.
         </p>
@@ -40,13 +40,13 @@ export function EmptyCanvas() {
               <button
                 type="button"
                 onClick={() => addTemplate(template)}
-                className="group press flex w-full overflow-hidden rounded-2xl border bg-card text-left shadow-xs hover:border-(--line) max-sm:items-center sm:flex-col">
+                className="group press flex w-full overflow-hidden rounded-2xl border bg-card text-left shadow-low hover:border-(--line) max-sm:items-center sm:flex-col">
                 <span className="block bg-(--well) p-2 max-sm:h-20 max-sm:w-32 max-sm:shrink-0 max-sm:border-r sm:h-52 sm:w-full sm:border-b sm:p-4">
                   <Drawing preview={preview} tight className="size-full" />
                 </span>
                 <span className="block min-w-0 px-3 sm:px-4 sm:py-3">
                   <span className="block truncate text-sm font-semibold">{template.name}</span>
-                  <span className="mt-0.5 block text-ui leading-4.5 text-pretty text-muted-foreground max-sm:line-clamp-2">
+                  <span className="mt-0.5 block text-sm leading-4.5 text-pretty text-muted-foreground max-sm:line-clamp-2">
                     {template.description}
                   </span>
                 </span>
@@ -57,7 +57,7 @@ export function EmptyCanvas() {
         <button
           type="button"
           onClick={() => openLibrary({ tab: "templates" })}
-          className="press mx-auto mt-4 flex h-9 items-center gap-1.5 rounded-lg px-3 text-ui font-medium text-primary hover:underline">
+          className="press mx-auto mt-4 flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary hover:underline">
           All examples
           <ArrowRight className="size-3.5" />
         </button>

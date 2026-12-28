@@ -8,9 +8,9 @@
   max-height: calc(100% - 100px);
   overflow: hidden;
   transition:
-    transform 200ms var(--out),
-    opacity 200ms var(--out),
-    max-height 200ms var(--out);
+    transform var(--normal) var(--out),
+    opacity var(--normal) var(--out),
+    max-height var(--normal) var(--out);
 }
 @starting-style {
   .side-panel {
@@ -50,7 +50,7 @@
   height: 26px;
   overflow: hidden;
   border: 1px solid var(--tint-line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--tint);
 }
 .copy[data-spare] {
@@ -62,7 +62,7 @@
   inset: 0;
   background: var(--fill);
   transform-origin: bottom;
-  transition: transform 200ms linear;
+  transition: transform var(--normal) linear;
 }
 @media (prefers-reduced-motion: reduce) {
   .copy > span {
@@ -77,7 +77,7 @@
 }
 .picker-group [cmdk-group-heading] {
   padding: 12px 6px 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 .picker-group [cmdk-group-items] {

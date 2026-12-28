@@ -62,7 +62,7 @@ function SearchBox({
         onKeyDown={(event) => event.key === "Escape" && onChange("")}
         placeholder="Search projects"
         aria-label="Search projects"
-        className="h-9 w-full rounded-lg border bg-(--well) pr-3 pl-9 text-ui placeholder:text-muted-foreground max-sm:text-base [&::-webkit-search-cancel-button]:hidden"
+        className="h-9 w-full rounded-lg border border-(--field) bg-(--well) pr-3 pl-9 text-sm placeholder:text-muted-foreground max-sm:text-base [&::-webkit-search-cancel-button]:hidden"
       />
     </label>
   );

@@ -1,18 +1,21 @@
 /* The card's edge carries its state. */
 .react-flow .card {
   border-color: var(--border);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 215 / 5%), 0 4px 12px oklch(0.2 0.02 215 / 4%);
+  box-shadow: var(--low);
   transition:
-    border-color 200ms ease,
-    box-shadow 160ms ease;
+    background-color var(--normal) ease,
+    border-color var(--normal) ease,
+    box-shadow var(--quick) ease;
 }
-.dark .react-flow .card {
-  box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
+.react-flow .card[data-health="warm"] {
+  border-color: var(--warm-fill);
 }
 .react-flow .card[data-health="hot"] {
+  background: var(--hot-tint);
   border-color: var(--hot-fill);
 }
 .react-flow .card[data-down] {
+  background: var(--canvas);
   border-style: dashed;
 }
 .react-flow .is-selected.is-selected {
@@ -37,14 +40,14 @@
   background: var(--paper);
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--matching) 12%, transparent),
-    0 6px 14px -4px oklch(0.2 0.02 215 / 14%);
+    var(--low);
   transition:
-    box-shadow 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease;
+    box-shadow var(--quick) ease,
+    background-color var(--quick) ease,
+    color var(--quick) ease;
 }
-.dark .react-flow .note {
-  box-shadow: 0 6px 14px -4px oklch(0 0 0 / 45%);
+.react-flow .react-flow__node.dragging :is(.card, .note) {
+  box-shadow: var(--high);
 }
 .react-flow .note.is-selected {
   box-shadow: 0 0 0 2px var(--primary);
@@ -61,7 +64,7 @@
   background: color-mix(in oklab, var(--ink) 24%, transparent);
 }
 .react-flow .note-prose h1 {
-  font-size: 17px;
+  font-size: var(--text-base);
   line-height: 1.25;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -69,7 +72,7 @@
 .react-flow .note-prose h2 {
   color: inherit;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--text-name);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -86,9 +89,9 @@
   width: 16px;
   height: 16px;
   border: 1.5px solid var(--soft);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   pointer-events: auto;
-  transition: background-color 120ms ease;
+  transition: background-color var(--quick) ease;
 }
 .react-flow .note-prose input[type="checkbox"]:hover {
   background: var(--muted);
@@ -113,7 +116,7 @@
   position: absolute;
   inset: 16px 18px;
   overflow: hidden;
-  font-size: 26px;
+  font-size: var(--text-title);
   font-weight: 600;
   line-height: 1.15;
 }
@@ -142,7 +145,7 @@
   width: 9px !important;
   height: 9px !important;
   border: 1.5px solid var(--primary) !important;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--card) !important;
 }
 
@@ -152,8 +155,8 @@
   stroke: var(--line);
   stroke-width: var(--width, 1.5);
   transition:
-    stroke 200ms ease,
-    stroke-width 200ms linear;
+    stroke var(--normal) ease,
+    stroke-width var(--normal) linear;
 }
 .react-flow .link[data-async] {
   stroke-dasharray: 7 5;
@@ -202,7 +205,7 @@
   background: var(--card);
   border: 2px solid var(--primary);
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity var(--quick) ease;
 }
 .react-flow__handle::after {
   content: "";
@@ -225,7 +228,7 @@
 }
 .react-flow__selection {
   border: 1px solid var(--primary);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: color-mix(in oklch, var(--primary) 8%, transparent);
 }
 .react-flow__attribution {

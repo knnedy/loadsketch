@@ -26,13 +26,13 @@ export function LastProject({ id, name, updatedAt, preview }: ProjectItem) {
           <div
             className={`flex justify-between gap-4 max-sm:flex-col sm:items-end ${wide ? "" : "lg:flex-col lg:items-stretch lg:gap-6"}`}>
             <div className="min-w-0">
-              <p className="text-ui font-medium text-primary">Pick up where you left off</p>
+              <p className="text-sm font-medium text-primary">Pick up where you left off</p>
               <h1
                 id="last"
-                className="mt-1 line-clamp-2 pb-1 text-title leading-9 font-semibold tracking-tight text-balance wrap-anywhere sm:text-4xl sm:leading-11">
+                className="mt-1 line-clamp-2 pb-1 text-display font-semibold tracking-tight text-balance wrap-anywhere">
                 {name}
               </h1>
-              <p className="text-ui text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Edited <RelativeTime date={updatedAt} /> · {formatPreviewCounts(preview)}
               </p>
             </div>

@@ -89,7 +89,7 @@ function NumberBox({
 }
 
 const boxed =
-  "w-24 rounded-lg border bg-(--well) px-2.5 hover:border-(--line) has-focus-visible:border-primary";
+  "w-24 rounded-lg border border-(--field) bg-(--well) px-2.5 hover:border-muted-foreground has-focus-visible:border-primary";
 
 export function Counter({
   low,
@@ -100,7 +100,7 @@ export function Counter({
   const button =
     "press grid size-8 shrink-0 place-items-center text-muted-foreground hover:bg-(--hover) hover:text-foreground focus-visible:-outline-offset-2! disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-3.5";
   return (
-    <div className="flex h-8.5 w-31 shrink-0 items-center overflow-hidden rounded-lg border bg-(--well) has-[input:focus-visible]:border-primary">
+    <div className="flex h-8.5 w-31 shrink-0 items-center overflow-hidden rounded-lg border border-(--field) bg-(--well) has-[input:focus-visible]:border-primary">
       <button
         type="button"
         aria-label={`${label}, one less`}
@@ -243,7 +243,7 @@ export function TextField({
       </span>
       <input
         {...props}
-        className="h-10 w-full rounded-lg border bg-(--well) px-3 text-base transition-colors hover:border-(--line) focus-visible:-outline-offset-1! sm:text-sm"
+        className="h-10 w-full rounded-lg border border-(--field) bg-(--well) px-3 text-base transition-colors hover:border-muted-foreground focus-visible:-outline-offset-1! sm:text-sm"
       />
     </label>
   );

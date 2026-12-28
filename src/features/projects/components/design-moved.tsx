@@ -28,7 +28,7 @@ export function DesignMoved() {
 
   if (!state) return null;
   return (
-    <div role="status" className="flex items-center justify-center gap-3 border-b bg-(--raised) px-5 py-2 text-ui">
+    <div role="status" className="flex items-center justify-center gap-3 border-b bg-(--raised) px-5 py-2 text-sm">
       <p className="min-w-0">
         {state.ok
           ? `“${state.name}” was made in this browser before you signed in. It is in your projects now.`

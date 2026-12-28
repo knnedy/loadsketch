@@ -11,6 +11,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | `--dot` | The dots, the same on the canvas and every page. Contrast with `--canvas` is 1.7 in light and 1.45 in dark: seen without zooming, never competing with a card. A test keeps it there |
 | `--card`, `--raised`, `--well` | Cards and menus, buttons, and fields |
 | `--foreground`, `--muted-foreground` | Text, and quieter text |
+| `--field` | The edge of a field and of a switch that is off, 3 or more against what is around it |
 | `--border`, `--line`, `--track` | Edges of things, links, and the rest of a slider |
 | `--primary` | Actions, the selection and focus |
 | `--answered` | Traffic in charts |
@@ -20,6 +21,8 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | `--ok-tint`, `--hot-tint` | The same, behind text |
 
 - Amber and red only ever mean trouble, and always come with words.
+- A card that loses requests has a red edge and `--hot-tint` behind it, one that is nearly full only
+  an amber edge. One that is down is hollow with a dashed edge.
 - `data-health="warm"` or `"hot"` sets `--health` and `--health-text`.
 - Logos are in `src/lib/catalog/logos.json`, so no other site is asked for them. After
   changing an icon in `components.ts`, run `pnpm logos`. A logo in one dark colour takes
@@ -32,24 +35,31 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
   every one in both themes: at least 5.5, and 4.5 for quieter text and what a run says there.
 - The names shadcn components use (`--popover`, `--accent`, `--destructive`) point at the
   tokens above.
-- `src/app/tokens.test.ts` checks that text has a contrast of at least 4.5 in both themes.
+- `src/app/tokens.test.ts` checks that text has a contrast of at least 4.5 in both themes, and
+  `colours.test.ts` that a card stands out on every group: at least 1.15.
 
 ## Type and shape
 
 - Geist, with figures of equal width everywhere. JetBrains Mono only for code and links.
-- `text-ui` (13px) in tools and for names on cards, 14px for the figure on a card, 20px for the
-  headline of a run. 12px for labels, never below `text-tiny` (11px). `text-lead` (15px) for titles of
-  windows, `text-title` (28px) for the one title of a page. A new one also goes in `cn`.
+- These are the only text sizes, corners and shadows. Tailwind's others are switched off in
+  `globals.css`, so a new one goes there, and a new text size in `cn` too.
+- **Text:** `text-xs` (12px) for labels, `text-sm` (14px) for nearly everything, `text-base` (16px) for
+  titles of windows, `text-xl` (20px) for figures and headings, `text-title` (28px) and
+  `text-display` (36 to 48px) for the title of a page. `text-hero` is only for the home page.
+- **On the canvas:** `text-tiny` (11px) and `text-name` (13px), because it is zoomed.
+- **Corners:** `sm` 6px for small things, `md` 8px inside a button or a menu, `lg` 10px for buttons and
+  fields, `xl` 16px for cards and panels, `2xl` 20px for groups and large pictures. `xs` is for marks.
+- **Shadows:** `low` lies on the canvas, `high` floats or is being dragged, `knob` slides.
 - Between two cards the label of a link wraps to the space there is, up to three lines. Pointing at
   the link shows all of it.
-- Corners: 8px on buttons, 12px on cards, 14px on floating panels.
 - Only things that float have a shadow: `.panel` gives them their surface.
 - `--side` is the width of the settings.
 
 ## Motion
 
 - `.press` for anything that can be pressed, `.pop` for what opens from a button.
-- Under 200ms, easing out. Nothing opened with a key is animated.
+- `--quick` (150ms) for what is pressed or opens, `--normal` (200ms) for what changes, `--slow` (400ms)
+  for what arrives once. Easing out. Nothing opened with a key is animated.
 - Both stop when the system asks for less motion, and so does the traffic on links.
 
 ## Shared parts

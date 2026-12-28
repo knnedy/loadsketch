@@ -29,7 +29,7 @@
   stroke: var(--hot-fill);
 }
 .numerals .band {
-  transition: stroke 200ms ease;
+  transition: stroke var(--normal) ease;
 }
 @media (prefers-reduced-motion: no-preference) {
   .numerals .band {
@@ -37,7 +37,7 @@
     animation-delay: calc(var(--i) * 25ms);
   }
   .numerals .part {
-    animation: arrive 380ms var(--out) both;
+    animation: arrive var(--slow) var(--out) both;
     animation-delay: calc(var(--i) * 25ms);
   }
 }

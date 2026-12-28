@@ -54,7 +54,7 @@ export function EditableName({
           event.currentTarget.blur();
         }
       }}
-      className={`nodrag nopan -mx-1 rounded bg-card px-1 ${className}`}
+      className={`nodrag nopan -mx-1 rounded-sm bg-card px-1 ${className}`}
     />
   );
 }

@@ -36,7 +36,7 @@ import { SaveStatus } from "./save-status";
 
 const SIGN_IN = "/sign-in?redirect=%2Fdesign";
 const notice =
-  "panel absolute top-full left-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-ui";
+  "panel absolute top-full left-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-sm";
 
 function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) {
   const router = useRouter();

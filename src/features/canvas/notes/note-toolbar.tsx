@@ -50,7 +50,7 @@ export function NoteToolbar({
           type="button"
           title="Finish writing (Esc)"
           onClick={onDone}
-          className="press h-8 rounded-lg px-2.5 text-ui font-medium hover:bg-(--hover)">
+          className="press h-8 rounded-lg px-2.5 text-sm font-medium hover:bg-(--hover)">
           Done
         </button>
       </div>

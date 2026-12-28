@@ -103,7 +103,7 @@ export function TemplatePicker({
   return (
     <>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b pr-2.5 pl-4.5">
-        <h2 className="text-lead font-semibold">Templates</h2>
+        <h2 className="text-base font-semibold">Templates</h2>
         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground max-sm:invisible">
           {!empty && "A template goes beside what is already there."}
         </p>

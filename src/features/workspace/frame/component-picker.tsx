@@ -72,7 +72,7 @@ function Cell({
         event.dataTransfer.effectAllowed = "copy";
       }}
       onSelect={onPick}
-      className="flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[10px] px-1.5 pt-3 pb-2.5 text-center data-selected:bg-(--hover)">
+      className="flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg px-1.5 pt-3 pb-2.5 text-center data-selected:bg-(--hover)">
       <Tile icon={item.icon} kind={kindOf(item.category)} size={42} />
       <span className="line-clamp-2 w-full text-xs leading-4 font-medium text-balance wrap-break-word">
         {label}
@@ -183,7 +183,7 @@ export function ComponentPicker({ onClose }: { onClose: () => void }) {
           onValueChange={setSearch}
           aria-label="Search components"
           placeholder={`Search ${componentCatalog.length} components`}
-          className="h-full w-full min-w-0 bg-transparent text-lead outline-none! placeholder:text-muted-foreground"
+          className="h-full w-full min-w-0 bg-transparent text-base outline-none! placeholder:text-muted-foreground"
         />
         <button
           type="button"

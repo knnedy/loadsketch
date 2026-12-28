@@ -54,7 +54,7 @@ function Frame({ title, text, children }: { title: string; text: string; childre
         <ThemeButton />
       </header>
       <main className="mx-auto flex w-full max-w-160 flex-1 flex-col justify-center px-5 pb-20 sm:px-8">
-        <h1 className="text-3xl leading-[1.08] font-semibold tracking-tighter text-balance sm:text-5xl">{title}</h1>
+        <h1 className="text-display font-semibold tracking-tighter text-balance">{title}</h1>
         <p className="mt-3 text-base leading-6 text-pretty text-muted-foreground">{text}</p>
         {children}
       </main>

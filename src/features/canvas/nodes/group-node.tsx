@@ -36,14 +36,14 @@ export const GroupNode = memo(function GroupNode({
         lineClassName="resize-line"
       />
       <div
-        className={`group-area size-full rounded-[20px] border ${selected ? "is-selected" : ""}`}
+        className={`group-area size-full rounded-2xl border ${selected ? "is-selected" : ""}`}
         data-area={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>
         <div
-          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-ui"}`}>
+          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-name"}`}>
           <span
             aria-hidden
-            className="size-2 shrink-0 rounded-[3px] bg-(--ink)"
+            className="size-2 shrink-0 rounded-xs bg-(--ink)"
           />
           <EditableName
             value={data.label}

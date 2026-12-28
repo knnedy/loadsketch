@@ -71,7 +71,7 @@ function Speed() {
           </li>
         ))}
       </ul>
-      <p className="mt-1 mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-ui leading-4.5 text-muted-foreground">
+      <p className="mt-1 mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-4.5 text-muted-foreground">
         {waits && (
           <>
             <span className="flex items-center gap-1.5">
@@ -127,7 +127,7 @@ function Numbers() {
       <Rows rows={[...ends, ...lost.filter(some)]} />
       {along.length > 0 && (
         <div>
-          <p className="mb-2 text-ui leading-4.5 text-pretty text-muted-foreground">
+          <p className="mb-2 text-sm leading-4.5 text-pretty text-muted-foreground">
             On the way. Every try counts here, so one request can be in it more than once.
           </p>
           <Rows rows={along} />
@@ -146,7 +146,7 @@ export function Details() {
       <Speed />
       <Numbers />
       <Disclosure title="How this is worked out">
-        <p className="text-ui leading-4.5 text-pretty text-muted-foreground">
+        <p className="text-sm leading-4.5 text-pretty text-muted-foreground">
           The run is simulated in steps of 0.1 seconds with average traffic, so
           read it as the shape of a failure and not a forecast. Capacities are
           assumptions until you set them. Response times are estimates for the

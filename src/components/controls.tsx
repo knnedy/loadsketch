@@ -49,7 +49,7 @@ export function Disclosure({
         className="flex h-11 w-full items-center gap-2 px-4 text-left text-sm font-semibold hover:bg-(--hover) focus-visible:-outline-offset-2!">
         <ChevronRight
           aria-hidden
-          className={`size-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+          className={`size-4 text-muted-foreground transition-transform duration-(--quick) motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
         />
         {title}
         {aside && (
@@ -80,7 +80,7 @@ export function Choice<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="flex rounded-[10px] bg-(--slot) p-0.5">
+        className="flex rounded-lg bg-(--slot) p-0.5">
         {options.map((option) => (
           <button
             key={option.value}
@@ -88,7 +88,7 @@ export function Choice<T extends string>({
             role="radio"
             aria-checked={option.value === value}
             onClick={() => onChange(option.value)}
-            className="press h-8 flex-1 rounded-lg px-2 text-ui font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-checked:bg-(--slot-on) aria-checked:text-foreground aria-checked:shadow-sm">
+            className="press h-8 flex-1 rounded-lg px-2 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-checked:bg-(--slot-on) aria-checked:text-foreground aria-checked:shadow-knob">
             {option.label}
           </button>
         ))}
@@ -118,7 +118,7 @@ export function Options<T extends string>({
       {options.map((option) => (
         <label
           key={option.value}
-          className="group/option relative flex cursor-pointer gap-2.5 rounded-[10px] border p-3 transition-colors duration-150 hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+          className="group/option relative flex cursor-pointer gap-2.5 rounded-lg border p-3 transition-colors duration-(--quick) hover:bg-(--hover) has-checked:border-primary has-checked:bg-primary/6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
           <input
             type="radio"
             name={name}
@@ -154,7 +154,7 @@ export function Figures({
       {items.map(({ name, value, tone }) => (
         <div key={name} className="min-w-0">
           <dd
-            className="truncate text-lg leading-6 font-semibold tracking-tight"
+            className="truncate text-xl leading-6 font-semibold tracking-tight"
             style={{ color: tone && `var(--${tone})` }}>
             {value}
           </dd>

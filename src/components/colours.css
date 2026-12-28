@@ -17,9 +17,9 @@
 [data-paper="teal"] { --paper: oklch(0.93 0.05 195); --matching: oklch(0.31 0.055 205); }
 [data-paper="green"] { --paper: oklch(0.93 0.07 150); --matching: oklch(0.31 0.065 152); }
 
-.dark [data-paper="white"] { --paper: oklch(0.9 0.004 210); }
+.dark [data-paper="white"] { --paper: oklch(0.86 0.004 210); }
 .dark [data-paper="grey"] { --paper: oklch(0.79 0.012 210); }
-.dark [data-paper="yellow"] { --paper: oklch(0.86 0.112 96); }
+.dark [data-paper="yellow"] { --paper: oklch(0.82 0.088 94); }
 .dark [data-paper="orange"] { --paper: oklch(0.81 0.092 68); }
 .dark [data-paper="coral"] { --paper: oklch(0.81 0.08 30); }
 .dark [data-paper="pink"] { --paper: oklch(0.815 0.08 350); }
@@ -33,7 +33,7 @@
   --area-line: color-mix(in oklab, var(--matching) 24%, var(--area));
 }
 .dark [data-area] {
-  --area-line: color-mix(in oklab, var(--matching) 34%, var(--area));
+  --area-line: color-mix(in oklab, var(--matching) 38%, var(--area));
 }
 [data-ink="black"] { --ink: oklch(0.2 0.01 215); }
 [data-ink="red"] { --ink: oklch(0.44 0.175 27); }
@@ -65,16 +65,16 @@
 [data-area="teal"] { --area: oklch(0.936 0.032 195); --matching: oklch(0.4 0.065 205); }
 [data-area="green"] { --area: oklch(0.938 0.038 150); --matching: oklch(0.4 0.085 152); }
 
-.dark [data-area="white"] { --area: oklch(0.245 0.004 210); --matching: oklch(0.94 0.005 210); }
-.dark [data-area="grey"] { --area: oklch(0.205 0.008 210); --matching: oklch(0.84 0.01 210); }
-.dark [data-area="yellow"] { --area: oklch(0.225 0.026 95); --matching: oklch(0.89 0.11 96); }
-.dark [data-area="orange"] { --area: oklch(0.224 0.026 58); --matching: oklch(0.86 0.09 68); }
-.dark [data-area="coral"] { --area: oklch(0.222 0.04 28); --matching: oklch(0.84 0.085 30); }
-.dark [data-area="pink"] { --area: oklch(0.222 0.042 350); --matching: oklch(0.85 0.085 350); }
-.dark [data-area="purple"] { --area: oklch(0.226 0.048 298); --matching: oklch(0.85 0.08 300); }
-.dark [data-area="blue"] { --area: oklch(0.222 0.042 256); --matching: oklch(0.85 0.075 250); }
-.dark [data-area="teal"] { --area: oklch(0.222 0.035 205); --matching: oklch(0.87 0.075 195); }
-.dark [data-area="green"] { --area: oklch(0.222 0.036 155); --matching: oklch(0.87 0.1 150); }
+.dark [data-area="white"] { --area: oklch(0.213 0.003 215); --matching: oklch(0.94 0.005 210); }
+.dark [data-area="grey"] { --area: oklch(0.198 0.006 215); --matching: oklch(0.84 0.01 210); }
+.dark [data-area="yellow"] { --area: oklch(0.206 0.017 95); --matching: oklch(0.89 0.11 96); }
+.dark [data-area="orange"] { --area: oklch(0.206 0.017 58); --matching: oklch(0.86 0.09 68); }
+.dark [data-area="coral"] { --area: oklch(0.206 0.025 28); --matching: oklch(0.84 0.085 30); }
+.dark [data-area="pink"] { --area: oklch(0.206 0.029 350); --matching: oklch(0.85 0.085 350); }
+.dark [data-area="purple"] { --area: oklch(0.208 0.035 298); --matching: oklch(0.85 0.08 300); }
+.dark [data-area="blue"] { --area: oklch(0.206 0.031 256); --matching: oklch(0.85 0.075 250); }
+.dark [data-area="teal"] { --area: oklch(0.206 0.026 208); --matching: oklch(0.87 0.075 195); }
+.dark [data-area="green"] { --area: oklch(0.206 0.026 155); --matching: oklch(0.87 0.1 150); }
 
 /* On a dark group the text is light. */
 .dark [data-area][data-ink="black"] { --ink: oklch(0.96 0.004 200); }

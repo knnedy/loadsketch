@@ -54,7 +54,7 @@ export const ComponentNode = memo(function ComponentNode({
         <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
           <Tile icon={icon} kind={kind} size={44} />
           <span
-            className={`w-full truncate text-lg leading-5.5 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
+            className={`w-full truncate text-xl leading-5.5 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
             {alert ? reading?.value : data.label}
           </span>
         </div>
@@ -65,7 +65,7 @@ export const ComponentNode = memo(function ComponentNode({
             <div className="min-w-0 flex-1">
               <div
                 title={data.label}
-                className="line-clamp-2 text-ui leading-4 font-semibold break-words">
+                className="line-clamp-2 text-name leading-4 font-semibold break-words">
                 {data.label}
               </div>
               <div className="truncate text-tiny leading-4 text-muted-foreground">
@@ -82,12 +82,12 @@ export const ComponentNode = memo(function ComponentNode({
           <div className="flex items-center gap-2.5">
             <Tile icon={icon} kind={kind} size={28} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-ui leading-4 font-semibold">
+              <div className="flex items-center gap-1.5 text-name leading-4 font-semibold">
                 <span title={data.label} className="truncate">{data.label}</span>
                 {(copies > 1 || starting > 0) && (
                   <span
                     title={`${copies} ${copies === 1 ? "copy" : "copies"}${starting ? `, and ${starting} starting` : ""}`}
-                    className="ml-auto rounded bg-(--track) px-1 text-tiny leading-4 font-medium whitespace-nowrap">
+                    className="ml-auto rounded-sm bg-(--track) px-1 text-tiny leading-4 font-medium whitespace-nowrap">
                     ×{copies}
                     {starting > 0 && <span className="text-muted-foreground"> +{starting}</span>}
                   </span>

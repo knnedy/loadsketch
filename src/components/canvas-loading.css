@@ -1,6 +1,6 @@
 /* Most diagrams open before anyone needs to be told to wait. */
 .loading-late {
-  animation: loading-late 300ms ease 400ms both;
+  animation: loading-late var(--normal) ease 400ms both;
 }
 @keyframes loading-late {
   from {

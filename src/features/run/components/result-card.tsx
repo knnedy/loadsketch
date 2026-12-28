@@ -74,7 +74,7 @@ export function ResultCard() {
         type="button"
         aria-label={`Open the results: ${title}`}
         onClick={toggleResults}
-        className="panel press absolute top-3 left-3 z-20 flex h-10 max-w-[calc(100%-1.5rem)] items-center gap-2 pr-3.5 pl-3 text-ui font-medium hover:bg-(--raised)">
+        className="panel press absolute top-3 left-3 z-20 flex h-10 max-w-[calc(100%-1.5rem)] items-center gap-2 pr-3.5 pl-3 text-sm font-medium hover:bg-(--raised)">
         <Sign tone={tone} />
         <span className="truncate">{title}</span>
       </button>

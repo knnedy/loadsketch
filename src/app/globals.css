@@ -12,10 +12,24 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-jetbrains-mono);
   --font-heading: var(--font-sans);
+  /* The only text sizes there are. The first two are for what is drawn on the canvas. */
+  --text-*: initial;
   --text-tiny: 11px;
-  --text-ui: 13px;
-  --text-lead: 15px;
+  --text-name: 13px;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
   --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  --text-display: clamp(2.25rem, 1.8rem + 2vw, 3rem);
+  --text-display--line-height: 1.1;
+  --text-hero: min(9.8vw, 2.4rem + 2.64vw, 4.5rem);
+  --text-hero--line-height: 1.02;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -32,13 +46,18 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Marks, small things, inside a button, buttons, cards and panels, groups. */
+  --radius-*: initial;
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --shadow-*: initial;
+  --shadow-knob: var(--knob);
+  --shadow-low: var(--low);
+  --shadow-high: var(--high);
 }
 
 :root {
@@ -52,6 +71,8 @@
   --foreground: oklch(0.23 0.022 215);
   --muted-foreground: oklch(0.485 0.016 210);
   --border: oklch(0.898 0.007 205);
+  /* The edge of a field has to be seen for the field to be found. */
+  --field: oklch(0.648 0.014 205);
   --primary: oklch(0.49 0.085 202);
   --answered: oklch(0.55 0.095 202);
   --mark: oklch(0.46 0.082 202);
@@ -83,8 +104,13 @@
 
   --slot: var(--track);
   --slot-on: var(--raised);
-  --radius: 12px;
-  --lift: 0 1px 2px oklch(0.2 0.02 215 / 6%), 0 8px 24px oklch(0.2 0.02 215 / 10%);
+  /* What slides, what lies on the canvas, and what floats or is being dragged. */
+  --knob: 0 1px 3px oklch(0 0 0 / 25%);
+  --low: 0 1px 2px oklch(0.2 0.02 215 / 5%), 0 4px 12px oklch(0.2 0.02 215 / 4%);
+  --high: 0 1px 2px oklch(0.2 0.02 215 / 6%), 0 8px 24px oklch(0.2 0.02 215 / 10%);
+  --quick: 150ms;
+  --normal: 200ms;
+  --slow: 400ms;
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   /* How far the run on screen has come. */
   --now: 0%;
@@ -93,33 +119,35 @@
 }
 
 .dark {
-  --background: oklch(0.2 0.012 212);
-  --canvas: oklch(0.152 0.011 212);
-  --dot: oklch(0.3 0.014 210);
-  --card: oklch(0.22 0.014 212);
-  --raised: oklch(0.262 0.015 212);
-  --well: oklch(0.169 0.011 212);
+  --background: oklch(0.208 0.01 218);
+  --canvas: oklch(0.16 0.009 218);
+  --dot: oklch(0.308 0.012 215);
+  --card: oklch(0.268 0.012 218);
+  --raised: oklch(0.31 0.013 218);
+  --well: oklch(0.182 0.009 218);
   --foreground: oklch(0.94 0.008 200);
   --muted-foreground: oklch(0.71 0.015 205);
-  --border: oklch(0.302 0.016 212);
+  --border: oklch(0.36 0.014 216);
+  --field: oklch(0.585 0.016 214);
   --primary: oklch(0.8 0.115 192);
   --answered: oklch(0.7 0.115 196);
   --mark: oklch(0.82 0.115 188);
   --mark-load: oklch(0.62 0.1 192);
   --primary-foreground: oklch(0.2 0.035 205);
   --line: oklch(0.49 0.022 210);
-  --track: oklch(0.31 0.017 212);
+  --track: oklch(0.365 0.015 216);
   --ok: oklch(0.76 0.16 150);
-  --ok-tint: oklch(0.33 0.05 152);
+  --ok-tint: oklch(0.36 0.055 152);
   --warm: oklch(0.82 0.13 78);
   --warm-fill: oklch(0.79 0.14 75);
   --hot: oklch(0.73 0.16 24);
   --hot-fill: oklch(0.65 0.2 26);
-  --hot-tint: oklch(0.3 0.06 25);
+  --hot-tint: oklch(0.33 0.066 25);
 
   --slot: var(--well);
   --slot-on: var(--track);
-  --lift: 0 1px 2px oklch(0 0 0 / 30%), 0 10px 28px oklch(0 0 0 / 40%);
+  --low: 0 1px 2px oklch(0 0 0 / 25%);
+  --high: 0 1px 2px oklch(0 0 0 / 30%), 0 10px 28px oklch(0 0 0 / 40%);
 }
 
 @media (min-width: 1600px) {
@@ -153,8 +181,8 @@
 .panel {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: var(--lift);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--high);
 }
 .panel .panel {
   box-shadow: none;
@@ -162,18 +190,18 @@
 
 .press {
   transition:
-    transform 140ms var(--out),
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
+    transform var(--quick) var(--out),
+    background-color var(--quick) ease,
+    border-color var(--quick) ease,
+    color var(--quick) ease;
 }
 .press:active {
   transform: scale(0.97);
 }
 .pop {
   transition:
-    transform 150ms var(--out),
-    opacity 150ms var(--out);
+    transform var(--quick) var(--out),
+    opacity var(--quick) var(--out);
 }
 .pop:is([data-starting-style], [data-ending-style]) {
   opacity: 0;
@@ -252,7 +280,7 @@
   width: 9px;
   margin: 4px 1px;
   opacity: 0;
-  transition: opacity 250ms ease;
+  transition: opacity var(--normal) ease;
 }
 .scroll-bar:is([data-hovering], [data-scrolling]) {
   opacity: 1;
@@ -303,7 +331,7 @@
   border: 1px solid var(--border);
   border-radius: 50%;
   background: white;
-  box-shadow: 0 1px 3px oklch(0 0 0 / 25%);
+  box-shadow: var(--knob);
 }
 .slider::-moz-range-thumb {
   width: 16px;
@@ -311,7 +339,7 @@
   border: 1px solid var(--border);
   border-radius: 50%;
   background: white;
-  box-shadow: 0 1px 3px oklch(0 0 0 / 25%);
+  box-shadow: var(--knob);
 }
 
 /* Switches */
@@ -321,9 +349,9 @@
   height: 21px;
   padding: 2px;
   border-radius: 99px;
-  background: var(--line);
+  background: var(--field);
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition: background-color var(--quick) ease;
 }
 .switch[data-checked] {
   background: var(--primary);
@@ -334,8 +362,8 @@
   height: 17px;
   border-radius: 50%;
   background: white;
-  box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
-  transition: transform 160ms var(--out);
+  box-shadow: var(--knob);
+  transition: transform var(--quick) var(--out);
 }
 .switch-thumb[data-checked] {
   transform: translateX(15px);

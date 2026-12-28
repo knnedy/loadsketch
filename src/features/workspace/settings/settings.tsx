@@ -31,7 +31,7 @@ function NameField({ value, onChange }: { value: string; onChange: (value: strin
         else event.target.value = value;
       }}
       onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="-ml-1 w-full truncate rounded bg-transparent px-1 text-base leading-5.5 font-semibold tracking-tight hover:bg-(--hover)"
+      className="-ml-1 w-full truncate rounded-sm bg-transparent px-1 text-base leading-5.5 font-semibold tracking-tight hover:bg-(--hover)"
     />
   );
 }
@@ -67,7 +67,7 @@ function Frame({
           <X className="size-4" />
         </button>
       </header>
-      <Scroll className="flex-1 text-ui">
+      <Scroll className="flex-1 text-sm">
         {children}
       </Scroll>
     </>

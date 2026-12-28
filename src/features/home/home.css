@@ -1,6 +1,6 @@
 /* The canvas shows once it is measured and the first run is worked out. */
 .stage {
-  animation: stage-in 500ms ease both;
+  animation: stage-in var(--slow) ease both;
 }
 @keyframes stage-in {
   from {

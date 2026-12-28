@@ -93,7 +93,7 @@ function Share({
               : "With a link, anyone can look at it, run it and make a copy, without an account. They can't change yours."}
           </p>
           {token && (
-            <div className="mt-4 flex items-center rounded-lg border bg-(--well)">
+            <div className="mt-4 flex items-center rounded-lg border border-(--field) bg-(--well)">
               <input
                 readOnly
                 value={linkOf(token)}

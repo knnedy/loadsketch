@@ -37,7 +37,7 @@ export default async function Home() {
           <div className="relative w-fit pt-5 sm:pt-8">
             {/* Thins out the dots behind the words. */}
             <div aria-hidden className="absolute -inset-x-8 -top-2 -bottom-6 -z-10 bg-(--canvas) opacity-85 blur-2xl" />
-            <h1 className="text-[min(2.6rem,9.8vw)] leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl xl:text-7xl">
+            <h1 className="text-hero font-semibold tracking-[-0.045em]">
               Design a system.
               <br />
               See where it breaks.
@@ -57,7 +57,7 @@ export default async function Home() {
         </div>
       </div>
       <main className="mx-auto w-full max-w-440 flex-1 px-5 py-20 sm:px-8 sm:py-28">
-        <h2 className="max-w-200 text-3xl leading-[1.08] font-semibold tracking-tighter text-balance sm:text-5xl">
+        <h2 className="max-w-200 text-display font-semibold tracking-tighter text-balance">
           Start from a real system, or from nothing
         </h2>
         <p className="mt-4 mb-10 max-w-150 text-base leading-6 text-pretty text-muted-foreground sm:mb-14">
@@ -67,7 +67,7 @@ export default async function Home() {
         <Systems signedIn={!!user} />
       </main>
       <footer className="border-t">
-        <div className="mx-auto flex max-w-440 flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-6 text-ui leading-5 text-pretty text-muted-foreground sm:px-8">
+        <div className="mx-auto flex max-w-440 flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-6 text-sm leading-5 text-pretty text-muted-foreground sm:px-8">
           <p>
             Runs model average traffic, not single requests, so treat the
             numbers as estimates.

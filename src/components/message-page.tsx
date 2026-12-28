@@ -31,7 +31,7 @@ export function MessagePage({
         </div>
         <div className="flex items-end justify-between gap-x-12 gap-y-6 max-md:flex-col max-md:items-start">
           <div className="bg-(--canvas)">
-            <h1 className="text-3xl leading-[1.08] font-semibold tracking-tighter text-balance sm:text-5xl">
+            <h1 className="text-display font-semibold tracking-tighter text-balance">
               {title}
             </h1>
             <p className="mt-3 max-w-125 text-base leading-6 text-pretty text-muted-foreground">

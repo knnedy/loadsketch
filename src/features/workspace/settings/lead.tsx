@@ -198,7 +198,7 @@ export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: Co
         </p>
       )}
       {tooSmall && (
-        <div className="mt-4 rounded-[10px] bg-(--hot-tint) p-3">
+        <div className="mt-4 rounded-lg bg-(--hot-tint) p-3">
           <p className="leading-4.5">It gets more than it can handle in this run.</p>
           <button
             type="button"

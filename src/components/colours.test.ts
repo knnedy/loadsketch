@@ -51,6 +51,10 @@ describe.each([["light", "", ":root"], ["dark", ".dark ", ".dark"]])("in %s", (_
       expect(contrast(colorOf(app, root, token), area)).toBeGreaterThanOrEqual(4.5);
     });
 
+    it.skipIf(id === "white" && theme === "")("a card stands out on it", () => {
+      expect(contrast(colorOf(app, root, "card"), area)).toBeGreaterThanOrEqual(1.15);
+    });
+
     it("stays quieter than a card on it", () => {
       expect(contrast(area, colorOf(app, root, "canvas"))).toBeLessThan(1.3);
     });

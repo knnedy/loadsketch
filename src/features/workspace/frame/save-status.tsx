@@ -22,7 +22,7 @@ function Notice({ children }: { children: ReactNode }) {
       </span>
       <div
         role="alert"
-        className="panel absolute top-full left-0 z-50 mt-3 w-72 p-3.5 text-ui leading-4.5">
+        className="panel absolute top-full left-0 z-50 mt-3 w-72 p-3.5 text-sm leading-4.5">
         {children}
       </div>
     </div>

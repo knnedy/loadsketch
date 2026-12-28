@@ -33,12 +33,12 @@ function Row({ limit, place }: { limit: Limit; place: number }) {
         <span className="min-w-0 flex-1 leading-4.5">
           <span className="block truncate font-medium">{node.data.label}</span>
           {notes.length > 0 && (
-            <span className="block text-ui text-muted-foreground">{notes.join(" · ")}</span>
+            <span className="block text-sm text-muted-foreground">{notes.join(" · ")}</span>
           )}
         </span>
         <span className="shrink-0 text-right leading-4.5">
           <span className="block font-semibold">{perSecond(limit.rate)}</span>
-          <span className="block text-ui text-muted-foreground">{timesNow(limit.factor)} now</span>
+          <span className="block text-sm text-muted-foreground">{timesNow(limit.factor)} now</span>
         </span>
       </button>
     </li>
@@ -54,7 +54,7 @@ export function Limits() {
   return (
     <div className="border-t px-4 pt-3 pb-4">
       <h3 className="font-medium">What runs out first</h3>
-      <p className="mt-0.5 text-ui leading-4.5 text-muted-foreground">
+      <p className="mt-0.5 text-sm leading-4.5 text-muted-foreground">
         Make room at one, and the next becomes the limit.
       </p>
       <ol className="-mx-2 mt-1.5">
@@ -62,7 +62,7 @@ export function Limits() {
           <Row key={`${limit.id} ${limit.kind}`} limit={limit} place={i + 1} />
         ))}
       </ol>
-      <p className="mt-2 text-ui leading-4.5 text-pretty text-muted-foreground">
+      <p className="mt-2 text-sm leading-4.5 text-pretty text-muted-foreground">
         This is traffic it can take for as long as it lasts, so a line that keeps growing is too
         much.{sources > 1 && ` It counts ${sources === 2 ? "both" : `all ${sources}`} sources of traffic together.`}
         {grows && " Components that add copies count with the most they may have."}

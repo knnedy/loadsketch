@@ -4,8 +4,8 @@ Update this file with each commit.
 
 ## Now
 
-- **Stages 0 to 5 are done.** Stage 6, launch at `loadsketch.kennedymwendwa.com`, is approved and under
-  way. The research is in `docs/STATUS.md`.
+- **Stages 0 to 5 are done.** The launch, `loadsketch.kennedymwendwa.com`, waits. After comparing the app
+  with others on 2026-12-28, six new stages come first, listed under "The new stages".
 - Branch: `rebuild/foundation`, pushed when Stage 5 ended. `main` on GitHub was rewritten once
   on 2026-12-24 to remove an AI co-author line; its files did not change.
 - Typecheck, lint, tests and build all pass.
@@ -161,8 +161,28 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** the rest of Stage 6 below. `0000_init` was made again with `rate_limits` in it, and the user has
-migrated their own database to it. Try the phone on a real one.
+**Next:** step 2 of the UI stage below. The user has migrated their own database to `0000_init`.
+
+## The new stages
+
+1. **The UI of the whole app**
+   - [x] Tokens: one set of text sizes, corners and shadows, a clearer dark theme, fields that can be seen
+   - [ ] Run keeps the design large
+   - [ ] Cards that can be read from further away
+   - [ ] The break is the big moment, and so is the fix
+   - [ ] Traffic that can be dragged in the run bar
+   - [ ] One suggestion at a time, instead of tasks in a note
+   - [ ] From the home page to the canvas with the same design
+   - [ ] Copy and paste, and the other basics of a canvas
+   - [ ] Every other page and window
+2. **An engine people can trust:** response times behind a cache, slow calls that hold a server, limits on
+   requests at once, health checks, caches that fail and refill, copies that behave like real ones
+3. **Break it and fix it:** more ways to fail, better fixes, a page on how the numbers are made
+4. **A reason to come back:** goals, then challenges
+5. **Share and plan real systems:** sharing without an account, monthly cost, draw.io files
+6. **Launch:** what is left of the old Stage 6 below, and password reset
+
+The AI chat is off the list for now. Each step is shown to the user before it is committed.
 
 ## Open issues by stage
 

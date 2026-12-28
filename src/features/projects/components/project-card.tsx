@@ -16,9 +16,9 @@ export interface ProjectItem {
 
 export function ProjectCard({ id, name, updatedAt, preview }: ProjectItem) {
   return (
-    <div className="group relative rounded-2xl border bg-card transition-[border-color,box-shadow] duration-150 hover:border-(--line) hover:shadow-(--lift)">
+    <div className="group relative rounded-2xl border bg-card transition-[border-color,box-shadow] duration-(--quick) hover:border-(--line) hover:shadow-high">
       <Link href={`/projects/${id}`} className="block rounded-2xl">
-        <DiagramPreview preview={preview} className="rounded-t-[15px] border-b" />
+        <DiagramPreview preview={preview} className="rounded-t-[19px] border-b" />
         <span className="block py-3 pr-14 pl-4">
           <span className="block truncate text-sm font-semibold">{name}</span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
