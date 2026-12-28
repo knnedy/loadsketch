@@ -80,8 +80,9 @@ function Share({
 
   return (
     <Window title="Share" first={first} onClose={onClose}>
+      {/* On a low screen the picture gives way, never the buttons. */}
+      <Picture preview={picture} className="h-52 shrink-[999]! border-b" />
       <div className="min-h-0 overflow-y-auto [scrollbar-width:none]">
-        <Picture preview={picture} className="h-52 border-b" />
         <div className="p-5">
           <p className="flex items-center gap-2 text-sm leading-5 font-medium">
             <span aria-hidden className={`size-2 rounded-full ${token ? "bg-(--ok)" : "bg-(--line)"}`} />
@@ -123,7 +124,7 @@ function Share({
           {error && <div className="mt-3"><Problem>{error}</Problem></div>}
         </div>
         {token && (
-          <div className="border-t px-5 py-3">
+          <div className="border-t p-5">
             {asking ? (
               <div role="group" aria-label={QUESTIONS[asking].yes}>
                 <p className="leading-5 text-pretty">{QUESTIONS[asking].text}</p>
@@ -141,11 +142,11 @@ function Share({
                 </div>
               </div>
             ) : (
-              <div className="-mx-2 flex justify-between font-medium text-muted-foreground">
-                <button type="button" onClick={() => setAsking("change")} className="press h-8 rounded-md px-2 hover:bg-(--hover) hover:text-foreground">
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setAsking("change")} className={`${secondary} flex-1`}>
                   Change the link
                 </button>
-                <button type="button" onClick={() => setAsking("stop")} className="press h-8 rounded-md px-2 hover:bg-(--hover) hover:text-(--hot)">
+                <button type="button" onClick={() => setAsking("stop")} className={`${secondary} flex-1`}>
                   Stop sharing
                 </button>
               </div>
