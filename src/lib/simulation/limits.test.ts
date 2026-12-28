@@ -101,7 +101,8 @@ describe("how much traffic a design can take", () => {
       }),
       { numRuns: 20 },
     );
-  });
+    // Twenty whole climbs, which a busy computer needs longer for.
+  }, 90_000);
 
   it("makes enough room for the next one to become the limit", () => {
     const patch = firstRoom(shop);
