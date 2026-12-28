@@ -21,11 +21,11 @@ export function MessagePage({
 }) {
   return (
     <div className={`flex min-h-dvh flex-1 flex-col overflow-x-clip ${dots}`}>
-      <header className="mx-auto flex h-16 w-full max-w-312 shrink-0 items-center justify-between px-5 sm:px-8">
+      <header className="mx-auto flex h-16 w-full max-w-440 shrink-0 items-center justify-between px-5 sm:px-8">
         <Brand />
         <ThemeButton />
       </header>
-      <main className="mx-auto flex w-full max-w-312 flex-1 flex-col justify-center gap-y-10 px-5 py-8 sm:px-8">
+      <main className="mx-auto flex w-full max-w-440 flex-1 flex-col justify-center gap-y-10 px-5 py-8 sm:px-8">
         <div className="mx-auto w-full max-w-[min(100%,145dvh)]">
           <Numerals text={number} />
         </div>
