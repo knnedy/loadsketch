@@ -43,6 +43,13 @@ const templateOf = ({ tries, text }: TopologyNoteData) =>
     tries ? id === tries : text.split("\n", 1)[0] === note.split("\n", 1)[0],
   );
 
+// A copy beside the original explains the same, but doesn't suggest it all again.
+export function withoutTries(node: AppNode): AppNode {
+  if (!isNote(node) || !templateOf(node.data)) return node;
+  const { tried: _, ...data } = node.data;
+  return { ...node, data: { ...data, tries: NO_TRIES } };
+}
+
 // The first one left, of a design that began as a template. What can't be done
 // any more is skipped.
 export function nextTry(nodes: AppNode[], skip: ReadonlySet<string> = new Set()): NextTry | null {

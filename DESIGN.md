@@ -90,6 +90,13 @@ and **Stop** goes back to the design.
 - **A group has the same colours,** in the same window. It lies behind its cards, so it only
   takes a trace of the colour, and its name and edge carry it.
 - **Quick actions** sit above a selection and in the right-click menu.
+- **Copying takes the links** between what is copied, and a group with what is in it. What is
+  pasted lands under the mouse, below anything already there, and works in another project too.
+  Alt pulls out a copy: the original and its links stay where they are.
+- **Arrange** only offers what makes sense for a selection. It uses the line most cards are on
+  already, never puts one on another, and moves servers above each other as one. A group
+  grows with what is in it, and what is beside it moves along.
+- **When something can't be done** a line above the tools says why, and goes away by itself.
 - **Comparing** has no button. After a change, the results card says "You changed" and turns
   its totals into a table with Before and Now. The player gets a dashed line for before.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People

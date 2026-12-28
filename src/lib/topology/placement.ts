@@ -52,6 +52,57 @@ export function boundsOf(boxes: Box[]): Box {
 export const contains = (box: Box, { x, y }: Point) =>
   x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
 
+// Each of these goes into the group under its centre, or out of the one it left.
+export function intoGroups(nodes: AppNode[], ids: ReadonlySet<string>): AppNode[] {
+  let changed = false;
+  const next = nodes.map((node) => {
+    // What moves along with its group stays in it.
+    if (!ids.has(node.id) || isGroup(node) || ids.has(node.parentId ?? "")) return node;
+    const { x, y, width, height } = boxOf(node, nodes);
+    const centre = { x: x + width / 2, y: y + height / 2 };
+    const group = nodes.find((item) => isGroup(item) && contains(boxOf(item, nodes), centre));
+    if (group?.id === node.parentId) return node;
+    changed = true;
+    // An extent would stop it from being dragged out of the group again.
+    const { parentId, extent, ...rest } = node;
+    if (!group) return { ...rest, position: { x, y } };
+    const position = { x: x - group.position.x, y: y - group.position.y };
+    return { ...rest, parentId: group.id, position };
+  });
+  if (!changed) return nodes;
+  // React Flow needs a group before what is in it.
+  return next.sort((a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0));
+}
+
+// Makes a group large enough for everything in it, to the right and below. What
+// lies past it there moves along, so the group never ends up over it.
+export function growGroup(nodes: AppNode[], id: string, pad = 20): AppNode[] {
+  const group = nodes.find((node) => node.id === id);
+  if (!group) return nodes;
+  const now = boxOf(group, nodes);
+  const inside = nodes.filter((node) => node.parentId === id).map((node) => ({ ...node.position, ...sizeOf(node) }));
+  const width = Math.max(now.width, ...inside.map((item) => item.x + item.width + pad));
+  const height = Math.max(now.height, ...inside.map((item) => item.y + item.height + pad));
+  const by = { x: width - now.width, y: height - now.height };
+  if (!by.x && !by.y) return nodes;
+  return nodes.map((node) => {
+    if (node.id === id) {
+      const size = { width, height };
+      return {
+        ...node,
+        ...(node.width && { width }),
+        ...(node.height && { height }),
+        measured: size,
+        style: { ...node.style, ...size },
+      };
+    }
+    const { x, y } = node.position;
+    const right = !node.parentId && x >= now.x + now.width ? by.x : 0;
+    const down = !node.parentId && y >= now.y + now.height ? by.y : 0;
+    return right || down ? { ...node, position: { x: x + right, y: y + down } } : node;
+  });
+}
+
 // The first place at or below `from` that keeps `margin` from everything.
 export function freeSpot(from: Point, size: Size, taken: Box[], margin = 24) {
   let { y } = from;

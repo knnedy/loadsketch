@@ -139,29 +139,6 @@ export const createNodesSlice =
           n.id === id ? ({ ...n, data: { ...n.data, label } } as typeof n) : n,
         ),
       }),
-    duplicateNode: (id) => {
-      const original = get().nodes.find((n) => n.id === id);
-      if (!original || original.type === "group-container") return null;
-
-      let newId: string;
-      if (original.type === "note") {
-        newId = `note-${counters.next("note")}`;
-      } else {
-        newId = `${(original.data as TopologyNodeData).componentId}-${counters.next("node")}`;
-      }
-
-      const newNode = {
-        ...original,
-        id: newId,
-        position: {
-          x: original.position.x + 32,
-          y: original.position.y + 32,
-        },
-        selected: false,
-      } as AppNode;
-      set({ nodes: [...get().nodes, newNode] });
-      return newId;
-    },
     reparentNode: (nodeId, targetGroupId, positionAbsolute) => {
       const nodes = get().nodes;
       const targetGroup = targetGroupId

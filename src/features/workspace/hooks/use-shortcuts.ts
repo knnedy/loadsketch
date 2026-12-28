@@ -5,7 +5,7 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import { useRunApi } from "@/features/run/run-provider";
 
-const isTyping = (target: EventTarget | null) =>
+export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     target instanceof HTMLTextAreaElement ||
@@ -54,6 +54,15 @@ export function useShortcuts() {
       does(diagram.remove);
     } else if (key === "/") {
       does(() => openPanel("search"));
+    } else if (key === "+" || key === "=") {
+      does(diagram.zoomIn);
+    } else if (key === "-" || key === "_") {
+      does(diagram.zoomOut);
+    // By its place, because Shift makes it a different sign on each keyboard.
+    } else if (event.shiftKey && event.code === "Digit1") {
+      does(diagram.showAll);
+    } else if (event.shiftKey && event.code === "Digit2") {
+      does(diagram.showChosen);
     } else if (key === "?") {
       does(() => openPanel("shortcuts"));
     } else if ((key === "arrowleft" || key === "arrowright") && topology.getState().running && !ownArrows(event.target)) {

@@ -1,12 +1,17 @@
 import type { StateCreator } from "zustand";
-import type { TopologyNodeData, AppEdge, AppNode } from "@/lib/topology/types";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { buildTemplate } from "@/lib/catalog/templates";
+import { withoutTries } from "@/lib/catalog/tries";
+import { partOf, renumbered } from "@/lib/topology/copy";
 import { CARD } from "@/lib/topology/kinds";
+import { boxOf, growGroup, intoGroups, type Point } from "@/lib/topology/placement";
 import { tidyLayout } from "@/lib/topology/tidy/layout";
 import type { IdCounters } from "../id-counters";
 import type { DiagramSlice, TopologyState } from "../types";
 
 const GAP = 96;
+
+const moved = ({ x, y }: Point, by: Point) => ({ x: x + by.x, y: y + by.y });
 
 const widthOf = (node: AppNode) =>
   node.measured?.width ??
@@ -38,59 +43,54 @@ export const createDiagramSlice =
     counters: IdCounters,
   ): StateCreator<TopologyState, [["temporal", unknown]], [], DiagramSlice> =>
   (set, get) => ({
-    // Adds a saved diagram next to what's already on the canvas, giving
-    // every node and edge a fresh id so nothing can collide.
-    insertTopology: (incomingNodes, incomingEdges) => {
-      if (incomingNodes.length === 0) return;
-
-      const anchor = freeSpot(get().nodes);
+    insertTopology: (incomingNodes, incomingEdges, at) => {
+      const { nodes, edges } = get();
+      if (incomingNodes.length === 0) return [];
+      const anchor = at ?? freeSpot(nodes);
       const origin = topLeft(incomingNodes);
-      const dx = anchor.x - origin.x;
-      const dy = anchor.y - origin.y;
-
-      const idMap = new Map<string, string>();
-      const newNodes = incomingNodes.map((node) => {
-        let id: string;
-        if (node.type === "group-container") {
-          id = `group-${counters.next("group")}`;
-        } else if (node.type === "note") {
-          id = `note-${counters.next("note")}`;
-        } else {
-          id = `${(node.data as TopologyNodeData).componentId}-${counters.next("node")}`;
-        }
-        idMap.set(node.id, id);
-
-        // Children keep their position relative to their group.
-        const { parentId, ...rest } = node;
-        const next = {
-          ...rest,
-          id,
-          position: parentId
-            ? node.position
-            : { x: node.position.x + dx, y: node.position.y + dy },
-        } as AppNode;
-        if (parentId) next.parentId = idMap.get(parentId);
-        return next;
-      });
-
-      const newEdges = incomingEdges.flatMap((edge) => {
-        const source = idMap.get(edge.source);
-        const target = idMap.get(edge.target);
-        if (!source || !target) return [];
-        return [
-          {
-            ...edge,
-            id: `edge-${source}-${target}-${Date.now()}-${Math.random()}`,
-            source,
-            target,
-          },
-        ];
-      });
-
+      const by = { x: anchor.x - origin.x, y: anchor.y - origin.y };
+      const made = renumbered({ nodes: incomingNodes, edges: incomingEdges }, counters.next);
+      const placed = made.nodes.map((node) =>
+        node.parentId ? node : { ...node, position: moved(node.position, by) },
+      );
+      const all = [...nodes, ...(nodes.length ? placed.map(withoutTries) : placed)];
+      const ids = placed.map((node) => node.id);
       set({
-        nodes: [...get().nodes, ...newNodes],
-        edges: [...get().edges, ...newEdges],
+        nodes: at ? intoGroups(all, new Set(ids)) : all,
+        edges: [...edges, ...made.edges],
       });
+      return ids;
+    },
+    copyNodes: (ids, by) => {
+      const { nodes, edges } = get();
+      const wanted = new Set(ids);
+      const made = renumbered(partOf(nodes, edges, wanted), counters.next);
+      if (!made.nodes.length) return made.ids;
+      const copied = new Set(made.ids.values());
+      const copies = made.nodes.map((node) => ({
+        ...withoutTries(node),
+        selected: false,
+        // What is in a copied group moves with it.
+        position: copied.has(node.parentId ?? "") ? node.position : moved(node.position, by),
+      }));
+      set({ nodes: [...nodes, ...copies], edges: [...edges, ...made.edges] });
+      return made.ids;
+    },
+    moveNodes: (places) => {
+      const { nodes } = get();
+      const next = nodes.map((node) => {
+        const to = places.get(node.id);
+        const now = boxOf(node, nodes);
+        if (!to || (to.x === now.x && to.y === now.y)) return node;
+        const by = { x: to.x - now.x, y: to.y - now.y };
+        return { ...node, position: moved(node.position, by) };
+      });
+      if (next.every((node, i) => node === nodes[i])) return;
+      // What is all in one group stays there, and the group makes room for it.
+      const homes = new Set(nodes.filter((node) => places.has(node.id)).map((node) => node.parentId));
+      const [home] = homes;
+      const together = homes.size === 1 && home;
+      set({ nodes: together ? growGroup(next, home) : intoGroups(next, new Set(places.keys())) });
     },
     insertTemplate: (template) => {
       const built = buildTemplate(template, counters.next, { x: 0, y: 0 });

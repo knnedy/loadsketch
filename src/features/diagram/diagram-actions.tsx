@@ -14,8 +14,10 @@ import { nextTry } from "@/lib/catalog/tries";
 import { BAR, FIT, LINE, READABLE, READING, startView, type Padding } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
 import { cardOf, isNote, isPart, lookOf } from "@/lib/topology/kinds";
-import { boxOf, freeSpot, spotOutside, type Point } from "@/lib/topology/placement";
+import { arrange, arrangementsFor, type Arrangement } from "@/lib/topology/arrange";
+import { boundsOf, boxOf, freeSpot, isGroup, spotOutside, type Point } from "@/lib/topology/placement";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
+import { createClipboard } from "./clipboard";
 import { useTopologyStoreApi } from "./store/topology-provider";
 import type { TopologyStore } from "./store/topology-store";
 
@@ -28,6 +30,10 @@ const SETTINGS = 384;
 const PHONE = 640;
 // Room kept beside a new component for the next one.
 const NEXT = 260;
+// How far a copy lies from what it was copied from.
+const ASIDE = 32;
+// Closer than this shows no more of what is selected.
+const CLOSE = 1.5;
 // How much larger the cards must get before a run moves the view.
 const WORTH_MOVING = 1.15;
 
@@ -145,13 +151,28 @@ function createActions(
   const showNewDesign = () =>
     void setTimeout(() => (tooSmall() ? showStart() : showAll()), 60);
 
+  // The nodes that are selected, or both ends of a link.
+  const chosen = () => {
+    const { nodes, edges } = topology();
+    const link = edges.find((edge) => edge.selected);
+    const ids = nodes.filter((node) => node.selected).map((node) => node.id);
+    return ids.length || !link ? ids : [link.source, link.target];
+  };
+
+  // Closer to what is selected, or further away if it doesn't fit.
+  const showChosen = () => {
+    const pane = paneOf();
+    const ids = chosen();
+    if (!pane || !ids.length) return;
+    const { clientWidth: width, clientHeight: height } = pane;
+    const view = getViewportForBounds(flow.getNodesBounds(ids), width, height, FIT.minZoom, CLOSE, padding());
+    void flow.setViewport(view, { duration: calmly() });
+  };
+
   // Puts what is selected in the middle of what a sheet leaves free.
   const revealAbove = (covered: number) => {
     const pane = paneOf();
-    const { nodes, edges } = topology();
-    const link = edges.find((edge) => edge.selected);
-    const chosen = nodes.filter((node) => node.selected).map((node) => node.id);
-    const ids = chosen.length || !link ? chosen : [link.source, link.target];
+    const ids = chosen();
     if (!pane || !ids.length) return;
     const view = getViewportForBounds(
       flow.getNodesBounds(ids),
@@ -167,10 +188,11 @@ function createActions(
 
   // Moves the view only when the item can't be seen, and no further than it
   // takes. Says when it is there.
-  const reveal = (id: string, sideways = false, after = 40) => {
+  const reveal = (id: string | string[], sideways = false, after = 40) => {
     const pane = paneOf();
-    if (!pane || !topology().nodes.some((node) => node.id === id)) return;
-    const { x, y, width, height } = flow.getNodesBounds([id]);
+    const ids = [id].flat();
+    if (!pane || !topology().nodes.some((node) => ids.includes(node.id))) return;
+    const { x, y, width, height } = flow.getNodesBounds(ids);
     const at = flow.getViewport();
     const into = (start: number, size: number, room: number, margin: number) => {
       if (start < 0) return Math.min(margin, 72) - start;
@@ -260,7 +282,51 @@ function createActions(
     });
   };
 
+  // Copies are selected, so they can be moved at once. One alone keeps its
+  // settings closed, like a new component.
+  const showCopies = (ids: string[]) => {
+    const made = new Set(ids);
+    const top = topology().nodes.filter((node) => made.has(node.id) && !made.has(node.parentId ?? ""));
+    select(top.map((node) => node.id));
+    store.setState({ placed: top.length === 1 ? top[0].id : null });
+    // Waits for React Flow to measure them.
+    setTimeout(() => {
+      const pane = paneOf();
+      if (!pane) return;
+      const { width, height } = flow.getNodesBounds(ids);
+      const zoom = flow.getZoom();
+      const { left, right } = beside();
+      const fits =
+        width * zoom < pane.clientWidth - left - right - 80 &&
+        height * zoom < pane.clientHeight - BAR - 72;
+      if (fits) void reveal(ids);
+      else showChosen();
+    }, 60);
+  };
+
+  // What is in a selected group moves with it.
+  const toArrange = () => {
+    const { nodes } = topology();
+    const ids = new Set(nodes.filter((node) => node.selected).map((node) => node.id));
+    return nodes
+      .filter((node) => ids.has(node.id) && !ids.has(node.parentId ?? ""))
+      .map((node) => ({ id: node.id, ...boxOf(node, nodes) }));
+  };
+
   return {
+    ...createClipboard(store, {
+      middle,
+      show: showCopies,
+      start: (nodes, edges) => {
+        topology().insertTopology(nodes, edges);
+        showNewDesign();
+      },
+    }),
+    arrangements: () => arrangementsFor(toArrange()),
+    arrange: (how: Arrangement) => topology().moveNodes(arrange(toArrange(), how)),
+    zoomIn: () => void flow.zoomIn(),
+    zoomOut: () => void flow.zoomOut(),
+    showChosen,
     edit,
     select,
     selectAll: () => select(topology().nodes.map((node) => node.id)),
@@ -361,11 +427,17 @@ function createActions(
       showNewDesign();
     },
     duplicate: () => {
-      const copies = topology()
-        .nodes.filter((node) => node.selected)
-        .map((node) => topology().duplicateNode(node.id))
-        .filter((id) => id !== null);
-      if (copies.length) select(copies);
+      const { nodes, copyNodes } = topology();
+      const originals = nodes.filter((node) => node.selected);
+      if (!originals.length) return;
+      // A group beside itself would hide what is in it, so its copy goes below.
+      const { x, y, width, height } = boundsOf(originals.map((node) => boxOf(node, nodes)));
+      const taken = nodes.filter((node) => !node.parentId).map((node) => boxOf(node, nodes));
+      const by = originals.some(isGroup)
+        ? { x: 0, y: freeSpot({ x, y }, { width, height }, taken).y - y }
+        : { x: ASIDE, y: ASIDE };
+      const copies = copyNodes(originals.map((node) => node.id), by);
+      showCopies([...copies.values()]);
     },
     remove: () => topology().deleteSelection(),
     tidy: () => {

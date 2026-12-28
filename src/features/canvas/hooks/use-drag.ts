@@ -1,53 +1,86 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { NodeChangeset } from "@xyflow/react";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import { HISTORY_LIMIT } from "@/features/diagram/store/topology-store";
-import { boxOf, contains, isGroup } from "@/lib/topology/placement";
-import type { AppNode } from "@/lib/topology/types";
+import { intoGroups } from "@/lib/topology/placement";
+import type { AppEdge, AppNode } from "@/lib/topology/types";
+
+type Pointer = ReactMouseEvent | MouseEvent | TouchEvent;
+const NOWHERE = { x: 0, y: 0 };
 
 // A drag is one step to undo, and drops what was dragged into the group under
-// its centre, or out of the one it left.
-export function useDrag() {
+// its centre, or out of the one it left. With Alt it pulls out a copy.
+export function useDrag({ copies: canCopy }: { copies: boolean }) {
   const store = useTopologyStoreApi();
-  const before = useRef<AppNode[] | null>(null);
+  const before = useRef<{ nodes: AppNode[]; edges: AppEdge[] } | null>(null);
+  // Which copy moves in place of what React Flow believes is dragged.
+  const copies = useRef<Map<string, string> | null>(null);
+  const [copying, setCopying] = useState(false);
+  const now = (id: string) => copies.current?.get(id) ?? id;
 
-  const start = () => {
-    if (before.current) return;
-    before.current = store.getState().nodes;
-    store.temporal.getState().pause();
+  // Alt can be pressed and let go during a drag, as often as someone likes.
+  const switchTo = (copy: boolean, dragged: AppNode[]) => {
+    const from = before.current;
+    if (!from || copy === !!copies.current) return;
+    const { nodes } = store.getState();
+    const at = new Map(
+      dragged.map(({ id }) => [id, nodes.find((node) => node.id === now(id))?.position]),
+    );
+    store.setState(from);
+    copies.current = copy ? store.getState().copyNodes(at.keys(), NOWHERE) : null;
+    const moving = new Map([...at].map(([id, position]) => [now(id), position]));
+    store.setState({
+      nodes: store.getState().nodes.map((node) => {
+        const position = moving.get(node.id);
+        return position ? { ...node, position, dragging: true } : node;
+      }),
+    });
+    store.getState().select([...moving.keys()]);
+    setCopying(copy);
   };
+
+  const move = (event: Pointer, dragged: AppNode[]) =>
+    switchTo(canCopy && event.altKey, dragged);
+
+  const start = (event: Pointer, dragged: AppNode[]) => {
+    if (before.current) return;
+    const { nodes, edges } = store.getState();
+    before.current = { nodes, edges };
+    store.temporal.getState().pause();
+    move(event, dragged);
+  };
+
+  const redirect = (changes: NodeChangeset<AppNode>) =>
+    copies.current
+      ? new NodeChangeset<AppNode>(
+          [...changes].map((change) =>
+            change.type === "position" ? { ...change, id: now(change.id) } : change,
+          ),
+        )
+      : changes;
 
   const stop = (dragged: AppNode[]) => {
     const from = before.current;
-    before.current = null;
     if (!from) return;
-    const moving = new Set(dragged.map((node) => node.id));
-    for (const { id } of dragged) {
-      const { nodes, reparentNode } = store.getState();
-      const node = nodes.find((item) => item.id === id);
-      // Something moving along with its group stays in it.
-      if (!node || isGroup(node) || moving.has(node.parentId ?? "")) continue;
-      const box = boxOf(node, nodes);
-      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      const group = nodes.find(
-        (item) => isGroup(item) && contains(boxOf(item, nodes), centre),
-      );
-      if (group?.id !== node.parentId) reparentNode(id, group?.id ?? null, box);
-    }
+    const ids = dragged.map((node) => now(node.id));
+    // One copy alone keeps its settings closed, like a new component.
+    if (copies.current && ids.length === 1) store.setState({ placed: ids[0] });
+    before.current = null;
+    copies.current = null;
+    setCopying(false);
+    store.setState({ nodes: intoGroups(store.getState().nodes, new Set(ids)) });
 
     store.temporal.getState().resume();
-    const { nodes, edges } = store.getState();
     const where = (all: AppNode[]) =>
       JSON.stringify(all.map((n) => [n.id, n.position, n.parentId]));
-    if (where(from) === where(nodes)) return;
+    if (where(from.nodes) === where(store.getState().nodes)) return;
     store.temporal.setState((state) => ({
-      pastStates: [...state.pastStates, { nodes: from, edges }].slice(
-        -HISTORY_LIMIT,
-      ),
+      pastStates: [...state.pastStates, from].slice(-HISTORY_LIMIT),
       futureStates: [],
     }));
   };
 
-  return { start, stop };
+  return { copying, start, move, stop, redirect };
 }

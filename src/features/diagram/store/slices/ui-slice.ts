@@ -18,5 +18,7 @@ export const createUiSlice: StateCreator<
   running: false,
   showRun: false,
   setShowRun: (showRun) => set({ showRun }),
+  message: null,
+  say: (text) => set({ message: text === null ? null : { text } }),
   drawAll: null,
 });

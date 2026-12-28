@@ -154,3 +154,92 @@ test("a template suggests one thing at a time, until there is nothing left", asy
   await expect(page.getByRole("region", { name: "Results" })).toContainText("PostgreSQL");
   await expect(suggestion).toBeHidden();
 });
+
+test("cards are copied to another design with their links, and cut out of the first", async ({ page, browser }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await cards(page).filter({ hasText: "Redis" }).click();
+  await cards(page).filter({ hasText: "API server 1" }).click({ modifiers: ["ControlOrMeta"] });
+  await page.keyboard.press("ControlOrMeta+x");
+  await expect(cards(page)).toHaveCount(5);
+
+  // Someone else's browser has no design to replace, but the same clipboard.
+  const elsewhere = await browser.newContext();
+  const other = await elsewhere.newPage();
+  await other.goto("/design");
+  await expect(other.getByText("What are you designing?")).toBeVisible();
+  await other.keyboard.press("ControlOrMeta+v");
+  await expect(cards(other)).toHaveCount(2);
+  await expect(other.locator(".react-flow__edge")).toHaveCount(1);
+  await other.keyboard.press("ControlOrMeta+v");
+  await expect(cards(other)).toHaveCount(4);
+  await elsewhere.close();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(cards(page)).toHaveCount(7);
+
+  // Words from somewhere else change nothing, and it says why.
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "Just some words");
+    document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+  });
+  await expect(page.getByRole("alert").filter({ hasText: "isn't from a design" })).toBeVisible();
+  await expect(cards(page)).toHaveCount(7);
+});
+
+test("Alt pulls out a copy, and one undo takes it back", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await page.waitForTimeout(600);
+  const card = cards(page).filter({ hasText: "API server 2" });
+  const original = page.locator(`[data-id="${await card.getAttribute("data-id")}"]`);
+  const before = (await card.boundingBox())!;
+  const x = before.x + before.width / 2;
+  const y = before.y + 20;
+  await page.mouse.move(x, y);
+  await page.keyboard.down("Alt");
+  await page.mouse.down();
+  await page.mouse.move(x, y + 160, { steps: 6 });
+  await expect(card).toHaveCount(2);
+  // Letting go of Alt moves the card itself after all.
+  await page.keyboard.up("Alt");
+  await page.mouse.move(x, y + 164);
+  await expect(card).toHaveCount(1);
+  await page.keyboard.down("Alt");
+  await page.mouse.move(x, y + 160);
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await expect(card).toHaveCount(2);
+  expect((await original.boundingBox())!.y).toBeCloseTo(before.y, 0);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(7);
+  await expect(page.getByRole("complementary", { name: "Settings" })).toBeHidden();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(card).toHaveCount(1);
+});
+
+test("several cards are lined up from the bar above them, and looked at closely", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  const one = cards(page).filter({ hasText: "API server 1" });
+  const two = cards(page).filter({ hasText: "API server 2" });
+  await one.click();
+  await two.click({ modifiers: ["ControlOrMeta"] });
+  await page.getByRole("button", { name: "Arrange" }).click();
+  // Two cards have nothing to even out.
+  await expect(page.getByRole("button", { name: /Space evenly/ })).toBeHidden();
+  await page.getByRole("button", { name: "Line up in a row" }).click();
+  await expect(async () => {
+    const [a, b] = [(await one.boundingBox())!, (await two.boundingBox())!];
+    expect(b.y).toBeCloseTo(a.y, 0);
+    expect(b.x).toBeGreaterThan(a.x + a.width);
+    // The next group makes room.
+    const redis = (await cards(page).filter({ hasText: "Redis" }).boundingBox())!;
+    expect(redis.x).toBeGreaterThan(b.x + b.width);
+  }).toPass();
+
+  const width = async () => (await one.boundingBox())!.width;
+  const before = await width();
+  await page.keyboard.press("Shift+Digit2");
+  await expect.poll(width).toBeGreaterThan(before * 1.1);
+  await page.keyboard.press("Shift+Digit1");
+  await expect.poll(width).toBeLessThan(before * 1.1);
+});

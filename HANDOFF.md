@@ -157,11 +157,15 @@ beside it (`view-switch.tsx`). Settings are a sheet to swipe (`sheet.tsx`), and 
 Templates open as a list beside one large picture, with your own in the same list (`template-picker.tsx`).
 In a run, cards say "24ms slowest 1%" instead of their type and a p99 that was cut off.
 
+Copying is in `src/lib/topology/copy.ts` and `src/features/diagram/clipboard.ts`. It is the text of a design file, so
+it is checked like one. With Alt, `use-drag.ts` moves a copy where React Flow believes it drags the original.
+Lining up is in `src/lib/topology/arrange.ts`.
+
 The app is called Loadsketch, chosen on 2026-12-28 because it says you can design as well as run. The database
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** step 8 of the UI stage below. The user has migrated their own database to `0000_init`.
+**Next:** step 9 of the UI stage below, every other page and window. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -173,7 +177,7 @@ Trademarks haven't been checked.
    - [x] Traffic that can be dragged in the run bar
    - [x] One suggestion at a time, instead of tasks in a note
    - [x] From the home page to the canvas with the same design
-   - [ ] Copy and paste, and the other basics of a canvas
+   - [x] Copy and paste, and the other basics of a canvas
    - [ ] Every other page and window
 2. **An engine people can trust:** response times behind a cache, slow calls that hold a server, limits on
    requests at once, health checks, caches that fail and refill, copies that behave like real ones

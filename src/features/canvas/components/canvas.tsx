@@ -64,7 +64,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
   const { guides, handleNodesChange, clearGuides } = useAlignmentGuides();
   const { select, addComponent, openSmall } = useDiagram();
   const { screenToFlowPosition } = useReactFlow();
-  const drag = useDrag();
+  const drag = useDrag({ copies: !inPage });
   const [target, setTarget] = useState<MenuTarget>({ kind: "canvas" });
   // Set while a link's end is dragged, until it lands somewhere valid.
   const loose = useRef(false);
@@ -120,7 +120,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
             edges={edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
-            onNodesChange={handleNodesChange}
+            onNodesChange={(changes) => handleNodesChange(drag.redirect(changes))}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onConnectEnd={onConnectEnd}
@@ -136,9 +136,11 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
               if (loose.current) store.getState().deleteEdge(edge.id);
               loose.current = false;
             }}
-            onNodeDragStart={drag.start}
+            onNodeDragStart={(event, _, dragged) => drag.start(event, dragged)}
+            onNodeDrag={(event, _, dragged) => drag.move(event, dragged)}
             onNodeDragStop={(_, __, dragged) => stopDrag(dragged)}
             onSelectionDragStart={drag.start}
+            onSelectionDrag={drag.move}
             onSelectionDragStop={(_, dragged) => stopDrag(dragged)}
             nodesDraggable={!readOnly && !(inPage && touch)}
             nodesConnectable={linkable}
@@ -178,6 +180,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
             onlyRenderVisibleElements={!drawAll}
             data-drawing={drawAll ?? undefined}
             data-moment={moment}
+            data-copying={drag.copying || undefined}
             minZoom={0.15}
             maxZoom={2}
             fitView

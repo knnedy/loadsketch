@@ -41,6 +41,11 @@
   box-shadow: 0 0 0 1px var(--primary);
 }
 
+/* Alt is held during a drag. */
+.react-flow[data-copying] .react-flow__node {
+  cursor: copy;
+}
+
 /* The moment something breaks. The damage travels back to where the traffic comes
    from, a step at a time, and what isn't touched steps back until it is over. */
 .react-flow[data-moment] :is(.card, .link) {

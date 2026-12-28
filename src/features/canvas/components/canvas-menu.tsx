@@ -2,12 +2,15 @@
 
 import { ContextMenu } from "@base-ui/react/context-menu";
 import {
+  ClipboardPaste,
   Copy,
+  CopyPlus,
   Group,
   Maximize,
   Plus,
   Power,
   PowerOff,
+  Scissors,
   StickyNote,
   Trash2,
   AlignStartVertical,
@@ -32,7 +35,7 @@ function NodeItems({ id }: { id: string }) {
   const down = useRun((s) => s.outages.some((outage) => outage.id === id));
   const takeDown = useRun((s) => s.takeDown);
   const bringBack = useRun((s) => s.bringBack);
-  const { duplicate, remove, addGroup } = useDiagram();
+  const { copy, cut, duplicate, remove, addGroup } = useDiagram();
   if (!node) return null;
   const single = count < 2 && isPart(node);
   return (
@@ -52,12 +55,21 @@ function NodeItems({ id }: { id: string }) {
         </Item>
       )}
       {!readOnly && !isArea(node) && (
+        <Item icon={<Group />} keys={["mod", "G"]} onSelect={addGroup}>
+          Group
+        </Item>
+      )}
+      {!readOnly && (
         <>
-          <Item icon={<Copy />} keys={["mod", "D"]} onSelect={duplicate}>
-            Duplicate
+          {(single || !isArea(node)) && <Divider />}
+          <Item icon={<Scissors />} keys={["mod", "X"]} onSelect={() => cut()}>
+            Cut
           </Item>
-          <Item icon={<Group />} keys={["mod", "G"]} onSelect={addGroup}>
-            Group
+          <Item icon={<Copy />} keys={["mod", "C"]} onSelect={() => copy()}>
+            Copy
+          </Item>
+          <Item icon={<CopyPlus />} keys={["mod", "D"]} onSelect={duplicate}>
+            Duplicate
           </Item>
         </>
       )}
@@ -95,7 +107,7 @@ function EdgeItems({ id }: { id: string }) {
 function CanvasItems({ at }: { at?: Point }) {
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const readOnly = useTopologyStore((s) => s.readOnly);
-  const { addNote, addGroup, tidy, showAll } = useDiagram();
+  const { addNote, addGroup, tidy, showAll, pasteFromMenu } = useDiagram();
   if (readOnly) {
     return (
       <Item icon={<Maximize />} onSelect={showAll}>
@@ -116,6 +128,10 @@ function CanvasItems({ at }: { at?: Point }) {
       </Item>
       <Item icon={<Group />} onSelect={addGroup}>
         Add a group
+      </Item>
+      <Divider />
+      <Item icon={<ClipboardPaste />} keys={["mod", "V"]} onSelect={() => pasteFromMenu(at)}>
+        Paste here
       </Item>
       <Divider />
       <Item icon={<AlignStartVertical />} onSelect={tidy}>

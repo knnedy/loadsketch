@@ -3,7 +3,11 @@ export const shortcuts: [string, [string, string[]][]][] = [
   ["Build", [
     ["Add a component", ["mod", "K"]],
     ["Group what is selected", ["mod", "G"]],
+    ["Copy", ["mod", "C"]],
+    ["Cut", ["mod", "X"]],
+    ["Paste, also in another project", ["mod", "V"]],
     ["Duplicate", ["mod", "D"]],
+    ["Pull out a copy", ["Alt", "Drag"]],
     ["Remove", ["Delete"]],
     ["Undo", ["mod", "Z"]],
     ["Redo", ["mod", "Shift", "Z"]],
@@ -15,7 +19,10 @@ export const shortcuts: [string, [string, string[]][]][] = [
   ]],
   ["Look around", [
     ["Find in the diagram", ["/"]],
-    ["Show everything", ["mod", "0"]],
+    ["Zoom in", ["+"]],
+    ["Zoom out", ["−"]],
+    ["Show everything", ["Shift", "1"]],
+    ["Show what is selected", ["Shift", "2"]],
     ["Only the canvas", ["mod", "\\"]],
     ["This window", ["?"]],
   ]],
@@ -28,6 +35,7 @@ export const shortcuts: [string, [string, string[]][]][] = [
 
 export function formatKey(key: string, isMac: boolean) {
   if (key === "mod") return isMac ? "⌘" : "Ctrl";
+  if (key === "Alt") return isMac ? "⌥" : "Alt";
   if (key === "Shift") return isMac ? "⇧" : "Shift";
   return key;
 }

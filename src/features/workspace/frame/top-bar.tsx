@@ -69,7 +69,7 @@ function ProjectMenu({ files, guest }: { files: DiagramFiles; guest: boolean }) 
               <Item icon={<LayoutTemplate />} disabled={empty} onSelect={() => openPanel("save-template")}>Save as a template</Item>
               <Divider />
               <Item icon={<Search />} disabled={empty} keys={["/"]} onSelect={() => openPanel("search")}>Find in the diagram</Item>
-              <Item icon={<Maximize />} disabled={empty} keys={["mod", "0"]} onSelect={showAll}>Show everything</Item>
+              <Item icon={<Maximize />} disabled={empty} keys={["Shift", "1"]} onSelect={showAll}>Show everything</Item>
               <Item icon={<AlignStartVertical />} disabled={empty} onSelect={tidy}>Tidy up</Item>
               <CheckItem checked={showMiniMap} onChange={toggleMiniMap}>Small map</CheckItem>
               <CheckItem checked={snapToGrid} onChange={toggleSnapToGrid}>Snap to grid</CheckItem>

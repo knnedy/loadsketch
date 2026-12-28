@@ -7,7 +7,7 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { formatKey, shortcuts } from "@/lib/shortcuts";
 
 const [build, run, look, select] = shortcuts;
-const columns = [[build, run], [look, select]];
+const columns = [[build], [look, select, run]];
 
 // Drag is something to do and not a key, so it isn't drawn as one.
 function Caps({ keys }: { keys: string[] }) {

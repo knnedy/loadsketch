@@ -1,11 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Popover } from "@base-ui/react/popover";
 import { NodeToolbar, Position } from "@xyflow/react";
-import { Copy, Group, Power, PowerOff, Trash2 } from "lucide-react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ChevronDown, CopyPlus, Group, Power, PowerOff, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
+import { popup, row } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import type { Arrangement } from "@/lib/topology/arrange";
 import { isArea, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { useRun } from "@/features/run/run-provider";
 import { ColourPicker } from "./colour-picker";
@@ -28,6 +31,52 @@ function Action({
       className="press grid size-8 place-items-center max-sm:size-10 rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-foreground [&_svg]:size-4">
       {children}
     </button>
+  );
+}
+
+const ways: Record<Arrangement, { name: string; icon: ReactNode }> = {
+  row: { name: "Line up in a row", icon: <AlignCenterHorizontal /> },
+  column: { name: "Line up in a column", icon: <AlignCenterVertical /> },
+  across: { name: "Space evenly across", icon: <AlignHorizontalSpaceAround /> },
+  down: { name: "Space evenly down", icon: <AlignVerticalSpaceAround /> },
+};
+
+const word =
+  "press flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-(--hover) data-popup-open:bg-(--track)";
+
+// Offers spacing only where there is something to even out. It is no Menu, because
+// inside the canvas's own menu that would take itself for a part of it.
+function Arrange() {
+  const { arrange, arrangements } = useDiagram();
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger className={word}>
+        <AlignCenterHorizontal className="size-4" />
+        Arrange
+        <ChevronDown className="-ml-1 size-3.5 text-muted-foreground" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner align="start" sideOffset={8} collisionPadding={8} className="z-50 outline-none">
+          <Popover.Popup className={popup}>
+            <Popover.Title className="sr-only">Arrange what is selected</Popover.Title>
+            {arrangements().map((how) => (
+              <button
+                key={how}
+                type="button"
+                onClick={() => {
+                  arrange(how);
+                  setOpen(false);
+                }}
+                className={`${row} w-full hover:bg-(--hover) focus-visible:bg-(--hover)`}>
+                <span className="text-muted-foreground">{ways[how].icon}</span>
+                {ways[how].name}
+              </button>
+            ))}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -66,7 +115,7 @@ export function QuickBar() {
       offset={10}>
       <div className="panel flex items-center p-1">
         {several && (
-          <span className="px-2 text-sm text-muted-foreground">
+          <span className="px-2 text-sm whitespace-nowrap max-sm:hidden text-muted-foreground">
             {selected.length} selected
           </span>
         )}
@@ -75,11 +124,12 @@ export function QuickBar() {
           <button
             type="button"
             onClick={addGroup}
-            className="press flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-(--hover)">
+            className={word}>
             <Group className="size-4" />
             Group
           </button>
         )}
+        {!readOnly && several && <Arrange />}
         {breakable &&
           (down ? (
             <Action label="Bring it back" onClick={() => bringBack(node.id)}>
@@ -90,9 +140,9 @@ export function QuickBar() {
               <PowerOff />
             </Action>
           ))}
-        {!readOnly && selected.some((item) => !isArea(item)) && (
+        {!readOnly && (
           <Action label="Duplicate" onClick={duplicate}>
-            <Copy />
+            <CopyPlus />
           </Action>
         )}
         {!readOnly && (

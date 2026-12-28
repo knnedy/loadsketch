@@ -62,8 +62,6 @@ export interface NodesSlice {
     appliesTo?: (data: TopologyNodeData) => boolean,
   ) => void;
   renameNode: (id: string, label: string) => void;
-  // The id of the copy. Groups are not copied.
-  duplicateNode: (id: string) => string | null;
   reparentNode: (
     nodeId: string,
     targetGroupId: string | null,
@@ -115,7 +113,12 @@ export interface AnnotationsSlice {
 
 export interface DiagramSlice {
   insertTemplate: (template: Template) => void;
-  insertTopology: (nodes: AppNode[], edges: AppEdge[]) => void;
+  // With its top left corner at a point, or beside everything else. Gives the new ids.
+  insertTopology: (nodes: AppNode[], edges: AppEdge[], at?: Point) => string[];
+  // With their links and what is in them. Gives each one's copy.
+  copyNodes: (ids: Iterable<string>, by: Point) => Map<string, string>;
+  // To points on the canvas, as one step to undo.
+  moveNodes: (places: Map<string, Point>) => void;
   tidyLayout: () => void;
   replaceTopology: (nodes: AppNode[], edges: AppEdge[]) => void;
 }
@@ -158,6 +161,9 @@ export interface UiSlice {
   // While running, whether the results are open or closed to one line.
   showRun: boolean;
   setShowRun: (show: boolean) => void;
+  // Something to tell that belongs to no window. It goes away by itself.
+  message: { text: string } | null;
+  say: (text: string | null) => void;
   // How every card is drawn while the diagram is being saved as an image.
   drawAll: "full" | "simple" | null;
 }

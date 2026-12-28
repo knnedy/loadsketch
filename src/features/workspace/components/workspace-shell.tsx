@@ -25,7 +25,9 @@ import { accountPlace, browserPlace } from "../autosave/place";
 import { Dock } from "../frame/dock";
 import { Library } from "../frame/library";
 import { TopBar } from "../frame/top-bar";
+import { Message } from "./message";
 import { Sheet } from "./sheet";
+import { useClipboard } from "../hooks/use-clipboard";
 import { useSettingsView } from "../hooks/use-settings-view";
 import { useShortcuts } from "../hooks/use-shortcuts";
 import { HistoryDialog } from "../panels/history-dialog";
@@ -94,6 +96,7 @@ function Workspace(
   const { open, hold } = useSettingsOpen();
   useSettingsView(open);
   useShortcuts();
+  useClipboard();
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <TopBar
@@ -112,6 +115,7 @@ function Workspace(
           <Suggestion />
         </Player>
         <Dock />
+        <Message />
         <Library userTemplates={account?.userTemplates} />
         {open && (
           <Sheet label="Settings" onClose={() => select([])}>
