@@ -71,7 +71,7 @@ export function AuthHeading({
       <Link href="/" aria-label="Loadsketch, home" className="press rounded-xl">
         <Mark className="size-11" />
       </Link>
-      <h1 className="mt-6 text-[1.75rem] leading-9 font-semibold tracking-tight">{title}</h1>
+      <h1 className="mt-6 text-title leading-9 font-semibold tracking-tight">{title}</h1>
       <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
         {question}{" "}
         <Link href={href} className="font-medium text-foreground underline decoration-(--line) underline-offset-4 hover:decoration-current">
@@ -129,7 +129,7 @@ export function AuthField({
 
 export function AuthError({ problem, signIn }: { problem: AuthProblem; signIn: string }) {
   return (
-    <p role="alert" className="flex gap-2 rounded-lg bg-(--hot-tint) px-3 py-2.5 text-[13px] leading-4.5 text-(--hot)">
+    <p role="alert" className="flex gap-2 rounded-lg bg-(--hot-tint) px-3 py-2.5 text-ui leading-4.5 text-(--hot)">
       <CircleAlert className="mt-px size-4 shrink-0" />
       <span>
         {problem.text}
@@ -166,6 +166,6 @@ export function AuthSubmitButton({
 export function AuthKeeps({ redirectTo }: { redirectTo: string }) {
   if (!redirectTo.startsWith("/design")) return null;
   return (
-    <p className="mt-4 text-center text-[13px] text-muted-foreground">The design you have open comes with you.</p>
+    <p className="mt-4 text-center text-ui text-muted-foreground">The design you have open comes with you.</p>
   );
 }

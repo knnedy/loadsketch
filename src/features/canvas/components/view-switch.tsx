@@ -18,7 +18,7 @@ export function ViewSwitch() {
     <button
       type="button"
       onClick={far ? showStart : showAll}
-      className="panel press absolute right-3 bottom-21 z-10 flex h-10 items-center gap-2 pr-3.5 pl-3 text-[13px] font-medium sm:hidden">
+      className="panel press absolute right-3 bottom-21 z-10 flex h-10 items-center gap-2 pr-3.5 pl-3 text-ui font-medium sm:hidden">
       {far ? <ZoomIn className="size-4" /> : <Maximize className="size-4" />}
       {far ? "Zoom in" : "See all"}
     </button>

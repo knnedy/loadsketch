@@ -98,13 +98,13 @@ export function Traffic() {
     load.kind === "constant" ? 1 : load.kind === "ramp" ? load.to : load.factor;
   return (
     <Popover.Root>
-      <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium hover:bg-(--hover)">
+      <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-ui font-medium hover:bg-(--hover)">
         <span className="first-letter:uppercase">{climb ? "Climbing" : profileLabel(load)}</span>
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="top" align="end" sideOffset={16} collisionPadding={12} className="z-50">
-          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[calc(100vw-1.5rem)] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-[13px] outline-none">
+          <Popover.Popup className="panel pop flex max-h-(--available-height) w-92 max-w-[calc(100vw-1.5rem)] sm:w-152 origin-(--transform-origin) flex-col overflow-hidden text-ui outline-none">
             <Scroll>
               <div className="space-y-4 p-4">
                 <Popover.Title className="text-sm font-semibold">

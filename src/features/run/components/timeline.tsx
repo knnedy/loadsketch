@@ -84,7 +84,7 @@ export function Scrubber({ compare }: { compare: boolean }) {
         {outages.map(({ id, from, until }) => (
           <span
             key={id}
-            className="outage pointer-events-none absolute inset-y-0 flex items-end overflow-hidden p-0.5 text-[11px] leading-4 font-medium whitespace-nowrap"
+            className="outage pointer-events-none absolute inset-y-0 flex items-end overflow-hidden p-0.5 text-tiny leading-4 font-medium whitespace-nowrap"
             style={{
               left: `${(from / SECONDS) * 100}%`,
               width: `${((until - from) / SECONDS) * 100}%`,

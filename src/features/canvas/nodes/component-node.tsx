@@ -65,15 +65,15 @@ export const ComponentNode = memo(function ComponentNode({
             <div className="min-w-0 flex-1">
               <div
                 title={data.label}
-                className="line-clamp-2 text-[13px] leading-4 font-semibold break-words">
+                className="line-clamp-2 text-ui leading-4 font-semibold break-words">
                 {data.label}
               </div>
-              <div className="truncate text-[11px] leading-4 text-muted-foreground">
+              <div className="truncate text-tiny leading-4 text-muted-foreground">
                 {type}
               </div>
             </div>
           </div>
-          <div className="truncate border-t pt-1.5 text-[11px] leading-4 text-muted-foreground">
+          <div className="truncate border-t pt-1.5 text-tiny leading-4 text-muted-foreground">
             {part && setupOf(part)}
           </div>
         </>
@@ -82,12 +82,12 @@ export const ComponentNode = memo(function ComponentNode({
           <div className="flex items-center gap-2.5">
             <Tile icon={icon} kind={kind} size={28} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[13px] leading-4 font-semibold">
+              <div className="flex items-center gap-1.5 text-ui leading-4 font-semibold">
                 <span title={data.label} className="truncate">{data.label}</span>
                 {(copies > 1 || starting > 0) && (
                   <span
                     title={`${copies} ${copies === 1 ? "copy" : "copies"}${starting ? `, and ${starting} starting` : ""}`}
-                    className="ml-auto rounded bg-(--track) px-1 text-[11px] leading-4 font-medium whitespace-nowrap">
+                    className="ml-auto rounded bg-(--track) px-1 text-tiny leading-4 font-medium whitespace-nowrap">
                     ×{copies}
                     {starting > 0 && <span className="text-muted-foreground"> +{starting}</span>}
                   </span>
@@ -97,14 +97,14 @@ export const ComponentNode = memo(function ComponentNode({
               {p99 ? (
                 <div
                   title={`The slowest 1% of answers take ${formatLatency(p99)} or more from here, with everything they wait for`}
-                  className="flex items-center gap-1 text-[11px] leading-4 text-muted-foreground">
+                  className="flex items-center gap-1 text-tiny leading-4 text-muted-foreground">
                   <Clock aria-hidden className="size-3 shrink-0" />
                   <span className="shrink-0">{formatLatency(p99)}</span>
                   {/* The small traffic card has no room for it. */}
                   <span className={source ? "sr-only" : "truncate"}>slowest 1%</span>
                 </div>
               ) : (
-                <div className="truncate text-[11px] leading-4 text-muted-foreground">{type}</div>
+                <div className="truncate text-tiny leading-4 text-muted-foreground">{type}</div>
               )}
             </div>
           </div>
@@ -114,7 +114,7 @@ export const ComponentNode = memo(function ComponentNode({
               {now?.down && <PowerOff aria-hidden className="size-3.5" />}
               {reading?.value ?? "–"}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-tiny text-muted-foreground">
               {reading?.detail}
             </span>
           </div>

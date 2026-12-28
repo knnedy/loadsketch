@@ -67,7 +67,7 @@ function Frame({
           <X className="size-4" />
         </button>
       </header>
-      <Scroll className="flex-1 text-[13px]">
+      <Scroll className="flex-1 text-ui">
         {children}
       </Scroll>
     </>

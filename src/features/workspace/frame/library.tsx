@@ -36,7 +36,7 @@ export function Library({ userTemplates }: { userTemplates?: TemplateSummary[] }
         event.stopPropagation();
         if (event.key === "Escape") close();
       }}
-      className={`panel absolute bottom-20 left-1/2 z-30 flex h-[min(560px,calc(100%-6rem))] max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col overflow-hidden text-[13px] ${tab === "components" ? "w-180" : "w-280"} ${dragging ? "invisible" : ""}`}>
+      className={`panel absolute bottom-20 left-1/2 z-30 flex h-[min(560px,calc(100%-6rem))] max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col overflow-hidden text-ui ${tab === "components" ? "w-180" : "w-280"} ${dragging ? "invisible" : ""}`}>
       {tab === "components" ? (
         <ComponentPicker key={`${library.after}${library.at?.x}`} onClose={close} />
       ) : (

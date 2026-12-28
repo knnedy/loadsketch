@@ -7,7 +7,7 @@ export function EmptyProjects() {
       <h1 className="max-w-160 text-4xl leading-11 font-semibold tracking-tight text-balance sm:text-5xl sm:leading-14">
         What do you want to design?
       </h1>
-      <p className="mt-3 max-w-130 text-[15px] leading-6 text-pretty text-muted-foreground">
+      <p className="mt-3 max-w-130 text-lead leading-6 text-pretty text-muted-foreground">
         Draw a system on an empty canvas. When you want to know if it holds, run
         traffic through it and see what breaks.
       </p>

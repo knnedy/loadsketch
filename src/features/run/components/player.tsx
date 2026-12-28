@@ -32,7 +32,7 @@ export function Player({ compare = true }: { compare?: boolean }) {
   const { climb } = useClimb();
   if (!running) return null;
   return (
-    <section aria-label="Run" className="player panel absolute z-20 flex h-15 items-center gap-3 pr-2 pl-3 text-[13px]">
+    <section aria-label="Run" className="player panel absolute z-20 flex h-15 items-center gap-3 pr-2 pl-3 text-ui">
       <PlayButton />
       <span className="w-8 shrink-0 text-right font-semibold">{clock(second)}</span>
       <Scrubber compare={compare} />

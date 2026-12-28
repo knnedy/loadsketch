@@ -28,7 +28,7 @@ export function UserMenu({ user, named }: { user: AppUser; named?: boolean }) {
     <Menu.Root>
       <Menu.Trigger
         aria-label={named ? `${name}, account menu` : "Account menu"}
-        className={`press flex shrink-0 items-center gap-2 rounded-full text-[13px] font-medium ${
+        className={`press flex shrink-0 items-center gap-2 rounded-full text-ui font-medium ${
           named ? "h-9 border bg-(--raised) px-1 hover:bg-(--hover) sm:pr-3.5" : "hover:brightness-95 dark:hover:brightness-110"
         }`}>
         <span className={`grid place-items-center rounded-full bg-(--track) text-xs ${named ? "size-6.5" : "size-8"}`}>

@@ -26,7 +26,7 @@ export function Totals() {
     return (
       <table className="mx-4 my-3 w-[calc(100%-2rem)] text-right">
         <caption className="sr-only">The whole run, before and after the change</caption>
-        <thead className="text-[13px] leading-4 text-muted-foreground">
+        <thead className="text-ui leading-4 text-muted-foreground">
           <tr>
             <td />
             <th scope="col" className="pb-1 font-normal">
@@ -61,7 +61,7 @@ export function Totals() {
           <span className={`block text-lg leading-6 font-semibold ${hot ? "text-(--hot)" : ""}`}>
             {now}
           </span>
-          <span className="flex items-center gap-1.5 text-[13px] leading-4 whitespace-nowrap text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-ui leading-4 whitespace-nowrap text-muted-foreground">
             {sign && <span aria-hidden className="size-2 rounded-xs" style={{ background: sign }} />}
             {name}
           </span>

@@ -46,7 +46,7 @@ export function EmptyCanvas() {
                 </span>
                 <span className="block min-w-0 px-3 sm:px-4 sm:py-3">
                   <span className="block truncate text-sm font-semibold">{template.name}</span>
-                  <span className="mt-0.5 block text-[13px] leading-4.5 text-pretty text-muted-foreground max-sm:line-clamp-2">
+                  <span className="mt-0.5 block text-ui leading-4.5 text-pretty text-muted-foreground max-sm:line-clamp-2">
                     {template.description}
                   </span>
                 </span>
@@ -57,7 +57,7 @@ export function EmptyCanvas() {
         <button
           type="button"
           onClick={() => openLibrary({ tab: "templates" })}
-          className="press mx-auto mt-4 flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-primary hover:underline">
+          className="press mx-auto mt-4 flex h-9 items-center gap-1.5 rounded-lg px-3 text-ui font-medium text-primary hover:underline">
           All examples
           <ArrowRight className="size-3.5" />
         </button>

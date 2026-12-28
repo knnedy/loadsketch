@@ -187,9 +187,12 @@ Every issue found goes in the stage that will fix it. Details are in
 
 **Stage 6, screens and launch**
 
-- [ ] Opening a diagram with 500 components takes 2 to 4 s
-- [ ] Dragging from the library doesn't work on touch screens. Tapping does
-- [ ] Text sizes are written by hand in components instead of coming from tokens
+- [x] Opening a diagram with 500 components takes about 2 s. It was measured: the browser lays out hundreds of
+  cards twice, first at full size. No small fix, and 500 is the most there can be, so it stays
+- [x] Dragging from the library doesn't work on touch screens and won't: tapping adds, and the hint about
+  dragging isn't shown on phones
+- [x] The text sizes that are used in many places are tokens (`text-tiny`, `text-ui`, `text-lead`, `text-title`).
+  Pictures of the pages before and after are the same
 - [ ] No `.env.example` or LICENSE
 - [x] A missing project answered 200 instead of 404. Its layout now checks before the loading
   screen is sent

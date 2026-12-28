@@ -70,14 +70,14 @@ export function SlashMenu({
             onMouseEnter={() => onHover(position)}
             onClick={() => state.command(item)}
             className={cn(
-              "flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[13px] text-foreground",
+              "flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-ui text-foreground",
               position === index && "bg-accent",
             )}>
             <span className="flex size-6 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <Icon size={14} />
             </span>
             {item.label}
-            <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+            <span className="ml-auto font-mono text-tiny text-muted-foreground">
               {item.hint}
             </span>
           </div>

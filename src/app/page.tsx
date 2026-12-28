@@ -67,7 +67,7 @@ export default async function Home() {
         <Systems signedIn={!!user} />
       </main>
       <footer className="border-t">
-        <p className="mx-auto max-w-440 px-5 py-6 text-[13px] leading-5 text-pretty text-muted-foreground sm:px-8">
+        <p className="mx-auto max-w-440 px-5 py-6 text-ui leading-5 text-pretty text-muted-foreground sm:px-8">
           Runs model average traffic, not single requests, so treat the numbers
           as estimates.
         </p>

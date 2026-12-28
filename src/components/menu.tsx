@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { formatKey } from "@/lib/shortcuts";
 
 export const popup =
-  "panel pop min-w-56 p-1.5 text-[13px] outline-none origin-(--transform-origin)";
+  "panel pop min-w-56 p-1.5 text-ui outline-none origin-(--transform-origin)";
 const row =
   "flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 outline-none data-highlighted:bg-(--hover) data-disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0";
 

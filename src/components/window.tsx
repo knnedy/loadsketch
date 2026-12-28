@@ -34,7 +34,7 @@ export function Window({
         <Dialog.Backdrop className={backdrop} />
         <Dialog.Popup initialFocus={first} className={`${dialog} flex flex-col ${sizes[size]}`}>
           <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b pr-2.5 pl-5">
-            <Dialog.Title className="truncate text-[15px] font-semibold">{title}</Dialog.Title>
+            <Dialog.Title className="truncate text-lead font-semibold">{title}</Dialog.Title>
             <Dialog.Close
               aria-label="Close"
               title="Close (Esc)"

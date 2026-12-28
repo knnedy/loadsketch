@@ -44,7 +44,7 @@ export function Place({
           <span className="shrink-0">{value}</span>
         </span>
         {detail && (
-          <span className="mt-0.5 flex gap-1.5 text-[13px] leading-4.5 text-muted-foreground">
+          <span className="mt-0.5 flex gap-1.5 text-ui leading-4.5 text-muted-foreground">
             {tone && <span aria-hidden className={`mt-1.25 size-2 shrink-0 rounded-full ${signs[tone]}`} />}
             <span className="min-w-0 text-pretty">{detail}</span>
           </span>

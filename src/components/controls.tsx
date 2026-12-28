@@ -88,7 +88,7 @@ export function Choice<T extends string>({
             role="radio"
             aria-checked={option.value === value}
             onClick={() => onChange(option.value)}
-            className="press h-8 flex-1 rounded-lg px-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-checked:bg-(--slot-on) aria-checked:text-foreground aria-checked:shadow-sm">
+            className="press h-8 flex-1 rounded-lg px-2 text-ui font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-checked:bg-(--slot-on) aria-checked:text-foreground aria-checked:shadow-sm">
             {option.label}
           </button>
         ))}

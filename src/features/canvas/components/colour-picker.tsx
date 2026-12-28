@@ -16,7 +16,7 @@ function Choices({ title, chosen, columns, children }: {
 }) {
   return (
     <section>
-      <h3 className="mb-2 flex justify-between text-[13px] leading-4.5 font-medium">
+      <h3 className="mb-2 flex justify-between text-ui leading-4.5 font-medium">
         {title}
         <span className="font-normal text-muted-foreground">{chosen}</span>
       </h3>
@@ -51,7 +51,7 @@ function Swatch({ look, paper, ink, name, checked, onPick }: {
       {...surface(look, paper)}
       data-ink={ink}
       onClick={onPick}
-      className={`${fill} press relative grid h-10 place-items-center rounded-lg border-black/12 text-[15px] font-semibold aria-checked:ring-2 aria-checked:ring-primary aria-checked:ring-offset-2 aria-checked:ring-offset-(--card)`}>
+      className={`${fill} press relative grid h-10 place-items-center rounded-lg border-black/12 text-lead font-semibold aria-checked:ring-2 aria-checked:ring-primary aria-checked:ring-offset-2 aria-checked:ring-offset-(--card)`}>
       Aa
       {checked && (
         <span className="absolute -top-1.5 -right-1.5 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">

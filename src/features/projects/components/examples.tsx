@@ -45,7 +45,7 @@ export function Examples() {
       <h2 id="examples" className="scroll-mt-20 text-xl font-semibold tracking-tight">
         Start from an example
       </h2>
-      <p className="mt-1 text-[13px] text-muted-foreground">
+      <p className="mt-1 text-ui text-muted-foreground">
         Open one, run it, and change whatever you like.
       </p>
       <Tabs.Root
@@ -61,7 +61,7 @@ export function Examples() {
             <Tabs.Tab
               key={template.id}
               value={template.id}
-              className="press flex h-10 shrink-0 items-center justify-between gap-3 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground -outline-offset-2! hover:text-foreground data-active:bg-(--hover) data-active:text-foreground">
+              className="press flex h-10 shrink-0 items-center justify-between gap-3 rounded-lg px-3 text-ui font-medium whitespace-nowrap text-muted-foreground -outline-offset-2! hover:text-foreground data-active:bg-(--hover) data-active:text-foreground">
               {template.name}
               <span className="flex gap-1.5 max-lg:hidden">
                 {logos.map((icon) => (
@@ -77,7 +77,7 @@ export function Examples() {
               <Drawing preview={preview} names="under" className="h-52 w-full sm:h-88" />
             </div>
             <div className="flex items-center justify-between gap-x-8 gap-y-4 border-t p-4 max-sm:flex-col max-sm:items-stretch sm:px-5">
-              <div className="min-w-0 text-[13px] leading-5 text-pretty sm:min-h-15">
+              <div className="min-w-0 text-ui leading-5 text-pretty sm:min-h-15">
                 <p className="font-semibold">{template.description}</p>
                 <p className="mt-0.5 text-muted-foreground">
                   <span className="font-medium text-primary">Try this:</span> {firstTask(template)}
@@ -96,7 +96,7 @@ export function Examples() {
         ))}
       </Tabs.Root>
       {error && (
-        <p role="alert" className="mt-3 text-[13px] text-(--hot)">{error}</p>
+        <p role="alert" className="mt-3 text-ui text-(--hot)">{error}</p>
       )}
     </section>
   );

@@ -80,7 +80,7 @@ export function CopyButton({ name, saveCopy }: { name: string; saveCopy?: SaveCo
         <span className="max-sm:hidden">{busy ? "Copying…" : "Make a copy"}</span>
       </button>
       {problem && (
-        <p role="alert" className="panel absolute top-full right-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-[13px]">
+        <p role="alert" className="panel absolute top-full right-3 z-50 mt-1 flex max-w-80 gap-2 p-3 text-ui">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-(--hot)" />
           <span>{problem.text}</span>
           {problem.signIn ? (

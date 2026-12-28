@@ -40,7 +40,7 @@ export const GroupNode = memo(function GroupNode({
         data-area={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>
         <div
-          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-[13px]"}`}>
+          className={`flex h-12 items-center gap-2 px-4 ${far ? "text-xl" : "text-ui"}`}>
           <span
             aria-hidden
             className="size-2 shrink-0 rounded-[3px] bg-(--ink)"

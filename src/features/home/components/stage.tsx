@@ -74,8 +74,8 @@ function Verdict() {
   return (
     <section
       aria-label="What happened"
-      className="panel absolute right-5 bottom-23 left-5 z-20 p-4 text-[13px] sm:mx-auto sm:max-w-96 lg:top-24 lg:right-8 lg:bottom-auto lg:left-auto lg:w-80">
-      <h2 className="flex gap-2 text-[15px] leading-5 font-semibold tracking-[-0.015em]">
+      className="panel absolute right-5 bottom-23 left-5 z-20 p-4 text-ui sm:mx-auto sm:max-w-96 lg:top-24 lg:right-8 lg:bottom-auto lg:left-auto lg:w-80">
+      <h2 className="flex gap-2 text-lead leading-5 font-semibold tracking-[-0.015em]">
         <Sign tone={early ? "ok" : tone} className="mt-px" />
         {early ? "All fine so far" : title}
       </h2>

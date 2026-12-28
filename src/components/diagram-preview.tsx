@@ -98,7 +98,7 @@ function Card({
           <div className={`flex h-full items-center text-foreground ${narrow ? "gap-2 px-2.5" : "gap-2.5 px-3"}`}>
             <Tile icon={icon} kind={tint!} size={narrow ? 32 : 36} />
             <div className="min-w-0 flex-1">
-              <div className={`line-clamp-2 leading-4.5 font-semibold break-words ${narrow ? "text-[13px]" : "text-[14px]"}`}>
+              <div className={`line-clamp-2 leading-4.5 font-semibold break-words ${narrow ? "text-ui" : "text-[14px]"}`}>
                 {name}
               </div>
               <div className="truncate text-[12px] leading-4 text-muted-foreground">

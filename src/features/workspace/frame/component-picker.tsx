@@ -183,7 +183,7 @@ export function ComponentPicker({ onClose }: { onClose: () => void }) {
           onValueChange={setSearch}
           aria-label="Search components"
           placeholder={`Search ${componentCatalog.length} components`}
-          className="h-full w-full min-w-0 bg-transparent text-[15px] outline-none! placeholder:text-muted-foreground"
+          className="h-full w-full min-w-0 bg-transparent text-lead outline-none! placeholder:text-muted-foreground"
         />
         <button
           type="button"

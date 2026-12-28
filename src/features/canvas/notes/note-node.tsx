@@ -75,7 +75,7 @@ export const NoteNode = memo(function NoteNode({
           onFinish={() => write(null)}
         />
         {empty && !editing && !readOnly && (
-          <p className="pointer-events-none absolute top-4 left-4.5 text-[13px] text-(--soft)">
+          <p className="pointer-events-none absolute top-4 left-4.5 text-ui text-(--soft)">
             Double-click to write
           </p>
         )}
