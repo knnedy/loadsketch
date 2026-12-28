@@ -205,7 +205,7 @@ Every issue found goes in the stage that will fix it. Details are in
   jumped back to the first field once it was
 - [x] Saved links had an empty arrowhead, which React Flow warned about. Links draw their own arrows, so
   arrowheads are gone from what is saved
-- [ ] A long link label hides behind the cards when they are close
+- [x] A long link label hid behind the cards when they are close. It wraps to the space between them
 - [x] Browser tests in `e2e/`, run with `pnpm test:browser`. They need `E2E_DATABASE_URL`, an empty
   database made for tests, and a build
 - [ ] Check the first CI run on GitHub

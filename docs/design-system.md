@@ -40,6 +40,8 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 - `text-ui` (13px) in tools and for names on cards, 14px for the figure on a card, 20px for the
   headline of a run. 12px for labels, never below `text-tiny` (11px). `text-lead` (15px) for titles of
   windows, `text-title` (28px) for the one title of a page. A new one also goes in `cn`.
+- Between two cards the label of a link wraps to the space there is, up to three lines. Pointing at
+  the link shows all of it.
 - Corners: 8px on buttons, 12px on cards, 14px on floating panels.
 - Only things that float have a shadow: `.panel` gives them their surface.
 - `--side` is the width of the settings.
