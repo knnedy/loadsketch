@@ -15,7 +15,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | `--border`, `--line`, `--track` | Edges of things, links, and the rest of a slider |
 | `--primary` | Actions, the selection and focus |
 | `--answered` | Traffic in charts |
-| `--mark`, `--mark-load` | The L of the logo, and the traffic in it |
+| `--mark`, `--mark-load` | The first card of the logo with its link, and the second card |
 | `--ok`, `--warm`, `--hot` | Fine, waiting or nearly full, lost. For text and icons |
 | `--warm-fill`, `--hot-fill` | The same, for lines and areas |
 | `--ok-tint`, `--hot-tint` | The same, behind text |

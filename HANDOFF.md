@@ -125,8 +125,8 @@ component shows the same. Design what people see first, then build.
   first, second and third (`limits.ts`, ADR 5). "Make room for more" enlarges the first
 
 **After Stage 5:** petrol replaced blue, the greys lean the same way, and the user approved the colours.
-The logo is an L that is also the axes of a chart, approved on 2026-12-28. The same drawing is in
-`src/components/brand.tsx`, `src/app/icon.svg`, `favicon.ico` and `apple-icon.png`.
+The logo is two cards and the link between them, chosen by the user on 2026-12-29 ("good for now"). The same drawing
+is in `src/components/brand.tsx`, `src/app/icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png`.
 
 The settings of a component and of a link were redesigned (`src/features/workspace/settings`): what it can
 take and its copies lead, connections can be followed, and a link is drawn between its two ends.

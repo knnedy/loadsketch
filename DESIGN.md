@@ -203,8 +203,8 @@ Type is Geist. Petrol is traffic and actions, with its own step for charts, and 
 the same way. Everything calm is cool, so amber (waiting or nearly full) and red (lost) are the
 only warm things the interface says. Blue on blue-grey was used before and looked like any tool.
 
-**The logo** is an L that is also the two axes of a chart, with traffic climbing inside it: what
-you draw, and what goes through it. It was chosen by how it looks at 16 pixels in a browser tab.
+**The logo** is two cards and the link between them, which turns its corner like a link on the
+canvas. Together they are an L. Before it, an L that was also a chart was used for a day.
 Soft tints behind logos show the kind of component.
 
 ## What we learned
