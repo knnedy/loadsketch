@@ -56,6 +56,10 @@ describe.each(themes)("%s", (_, colors) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(["deep", "deep-mark"])("white is readable on %s", (surface) => {
+    expect(contrast([1, 0, 0], colors.get(surface)!)).toBeGreaterThanOrEqual(7);
+  });
+
   it.each(["card", "raised", "well"])("the edge of a field can be seen on %s", (surface) => {
     expect(contrast(colors.get("field")!, colors.get(surface)!)).toBeGreaterThanOrEqual(3);
   });

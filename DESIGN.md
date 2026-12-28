@@ -158,7 +158,13 @@ and **Stop** goes back to the design.
 - **Open this one** goes on with that system in the canvas, with everything that was changed on
   this page. It opens as a design, like any other, and keeps its traffic for the next run.
 - A framed demo that waited for Run was tried first. It looked like any product page.
-- One section follows: large names to point at, with the system they stand for beside them.
+- **The headline is one line as wide as the page,** and the diagram starts at the same edge. What
+  broke is written on the canvas, in the corner the diagram leaves empty, under the calls that
+  fail. As a card beside the headline it was far from what it was about.
+- **All of it fits on the screen,** the run bar too. A phone gets a system of four cards, close
+  together, so they can be read, and what broke is the first line of the run bar.
+- **Each part below has its own ground:** real systems on white, the components on the canvas
+  like pieces on a table, and the end on deep petrol, the only place it is used.
 
 ## Without an account
 

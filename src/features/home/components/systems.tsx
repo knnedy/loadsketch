@@ -6,14 +6,11 @@ import { Tabs } from "@base-ui/react/tabs";
 import { ArrowRight } from "lucide-react";
 import { primary } from "@/components/controls";
 import { dots, Drawing } from "@/components/diagram-preview";
-import { Logo } from "@/components/logo";
 import { pictureOf } from "@/lib/catalog/example";
 import { templates } from "@/lib/catalog/templates";
-import { logosOf } from "@/lib/topology/preview";
 
 const systems = templates.map((template) => {
-  const preview = pictureOf(template.id);
-  return { template, preview, logos: logosOf(preview, 6) };
+  return { template, preview: pictureOf(template.id) };
 });
 
 // Large names to run a pointer down, with the system they stand for beside them.
@@ -41,23 +38,18 @@ export function Systems({ signedIn }: { signedIn: boolean }) {
           </Tabs.Tab>
         ))}
       </Tabs.List>
-      {systems.map(({ template, preview, logos }) => (
+      {systems.map(({ template, preview }) => (
         <Tabs.Panel
           key={template.id}
           value={template.id}
           className={`flex flex-col overflow-hidden rounded-2xl border outline-none ${dots}`}>
-          <div className="grid min-h-0 flex-1 place-items-center px-5 py-8 sm:px-8">
-            <Drawing preview={preview} names="under" className="h-56 w-full sm:h-80" />
+          <div className="grid min-h-0 flex-1 place-items-center px-4 py-6 sm:px-8 sm:py-8">
+            <Drawing preview={preview} names="under" className="h-48 w-full sm:h-96" />
           </div>
-          <div className="flex items-end justify-between gap-x-10 gap-y-4 border-t bg-card p-5 max-sm:flex-col max-sm:items-stretch">
+          <div className="flex items-center justify-between gap-x-10 gap-y-4 border-t bg-card p-5 max-sm:flex-col max-sm:items-stretch">
             <div className="min-w-0 text-sm leading-5.5 text-pretty">
-              <div className="mb-2.5 flex h-5 gap-3">
-                {logos.map((icon) => (
-                  <Logo key={icon} icon={icon} size={20} />
-                ))}
-              </div>
-              <p className="font-semibold">{template.description}</p>
-              <p className="text-muted-foreground sm:min-h-11">
+              <p className="text-base font-semibold">{template.description}</p>
+              <p className="text-muted-foreground">
                 <span className="font-medium text-primary">Find out:</span> {template.tries[0].asks}
               </p>
             </div>

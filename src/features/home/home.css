@@ -13,8 +13,8 @@
 }
 @media (max-width: 1023px) {
   .stage .player {
-    bottom: 26px;
-    inset-inline: 20px;
+    bottom: 16px;
+    inset-inline: 16px;
   }
   .stage .react-flow__attribution {
     margin-bottom: 2px;

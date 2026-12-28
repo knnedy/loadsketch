@@ -28,7 +28,7 @@
   --text-title--line-height: 2.25rem;
   --text-display: clamp(2.25rem, 1.8rem + 2vw, 3rem);
   --text-display--line-height: 1.1;
-  --text-hero: min(9.8vw, 2.4rem + 2.64vw, 4.5rem);
+  --text-hero: var(--hero);
   --text-hero--line-height: 1.02;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -78,6 +78,9 @@
   --mark: oklch(0.46 0.082 202);
   --mark-load: oklch(0.66 0.112 190);
   --primary-foreground: oklch(1 0 0);
+  /* Our own colour as a ground, for the one part of a page that closes it. */
+  --deep: oklch(0.31 0.057 206);
+  --deep-mark: oklch(0.36 0.064 204);
   --line: oklch(0.73 0.018 205);
   --track: oklch(0.918 0.006 205);
   --ok: oklch(0.6 0.14 150);
@@ -116,6 +119,13 @@
   --now: 0%;
   /* The settings and both ends of the run share one width, so they line up. */
   --side: 336px;
+  /* The headline: two lines on a small screen, and one as wide as the page on a large one. */
+  --hero: min(9.8vw, 2.4rem + 2.64vw, 4.5rem);
+}
+@media (width >= 64rem) {
+  :root {
+    --hero: min((100vw - 4rem) / 16.9, 6.75rem);
+  }
 }
 
 .dark {
@@ -134,6 +144,8 @@
   --mark: oklch(0.82 0.115 188);
   --mark-load: oklch(0.62 0.1 192);
   --primary-foreground: oklch(0.2 0.035 205);
+  --deep: oklch(0.27 0.047 206);
+  --deep-mark: oklch(0.315 0.054 204);
   --line: oklch(0.49 0.022 210);
   --track: oklch(0.365 0.015 216);
   --ok: oklch(0.76 0.16 150);
