@@ -8,6 +8,7 @@ import type {
 } from "@/lib/topology/types";
 import { componentCatalog } from "./components";
 import { NOTE_COLOR } from "./colors";
+import type { Try } from "./tries";
 import { NOTE_GAP, PAD, STEP, TITLE } from "@/lib/topology/grid";
 import { CARD, CLIENT, isTraffic } from "@/lib/topology/kinds";
 
@@ -73,6 +74,7 @@ export interface Template {
   concepts: string[];
   groups: TemplateGroup[];
   note: string;
+  tries: Try[];
   components: TemplateComponent[];
   edges: TemplateEdge[];
 }
@@ -88,7 +90,7 @@ export interface BuiltTemplate {
   edges: Edge<TopologyEdgeData>[];
 }
 
-const NOTE = { width: 440, height: 220 };
+const NOTE = { width: 440, height: 124 };
 
 // Traffic cards are narrower, so they move over to keep the gaps equal.
 function placeOf({ componentId, at: [column, row] }: TemplateComponent) {
@@ -182,7 +184,7 @@ export function buildTemplate(
       y: origin.y + all.y + all.height + NOTE_GAP,
     },
     style: { width: NOTE.width, height: NOTE.height },
-    data: { text: template.note, color: NOTE_COLOR },
+    data: { text: template.note, color: NOTE_COLOR, tries: template.id },
   };
 
   const edges = template.edges.map(
@@ -204,9 +206,5 @@ export function buildTemplate(
 
   return { nodes: [...groupNodes, ...componentNodes, note], edges };
 }
-
-// The first thing a note suggests trying, without its markup.
-export const firstTask = ({ note }: Template) =>
-  note.match(/^- \[ \] (.+)$/m)?.[1].replaceAll("**", "") ?? "";
 
 export { templates } from "./template-list";

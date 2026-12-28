@@ -107,6 +107,8 @@ export interface AnnotationsSlice {
   renameGroup: (id: string, label: string) => void;
   addNote: (at?: Point, width?: number) => string;
   updateNoteText: (id: string, text: string) => void;
+  // Null when there is nothing left to try, or nobody wants to.
+  setTried: (id: string, tried: number[] | null) => void;
   updateColor: (id: string, color: string) => void;
   updateInk: (id: string, ink: InkId) => void;
 }

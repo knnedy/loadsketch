@@ -1,10 +1,14 @@
+import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { GROUP_COLORS } from "./colors";
 import type { Template } from "./templates";
 
 const [blue, purple, green, amber, cyan, pink] = GROUP_COLORS;
 
-// The most common shapes come first. What the notes promise is checked against
-// the engine in `template-notes.test.ts`.
+const SPIKE: LoadProfile = { kind: "spike", startS: 60, durationS: 120, factor: 3 };
+const RAMP: LoadProfile = { kind: "ramp", startS: 60, durationS: 120, from: 1, to: 3 };
+
+// The most common shapes come first. What the notes promise, and what there is
+// to try, is checked against the engine in `template-notes.test.ts`.
 export const templates: Template[] = [
   {
     id: "three-tier-web-app",
@@ -16,7 +20,11 @@ export const templates: Template[] = [
       { id: "app", label: "Application", color: blue },
       { id: "data", label: "Data", color: amber },
     ],
-    note: "# Three-tier web app\n\nThe CDN and Redis answer most requests, so PostgreSQL sees less than one in ten.\n\n- [ ] Run a **3× spike**. PostgreSQL gives up while the API servers still have room\n- [ ] Lower how much Redis answers, and see how much it was hiding",
+    note: "# Three-tier web app\n\nThe CDN and Redis answer most requests, so PostgreSQL sees less than one in ten.",
+    tries: [
+      { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "How much work is Redis hiding?", does: "Let Redis answer only 40%", set: { redis: { hitRatio: 0.4 } } },
+    ],
     components: [
       { id: "client", componentId: "client", at: [0, 0.5], config: { rps: 2000 } },
       { id: "cdn", componentId: "cdn", at: [1, 0.5], group: "edge", config: { capacity: 20000, hitRatio: 0.6 } },
@@ -42,7 +50,11 @@ export const templates: Template[] = [
     description: "Next.js with sign-in, a database, payments and email",
     concepts: ["outside services", "single database"],
     groups: [{ id: "services", label: "Services", color: purple }],
-    note: "# SaaS starter\n\nWhat most new products begin with. Emails are sent without making anyone wait.\n\n- [ ] Run a **3× spike**. The database is the first to run out\n- [ ] Take Clerk down. One request in ten signs someone in, and only those fail",
+    note: "# SaaS starter\n\nWhat most new products begin with. Emails are sent without making anyone wait.",
+    tries: [
+      { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "Who notices when sign-in is down?", does: "Take Clerk down", down: "auth" },
+    ],
     components: [
       { id: "client", componentId: "browser", label: "Customers", at: [0, 1.125], config: { rps: 300 } },
       { id: "app", componentId: "nextjs-server", at: [1, 1.125], config: { capacity: 2000, latencyMs: 40 } },
@@ -68,7 +80,11 @@ export const templates: Template[] = [
       { id: "answers", label: "Answering", color: purple },
       { id: "documents", label: "Reading documents", color: green },
     ],
-    note: "# AI assistant\n\nEach question looks up matching documents, then asks the model. New documents are read in the background.\n\n- [ ] Run a **3× spike**. The model's rate limit turns people away first\n- [ ] Look at where time goes. Almost all of it is the model",
+    note: "# AI assistant\n\nEach question looks up matching documents, then asks the model. New documents are read in the background. Almost all of the time goes to the model.",
+    tries: [
+      { asks: "What turns people away at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "Is Claude’s limit the only thing in the way?", does: "Raise it to 200/s", load: SPIKE, set: { model: { rateLimit: 200 } } },
+    ],
     components: [
       { id: "client", componentId: "browser", label: "People", at: [0, 1], config: { rps: 50 } },
       { id: "app", componentId: "nextjs-server", at: [1, 1], group: "answers" },
@@ -100,7 +116,11 @@ export const templates: Template[] = [
       { id: "links", label: "Links", color: amber },
       { id: "clicks", label: "Click statistics", color: purple },
     ],
-    note: "# URL shortener\n\nA redirect only waits for the link. Clicks are counted later and stored 100 at a time, so ClickHouse gets 1% as many writes.\n\n- [ ] Run a **3× spike**. PostgreSQL runs out, while clicks only wait in Kafka\n- [ ] Take the click counter down. Redirects keep working",
+    note: "# URL shortener\n\nA redirect only waits for the link. Clicks are counted later and stored 100 at a time, so ClickHouse gets 1% as many writes.",
+    tries: [
+      { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "Do links still work when nobody counts clicks?", does: "Take the counter down", down: "counter" },
+    ],
     components: [
       { id: "client", componentId: "client", label: "Visitors", at: [0, 0], config: { rps: 4000 } },
       { id: "lb", componentId: "load-balancer", at: [1, 0] },
@@ -130,7 +150,12 @@ export const templates: Template[] = [
       { id: "live", label: "Live connections", color: blue },
       { id: "messages", label: "Messages", color: purple },
     ],
-    note: "# Chat app\n\nServers hold the open connections. More of them start when they get busy. Messages go through Kafka, so none are lost while a worker is busy.\n\n- [ ] Run a **3× spike**. More WebSocket servers start, but too late\n- [ ] Try a **ramp** instead. Now they keep up\n- [ ] Run the spike again with **at least 6**. Only the delivery worker falls behind",
+    note: "# Chat app\n\nServers hold the open connections. More of them start when they get busy. Messages go through Kafka, so none are lost while a worker is busy.",
+    tries: [
+      { asks: "Do new servers start fast enough for a spike?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "And when the traffic climbs slowly?", does: "Send a ramp instead", load: RAMP },
+      { asks: "What if six servers are always ready?", does: "Spike with at least 6", load: SPIKE, set: { sockets: { instances: 6 } } },
+    ],
     components: [
       { id: "phones", componentId: "mobile-app", label: "Phones", at: [0, 0], config: { rps: 3000 } },
       { id: "lb", componentId: "load-balancer", at: [1, 0], group: "live" },
@@ -160,7 +185,11 @@ export const templates: Template[] = [
       { id: "reading", label: "Reading", color: blue },
       { id: "posting", label: "Posting", color: purple },
     ],
-    note: "# Social feed\n\nNine in ten requests read. A new post is copied into timelines in the background.\n\n- [ ] Run a **3× spike**. Posting fails first, and reading carries on\n- [ ] Take the timelines cache down. Now it is the other way round",
+    note: "# Social feed\n\nNine in ten requests read. A new post is copied into timelines in the background.",
+    tries: [
+      { asks: "Does reading or posting give up first?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "What still works without the timelines?", does: "Take Timelines down", down: "timelines" },
+    ],
     components: [
       { id: "people", componentId: "mobile-app", label: "People", at: [0, 0.5], config: { rps: 5000 } },
       { id: "gateway", componentId: "api-gateway", at: [1, 0.5], config: { capacity: 30000 } },
@@ -193,7 +222,11 @@ export const templates: Template[] = [
       { id: "catalog", label: "Catalog", color: blue },
       { id: "uploads", label: "Uploads", color: purple },
     ],
-    note: "# Video streaming\n\nThe CDN sends almost all the video. Uploads wait in a queue, because converting is slow.\n\n- [ ] Run a **3× spike**. The catalog fails, not the video\n- [ ] Set the CDN to answer 80% instead of 95%. The video files get four times the requests",
+    note: "# Video streaming\n\nThe CDN sends almost all the video. Uploads wait in a queue, because converting is slow.",
+    tries: [
+      { asks: "Does the video or the catalog give up first?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "What if the CDN answers a little less?", does: "Go from 95% to 80%", set: { cdn: { hitRatio: 0.8 } } },
+    ],
     components: [
       { id: "viewers", componentId: "browser", label: "Viewers", at: [0, 0], config: { rps: 8000 } },
       { id: "cdn", componentId: "cloudflare-cdn", at: [1, 0], config: { capacity: 50000, hitRatio: 0.95 } },
@@ -227,7 +260,11 @@ export const templates: Template[] = [
       { id: "asking", label: "Asking for payment", color: green },
       { id: "confirming", label: "Confirming it", color: purple },
     ],
-    note: "# M-Pesa checkout\n\nThe customer approves on their phone, so the result arrives later, on a different path.\n\n- [ ] Run a **3× spike**. Callbacks get lost, so paid orders look unpaid\n- [ ] Take M-Pesa down. The breaker stops calls that would only fail",
+    note: "# M-Pesa checkout\n\nThe customer approves on their phone, so the result arrives later, on a different path.",
+    tries: [
+      { asks: "What gets lost at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "What does the breaker do without M-Pesa?", does: "Take M-Pesa down", down: "mpesa" },
+    ],
     components: [
       { id: "customers", componentId: "mobile-app", label: "Customers", at: [0, 0], config: { rps: 60 } },
       { id: "gateway", componentId: "api-gateway", at: [1, 0], group: "asking" },
@@ -261,7 +298,12 @@ export const templates: Template[] = [
       { id: "messaging", label: "Working on them", color: purple },
       { id: "backends", label: "Backends", color: amber },
     ],
-    note: "# Order pipeline\n\nCustomers only wait for the order to be written down. The rest happens after.\n\n- [ ] Take the worker down. Customers notice nothing, and the orders wait until it is back\n- [ ] Take Stripe down. Retries pile up until the breaker opens, and the orders go back in the queue\n- [ ] Run a **3× spike**. The gateway's rate limit turns the extra away",
+    note: "# Order pipeline\n\nCustomers only wait for the order to be written down. The rest happens after.",
+    tries: [
+      { asks: "Do customers notice when the worker is down?", does: "Take the worker down", down: "worker" },
+      { asks: "Where do orders go without Stripe?", does: "Take Stripe down", down: "pay" },
+      { asks: "What turns orders away at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+    ],
     components: [
       { id: "client", componentId: "client", label: "Customers", at: [0, 0.5], config: { rps: 60 } },
       { id: "gateway", componentId: "api-gateway", at: [1, 0.5], group: "ingress", config: { rateLimit: 120, rateBurst: 240 } },
@@ -290,7 +332,11 @@ export const templates: Template[] = [
       { id: "matching", label: "Matching", color: green },
       { id: "after", label: "After a match", color: purple },
     ],
-    note: "# Ride hailing\n\nDrivers send their position all the time, so positions stay in memory and never touch the trips database.\n\n- [ ] Run a **3× spike**. Matching runs out before anything else\n- [ ] Take Google Maps down. Matching needs it, so new trips fail",
+    note: "# Ride hailing\n\nDrivers send their position all the time, so positions stay in memory and never touch the trips database.",
+    tries: [
+      { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "Can people get a ride without Google Maps?", does: "Take Google Maps down", down: "maps" },
+    ],
     components: [
       { id: "drivers", componentId: "mobile-app", label: "Drivers", at: [0, 0], config: { rps: 4000 } },
       { id: "location", componentId: "go-server", label: "Location service", at: [1, 0], config: { capacity: 15000, latencyMs: 3 } },
@@ -328,7 +374,11 @@ export const templates: Template[] = [
       { id: "stream", label: "Stream", color: purple },
       { id: "alerts", label: "Alerts", color: pink },
     ],
-    note: "# IoT telemetry\n\nDevices never wait. When too much arrives, readings queue in Kafka. They are stored ten at a time, so TimescaleDB gets 10% as many writes.\n\n- [ ] Run a **3× spike**. Nothing is lost, but over a million readings wait\n- [ ] Take PagerDuty down. Readings are still stored, and the alerts wait until it is back",
+    note: "# IoT telemetry\n\nDevices never wait. When too much arrives, readings queue in Kafka. They are stored ten at a time, so TimescaleDB gets 10% as many writes.",
+    tries: [
+      { asks: "Are readings lost at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "Where do alerts go without PagerDuty?", does: "Take PagerDuty down", down: "call" },
+    ],
     components: [
       { id: "devices", componentId: "iot-device", at: [0, 1], config: { rps: 10000 } },
       { id: "broker", componentId: "mqtt", at: [1, 1], group: "stream", config: { capacity: 40000 } },
@@ -357,7 +407,11 @@ export const templates: Template[] = [
     description: "An unreliable service behind retries, a breaker and a time limit",
     concepts: ["retry storm", "circuit breaker", "timeouts"],
     groups: [],
-    note: "# Resilient API\n\nTwilio fails now and then. Retries hide that, until they make it worse.\n\n- [ ] Set how often Twilio fails to 80%. Retries almost triple the calls it gets\n- [ ] Run a **3× spike**. Requests wait too long for PostgreSQL and give up",
+    note: "# Resilient API\n\nTwilio fails now and then. Retries hide that, until they make it worse.",
+    tries: [
+      { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "How many extra calls do retries make?", does: "Make 80% of Twilio fail", set: { dep: { failRate: 0.8 } } },
+    ],
     components: [
       { id: "client", componentId: "client", at: [0, 0.5], config: { rps: 100 } },
       { id: "api", componentId: "api-server", at: [1, 0.5], config: { capacity: 400 } },

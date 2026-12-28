@@ -161,7 +161,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** step 6 of the UI stage below. The user has migrated their own database to `0000_init`.
+**Next:** step 7 of the UI stage below. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -171,7 +171,7 @@ Trademarks haven't been checked.
    - [x] Cards that can be read from further away
    - [x] The break is the big moment, and so is the fix
    - [x] Traffic that can be dragged in the run bar
-   - [ ] One suggestion at a time, instead of tasks in a note
+   - [x] One suggestion at a time, instead of tasks in a note
    - [ ] From the home page to the canvas with the same design
    - [ ] Copy and paste, and the other basics of a canvas
    - [ ] Every other page and window
@@ -189,7 +189,21 @@ The AI chat is off the list for now. Each step is shown to the user before it is
 Every issue found goes in the stage that will fix it. Details are in
 `docs/STATUS.md`.
 
-**Stage 5, features**
+**New stage 2, an engine people can trust** (all measured)
+
+- [ ] A slow database doesn't slow the service that calls it, and callers never give up
+- [ ] A load balancer keeps sending to a server that is down, so half of the requests fail
+- [ ] With its cache down a service answers nothing, and the cache comes back full
+- [ ] A cache shows a longer slowest 1% than the database behind it
+- [ ] Copies of a database multiply everything it can do, also for SQLite. Taking a component
+  down takes all its copies
+- [ ] Lambda at 5 s a call still takes 5,000/s, where its limit allows 200/s
+- [ ] Any number of Kafka workers helps, also more than there are partitions
+- [ ] "Find its limit" says less than a run really takes where a queue is in between: 4K/s for
+  the chat app, which runs at 6K/s
+- [ ] "Find the right size" only raises the limit of a database, without saying what to buy
+
+**Old stage 5, features**
 
 - [x] A message whose worker fails is put back in the queue and tried again (ADR 2)
 - [x] Two requests at once could pass the snapshot and template limits. Saving one now locks
@@ -206,7 +220,7 @@ Every issue found goes in the stage that will fix it. Details are in
   copying a shared design are built. Cost, replicas and shards, latency targets and guided
   scenarios are ideas for after launch
 
-**Stage 6, screens and launch**
+**Old stage 6, screens and launch**
 
 - [x] Opening a diagram with 500 components takes about 2 s. It was measured: the browser lays out hundreds of
   cards twice, first at full size. No small fix, and 500 is the most there can be, so it stays

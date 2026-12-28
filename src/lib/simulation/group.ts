@@ -6,6 +6,8 @@ export interface GroupNow {
   inflow: number;
   sent: number;
   worst: "hot" | "warm" | null;
+  // That one was taken down, which needn't lose anything.
+  down: boolean;
   // The component in most trouble, or else the one closest to its limit.
   busiest: string | null;
 }
@@ -39,6 +41,7 @@ export function groupNow(frame: Frame, inside: SimNode[], inbound: string[]): Gr
     inflow: inbound.reduce((sum, id) => sum + (frame.edges[id]?.flow ?? 0), 0),
     sent: sources.reduce((sum, { id }) => sum + (frame.nodes[id]?.offered ?? 0), 0),
     worst: first?.health === "hot" || first?.health === "warm" ? first.health : null,
+    down: first?.down ?? false,
     busiest: first && first.health !== "idle" ? first.id : null,
   };
 }

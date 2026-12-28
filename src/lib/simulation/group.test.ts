@@ -42,6 +42,6 @@ describe("a group at one moment", () => {
   });
 
   it("has nothing to name when it is empty", () => {
-    expect(groupNow(run.frames[10], [], [])).toEqual({ inflow: 0, sent: 0, worst: null, busiest: null });
+    expect(groupNow(run.frames[10], [], [])).toEqual({ inflow: 0, sent: 0, worst: null, down: false, busiest: null });
   });
 });

@@ -9,7 +9,6 @@ import { dots, Drawing } from "@/components/diagram-preview";
 import { Logo } from "@/components/logo";
 import {
   buildTemplate,
-  firstTask,
   templates,
   type Template,
 } from "@/lib/catalog/templates";
@@ -76,7 +75,7 @@ export function Examples() {
               <div className="min-w-0 text-sm leading-5 text-pretty sm:min-h-15">
                 <p className="font-semibold">{template.description}</p>
                 <p className="mt-0.5 text-muted-foreground">
-                  <span className="font-medium text-primary">Try this:</span> {firstTask(template)}
+                  <span className="font-medium text-primary">Find out:</span> {template.tries[0].asks}
                 </p>
               </div>
               <button

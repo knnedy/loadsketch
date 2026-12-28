@@ -121,6 +121,15 @@ describe("validateTopology drops what the app does not write", () => {
     expect(unknown.data).not.toHaveProperty("ink");
   });
 
+  it("keeps what is left to try, and nothing else that is said to be that", () => {
+    const [good, odd] = nodesOf(
+      note("a", { tries: "chat-app", tried: [1, 1, 99, "2"] }),
+      note("b", { tries: "<b>chat</b>" }),
+    );
+    expect(good.data).toMatchObject({ tries: "chat-app", tried: [1] });
+    expect(odd.data).not.toHaveProperty("tries");
+  });
+
   it("falls back when text or edge settings have the wrong type", () => {
     const [a, n] = nodesOf(
       component("a", {}, { label: { x: 1 } }),

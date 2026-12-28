@@ -15,7 +15,9 @@ import { Scroll } from "@/components/scroll";
 import { clock } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import { useRun } from "../run-provider";
-import { AmountField } from "./amount";
+import { perSecond } from "@/lib/simulation/recording";
+import { sentBy } from "@/lib/simulation/traffic";
+import { Amount } from "./amount";
 import { linePath } from "./load-chart";
 
 type Shape = LoadProfile["kind"];
@@ -88,7 +90,19 @@ function Shapes({ base, value, onChange }: { base: LoadProfile; value: Shape | n
   );
 }
 
-export function Traffic() {
+// The shape as a small drawing, the same as in the window it opens.
+function Outline({ load }: { load: LoadProfile }) {
+  const factors = factorsOf(load);
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="h-3 w-5 shrink-0 overflow-visible">
+      <path d={linePath(factors, Math.max(2, ...factors))} fill="none" stroke="var(--answered)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+// `tall` also says how much is sent, where there is no slider beside it.
+export function Traffic({ tall = false }: { tall?: boolean }) {
+  const sent = useRun((s) => sentBy(s.graph));
   const load = useRun((s) => s.load);
   const setLoad = useRun((s) => s.setLoad);
   const climb = useRun((s) => s.climb);
@@ -99,9 +113,13 @@ export function Traffic() {
     load.kind === "constant" ? 1 : load.kind === "ramp" ? load.to : load.factor;
   return (
     <Popover.Root>
-      <Popover.Trigger title="What happens to traffic" className="press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-(--hover)">
-        <span className="first-letter:uppercase">{climb ? "Climbing" : profileLabel(load)}</span>
-        <ChevronDown className="size-3.5 text-muted-foreground" />
+      <Popover.Trigger title="What happens to traffic" className={`press -mr-1.5 shrink-0 rounded-sm px-1.5 font-medium whitespace-nowrap hover:bg-(--hover) ${tall ? "py-1.5 text-left" : ""}`}>
+        {tall && !climb && <span className="block leading-5 font-semibold">{perSecond(sent)}</span>}
+        <span className="flex h-6 items-center gap-1.5">
+          {!climb && <Outline load={load} />}
+          <span className="first-letter:uppercase">{climb ? "Climbing" : profileLabel(load)}</span>
+          <ChevronDown className="size-3.5 text-muted-foreground" />
+        </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="top" align="end" sideOffset={16} collisionPadding={12} className="z-50">
@@ -119,7 +137,7 @@ export function Traffic() {
                     setLoad(reshape(base, kind));
                   }}
                 />
-                {!climb && <AmountField />}
+                {!climb && <Amount className="md:hidden" />}
                 {climb && (
                   <p className="leading-4.5 text-muted-foreground">
                     Traffic is climbing to find the limit. Choose one to go back to a normal run.

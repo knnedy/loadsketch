@@ -14,6 +14,7 @@ import {
 } from "@/features/diagram/store/topology-provider";
 import { Player } from "@/features/run/components/player";
 import { ResultCard } from "@/features/run/components/result-card";
+import { Suggestion } from "@/features/run/components/suggestion";
 import { RunProvider } from "@/features/run/run-provider";
 import type { RunSettings } from "@/lib/simulation/run-settings";
 import { isNote } from "@/lib/topology/kinds";
@@ -107,7 +108,9 @@ function Workspace(
           <Canvas />
         </div>
         <ResultCard />
-        <Player />
+        <Player>
+          <Suggestion />
+        </Player>
         <Dock />
         <Library userTemplates={account?.userTemplates} />
         {open && (

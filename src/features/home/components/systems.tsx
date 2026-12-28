@@ -8,7 +8,7 @@ import { primary } from "@/components/controls";
 import { dots, Drawing } from "@/components/diagram-preview";
 import { Logo } from "@/components/logo";
 import { pictureOf } from "@/lib/catalog/example";
-import { firstTask, templates } from "@/lib/catalog/templates";
+import { templates } from "@/lib/catalog/templates";
 import { logosOf } from "@/lib/topology/preview";
 
 const systems = templates.map((template) => {
@@ -58,7 +58,7 @@ export function Systems({ signedIn }: { signedIn: boolean }) {
               </div>
               <p className="font-semibold">{template.description}</p>
               <p className="text-muted-foreground sm:min-h-11">
-                <span className="font-medium text-primary">Try this:</span> {firstTask(template)}
+                <span className="font-medium text-primary">Find out:</span> {template.tries[0].asks}
               </p>
             </div>
             <Link href={hrefOf(template.id)} className={`${primary} shrink-0`}>

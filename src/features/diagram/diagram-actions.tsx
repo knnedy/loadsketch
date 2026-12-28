@@ -10,7 +10,8 @@ import {
 } from "@xyflow/react";
 import type { ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
-import { BAR, FIT, READABLE, READING, startView } from "@/lib/fit-view";
+import { nextTry } from "@/lib/catalog/tries";
+import { BAR, FIT, LINE, READABLE, READING, startView, type Padding } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
 import { cardOf, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { boxOf, freeSpot, spotOutside, type Point } from "@/lib/topology/placement";
@@ -71,7 +72,7 @@ function createActions(
         ? SETTINGS
         : 0,
   });
-  const padding = ({ left, right } = beside()) => ({
+  const padding = ({ left, right } = beside()): Padding => ({
     ...FIT.padding,
     // Between two panels every bit of width counts.
     ...(left > 0 && { left: `${left + (right ? 8 : 24)}px` as const }),
@@ -81,21 +82,24 @@ function createActions(
 
   // Where the view would be to show everything between what is open. A run
   // leaves the notes out only if that makes the cards clearly larger.
-  const wholeView = (open = beside(), notes = !topology().running) => {
+  const asks = () => topology().running && nextTry(topology().nodes) !== null;
+  const wholeView = (open = beside(), notes = !topology().running, line = asks()) => {
     const pane = paneOf();
     if (!pane) return null;
-    const around = (nodes: AppNode[]) =>
-      getViewportForBounds(
-        flow.getNodesBounds(nodes),
-        pane.clientWidth,
-        pane.clientHeight,
-        FIT.minZoom,
-        FIT.maxZoom,
-        padding(open),
-      );
     const nodes = flow.getNodes();
-    const all = around(nodes);
     const system = nodes.filter((node) => !isNote(node));
+    const cards = flow.getNodesBounds(system);
+    const around = (nodes: AppNode[]) => {
+      const bounds = flow.getNodesBounds(nodes);
+      const { clientWidth: width, clientHeight: height } = pane;
+      const into = (space: Padding) =>
+        getViewportForBounds(bounds, width, height, FIT.minZoom, FIT.maxZoom, space);
+      const view = into(padding(open));
+      // Makes room for a suggestion only if it would lie over a card.
+      const under = view.y + (cards.y + cards.height) * view.zoom > height - LINE;
+      return line && under ? into({ ...padding(open), bottom: `${LINE}px` }) : view;
+    };
+    const all = around(nodes);
     if (notes || !system.length || system.length === nodes.length) return all;
     const larger = around(system);
     return larger.zoom > all.zoom * WORTH_MOVING ? larger : all;
@@ -110,7 +114,10 @@ function createActions(
   };
 
   const isWhole = (open = beside()) =>
-    isAt(wholeView(open, true)) || isAt(wholeView(open, false));
+    // A suggestion can have come or gone since.
+    [true, false].some((line) =>
+      [true, false].some((notes) => isAt(wholeView(open, notes, line))),
+    );
 
   const showAll = (notes?: boolean) => {
     // Waits for React Flow to measure what was just added.

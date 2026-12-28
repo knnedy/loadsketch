@@ -11,7 +11,7 @@ import { Problem } from "@/components/window";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { pictureOf } from "@/lib/catalog/example";
-import { firstTask, templates } from "@/lib/catalog/templates";
+import { templates } from "@/lib/catalog/templates";
 import { logosOf, type ProjectPreview } from "@/lib/topology/preview";
 import {
   deleteTemplate,
@@ -187,7 +187,7 @@ export function TemplatePicker({
               <div className="min-w-0 leading-5 text-pretty">
                 <p className="font-semibold">{template.description}</p>
                 <p className="text-muted-foreground max-sm:hidden">
-                  <span className="font-medium text-primary">Try this:</span> {firstTask(template)}
+                  <span className="font-medium text-primary">Find out:</span> {template.tries[0].asks}
                 </p>
               </div>
               <button

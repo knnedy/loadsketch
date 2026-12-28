@@ -24,7 +24,7 @@ export const GroupNode = memo(function GroupNode({
 }: NodeProps<Node<TopologyGroupData, "group-container">>) {
   const readOnly = useTopologyStore((s) => s.readOnly);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
-  const { inflow = 0, worst } = useGroupNow(id) ?? {};
+  const { inflow = 0, worst, down } = useGroupNow(id) ?? {};
   const far = useDetail() !== "full";
   return (
     <>
@@ -59,7 +59,7 @@ export const GroupNode = memo(function GroupNode({
               className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
               {worst && (
                 <span className="font-medium whitespace-nowrap text-(--health-text) @max-[16rem]:hidden">
-                  {words[worst]}
+                  {down ? "Something is down" : words[worst]}
                 </span>
               )}
               {inflow >= 0.5 && <span className={worst ? "@max-[20rem]:hidden" : ""}>{perSecond(inflow)} in</span>}

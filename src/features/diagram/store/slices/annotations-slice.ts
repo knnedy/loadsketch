@@ -1,9 +1,10 @@
 import type { StateCreator } from "zustand";
 import type { TopologyGroupData, TopologyNoteData } from "@/lib/topology/types";
 import { GROUP_COLORS, NOTE_COLOR } from "@/lib/catalog/colors";
+import { NO_TRIES } from "@/lib/catalog/tries";
 import { boundsOf, boxOf, isGroup } from "@/lib/topology/placement";
 import type { IdCounters } from "../id-counters";
-import type { AnnotationsSlice, TopologyState } from "../types";
+import type { AnnotationsSlice, TopologyState, TopologyTemporal } from "../types";
 
 // Room inside a group for its title and around its contents.
 const PAD = 24;
@@ -18,7 +19,7 @@ export const createAnnotationsSlice =
     [],
     AnnotationsSlice
   > =>
-  (set, get) => ({
+  (set, get, api) => ({
     addGroup: ({ around = [], at } = {}) => {
       const n = counters.next("group");
       const id = `group-${n}`;
@@ -93,6 +94,19 @@ export const createAnnotationsSlice =
           n.id === id ? { ...n, data: { ...n.data, text } } : n,
         ),
       }),
+    // Nobody did this to the design, so it is nothing to undo.
+    setTried: (id, tried) => {
+      const history = (api.temporal as TopologyTemporal).getState();
+      history.pause();
+      set({
+        nodes: get().nodes.map((n) => {
+          if (n.id !== id) return n;
+          const { tried: _, ...data } = n.data as TopologyNoteData;
+          return { ...n, data: tried ? { ...data, tried } : { ...data, tries: NO_TRIES } };
+        }),
+      });
+      history.resume();
+    },
     updateColor: (id, color) =>
       set({
         nodes: get().nodes.map((n) =>

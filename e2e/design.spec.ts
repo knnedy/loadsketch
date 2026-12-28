@@ -1,4 +1,8 @@
+import type { Locator, Page } from "@playwright/test";
 import { cards, expect, openExample, test } from "./test";
+
+// Small screens have a button of their own for it.
+const shape = (page: Page) => page.getByTitle("What happens to traffic").filter({ visible: true });
 
 test("a design is built and kept without an account", async ({ page }) => {
   await page.goto("/design");
@@ -21,7 +25,7 @@ test("a spike shows what breaks first", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("region", { name: "Results" })).toContainText("Everything keeps up");
-  await page.getByTitle("What happens to traffic").click();
+  await shape(page).click();
   await page.getByText("Spike", { exact: true }).click();
   const results = page.getByRole("region", { name: "Results" });
   // It isn't given away before the run gets there.
@@ -87,12 +91,12 @@ test("traffic is dragged in the run bar, and one undo takes it back", async ({ p
   await expect(amount).toHaveAttribute("aria-valuetext", "3.7K/s");
   await expect(results).toContainText("Everything keeps up");
   await drag(6000);
-  const exact = page.getByRole("button", { name: "Type how much is sent" });
-  await expect(exact).toContainText("% fail");
+  const bar = page.getByRole("region", { name: "Run", exact: true });
+  await expect(bar).toContainText("% fail");
   // Back to the start and out again is still one drag.
   await drag(2050);
   await expect(amount).toHaveAttribute("aria-valuetext", "2K/s");
-  await expect(exact).toContainText("sent");
+  await expect(bar).not.toContainText("fail");
   await drag(6000);
   await page.mouse.up();
   await expect(cards(page).filter({ hasText: "Client" })).toContainText(/6K\/s|5\.9K\/s|6\.1K\/s/);
@@ -107,7 +111,46 @@ test("traffic is dragged in the run bar, and one undo takes it back", async ({ p
   await page.keyboard.press("Enter");
   await expect(amount).toHaveAttribute("aria-valuetext", "7.5K/s");
 
+  // The longest texts still fit, also in the narrowest window with a slider.
+  await shape(page).click();
+  await page.getByText("Ramp", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(shape(page)).toContainText("ramp");
+  await page.getByRole("button", { name: "Open the results" }).click();
+  await expect(bar.getByText("% fail")).toBeVisible();
+  const right = async (part: Locator) => {
+    const { x, width } = (await part.boundingBox())!;
+    return x + width;
+  };
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const half = (await bar.getByText("Traffic", { exact: true }).boundingBox())!;
+    expect(await right(shape(page))).toBeLessThan(half.x);
+    expect(await right(bar.getByText("% fail"))).toBeLessThan(await right(bar));
+  }
+
   // More room for the database moves the breaking point.
   await page.getByRole("button", { name: "Find the right size" }).click();
   await expect(amount).not.toHaveAccessibleDescription("It can take 3.7K/s.");
+});
+
+test("a template suggests one thing at a time, until there is nothing left", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  const suggestion = page.getByRole("region", { name: "Something to try" });
+  await expect(suggestion).toBeHidden();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await suggestion.getByRole("button", { name: "Send a 3× spike" }).click();
+  await expect(shape(page)).toContainText("3× spike");
+  await expect(suggestion.getByText("Done:")).toBeAttached({ timeout: 15_000 });
+
+  await suggestion.getByRole("button", { name: "Let Redis answer only 40%" }).click({ timeout: 10_000 });
+  await expect(shape(page)).toContainText(/steady/i);
+  await expect(suggestion).toBeHidden({ timeout: 20_000 });
+  // What was done stays done, also after coming back.
+  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  await page.goto("/design");
+  await expect(cards(page)).toHaveCount(7);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Results" })).toContainText("PostgreSQL");
+  await expect(suggestion).toBeHidden();
 });

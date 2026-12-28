@@ -6,7 +6,9 @@ import { resolveGraph } from "@/lib/simulation/presets";
 import { findSize, recordRun } from "@/lib/simulation/recording";
 import type { NodeFrame } from "@/lib/simulation/types";
 import type { TopologyNodeData } from "@/lib/topology/types";
-import { buildTemplate, firstTask, templates, type TemplateConfig } from "./templates";
+import type { AppNode } from "@/lib/topology/types";
+import { buildTemplate, templates, type TemplateConfig } from "./templates";
+import { nextTry, NO_TRIES, progressOf } from "./tries";
 
 const STEADY: LoadProfile = { kind: "constant" };
 const SPIKE: LoadProfile = { kind: "spike", startS: 60, durationS: 120, factor: 3 };
@@ -70,8 +72,80 @@ const waiting = (frame: NodeFrame) => frame.queue;
 const refused = (frame: NodeFrame) => frame.dropped;
 
 describe("what the template notes promise", () => {
-  it("suggests something to try in each", () => {
-    for (const item of templates) expect(firstTask(item)).toMatch(/^[A-Z][^*[\]]{20,}$/);
+  it("has questions to try in each, and no tasks in the note", () => {
+    for (const { note, tries } of templates) {
+      expect(note).not.toContain("[ ]");
+      expect(tries.length).toBeGreaterThan(1);
+      for (const { asks, does } of tries) {
+        expect(asks).toMatch(/^[A-Z].{15,52}\?$/);
+        expect(does).toMatch(/^[A-Z].{8,28}$/);
+      }
+    }
+  });
+
+  // What breaks after each button is pressed, one after the other.
+  it.each([
+    ["three-tier-web-app", ["PostgreSQL", "PostgreSQL"]],
+    ["saas-starter", ["Supabase", "Clerk"]],
+    ["ai-assistant", ["Claude", null]],
+    ["url-shortener", ["PostgreSQL", null]],
+    ["chat-app", ["WebSocket server", null, null]],
+    ["social-feed", ["Posts", "Timelines"]],
+    ["video-streaming", ["Catalog API", null]],
+    ["mpesa-checkout", ["Callback API", "M-Pesa (Daraja)"]],
+    // Stripe fails some calls whatever happens, and no order is lost.
+    ["order-pipeline", ["Stripe", "Stripe", "API gateway"]],
+    ["ride-hailing", ["Matching service", "Google Maps"]],
+    ["iot-telemetry", [null, null]],
+    ["resilient-api", ["PostgreSQL", "Twilio"]],
+  ])("%s: its buttons do what they ask about", (id, expected) => {
+    const template = templates.find((item) => item.id === id)!;
+    let last = 0;
+    let nodes = buildTemplate(template, () => ++last, { x: 0, y: 0 }).nodes as AppNode[];
+    const { edges } = buildTemplate(template, ((n) => () => ++n)(0), { x: 0, y: 0 });
+    const broke = template.tries.map((_, index) => {
+      const next = nextTry(nodes)!;
+      expect(next.index).toBe(index);
+      const load = next.item.load ?? STEADY;
+      const outages = next.down ? [{ id: next.down, from: 60, until: 120 }] : [];
+      const playing = { load, outages, second: 50 };
+      nodes = nodes.map((node) => ({ ...node, data: { ...node.data, ...next.set.get(node.id) } }) as AppNode);
+      if (next.down || next.item.load) {
+        expect(progressOf(next, nodes, playing)).toBe("doing");
+        expect(progressOf(next, nodes, { ...playing, load: STEADY, outages: [] })).toBe("waiting");
+      }
+      expect(progressOf(next, nodes, { ...playing, second: 70 })).toBe("seen");
+      const result = recordRun(resolveGraph(fromTopology(nodes, edges)), load, outages);
+      const names = new Map(nodes.map((node) => [node.id, String(node.data.label)]));
+      nodes = nodes.map((node) =>
+        node.id === next.note ? ({ ...node, data: { ...node.data, tried: [...next.tried, index] } } as AppNode) : node,
+      );
+      const { problem } = findingsOf(result, names);
+      return problem ? names.get(problem.id) : null;
+    });
+    expect(broke).toEqual(expected);
+    expect(nextTry(nodes)).toBeNull();
+  });
+
+  it("knows designs from before by the title of their note, until closed", () => {
+    const template = templates.find((item) => item.id === "chat-app")!;
+    let last = 0;
+    const { nodes } = buildTemplate(template, () => ++last, { x: 0, y: 0 });
+    const having = (change: object) =>
+      nodes.map((node) => (node.type === "note" ? { ...node, data: { ...node.data, ...change } } : node)) as AppNode[];
+    expect(nextTry(having({ tries: undefined, text: "# Chat app\n\n- [ ] Mine" }))?.index).toBe(0);
+    expect(nextTry(having({ tries: undefined, text: "# My notes" }))).toBeNull();
+    expect(nextTry(having({ tries: NO_TRIES }))).toBeNull();
+  });
+
+  it("skips what can't be done any more", () => {
+    const template = templates.find((item) => item.id === "saas-starter")!;
+    let last = 0;
+    const nodes = buildTemplate(template, () => ++last, { x: 0, y: 0 }).nodes as AppNode[];
+    const without = nodes
+      .filter(({ data }) => data.label !== "Clerk")
+      .map((node) => (node.type === "note" ? { ...node, data: { ...node.data, tried: [0] } } : node) as AppNode);
+    expect(nextTry(without)).toBeNull();
   });
 
   it.each([

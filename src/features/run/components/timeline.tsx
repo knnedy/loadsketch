@@ -10,7 +10,7 @@ import { useGoTo } from "../use-run-actions";
 import { linePath, peaksOf } from "./load-chart";
 
 // The same as in the results: no answer, or lost after a hand-off.
-const lostIn = ({ totals }: Frame) =>
+export const lostIn = ({ totals }: Frame) =>
   Math.max(0, totals.generated - totals.goodput) + totals.lost;
 const place = (second: number) => `${((second - 1) / (SECONDS - 1)) * 100}%`;
 
@@ -56,9 +56,9 @@ export function Scrubber({ compare }: { compare: boolean }) {
   const past = hover ? earlier?.[hover - 1] : null;
 
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative mt-1">
       <div
-        className="relative h-8 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
+        className="relative h-7 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           const share = (event.clientX - box.left) / box.width;
@@ -97,8 +97,8 @@ export function Scrubber({ compare }: { compare: boolean }) {
         {hover && (
           <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-(--line)" style={{ left: place(hover) }} />
         )}
-        <span aria-hidden className="pointer-events-none absolute -inset-y-1 left-(--now) w-0.5 -translate-x-1/2 rounded-full bg-foreground">
-          <span className="absolute -top-1 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-foreground" />
+        <span aria-hidden className="pointer-events-none absolute top-0 -bottom-1 left-(--now) w-0.5 -translate-x-1/2 rounded-full bg-foreground">
+          <span className="absolute -top-0.5 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-foreground" />
         </span>
         {hover && peek && (
           <div
@@ -160,8 +160,8 @@ export function PlayButton() {
       title={`${playing ? "Pause" : "Play"} (space)`}
       disabled={!ready}
       onClick={toggle}
-      className="press grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background hover:opacity-90 disabled:opacity-40">
-      <Sign className={`size-3.5 fill-current ${playing ? "" : "translate-x-px"}`} />
+      className="press grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-background hover:opacity-90 disabled:opacity-40">
+      <Sign className={`size-4 fill-current ${playing ? "" : "translate-x-px"}`} />
     </button>
   );
 }

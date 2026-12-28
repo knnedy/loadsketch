@@ -16,7 +16,7 @@ and **Stop** goes back to the design.
   when something opens. There is no sidebar.
 - **The bar at the bottom is what you are doing.** While designing: one Add button,
   templates, group, note, tidy up, undo and redo. While running it becomes the player:
-  play, the timeline, speed and traffic.
+  the time on the left, the traffic on the right.
 - **The library** opens above that bar and closes after one pick, a drag or a click away.
   It is a grid of logos with the kinds beside it, and opens with twenty to start from, so
   nobody faces the whole list. The arrow keys move through it as it looks.
@@ -95,6 +95,10 @@ and **Stop** goes back to the design.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
   **Make a copy** gives them what is on their screen, to change as their own.
+- **The run bar has two halves.** Each has its words on the first line and what they belong to
+  below: the time with the timeline, the traffic with its scale. How the traffic changes is
+  chosen above the timeline, which draws that shape. There is no speed to choose:
+  a run takes a minute, slows down by itself where it breaks, and can be dragged along.
 - **Traffic is changed where it plays.** The run bar has a slider for how much is sent. Its
   scale starts at 0, halfway is half, and its numbers are written under it. It is green up to
   the most the design can take and red past it, found by running the engine with the same
@@ -104,6 +108,10 @@ and **Stop** goes back to the design.
   headline keeps its width. With several clients it changes them together.
 - On a small screen the same slider is in the traffic window. While something is taken down,
   or before a run gets to its break, there is no red part.
+- **One suggestion at a time.** A design that began as a template has a line at the top of the run bar:
+  a question, and a button that says what it does. Doing it by hand counts too. It is ticked
+  once it has been seen in the run, and the next one takes its place. The answer is never
+  written there, because the design can have changed: the run gives it. Closing it is for good.
 - **The break is the big moment.** Until the run gets there the headline only says that all is
   fine. Then playing slows down, the card pulses and fills with red, and the damage travels
   back along the calls that fail to whoever sent them. What isn't touched steps back until it

@@ -89,6 +89,17 @@ function ink(value: unknown): { ink?: string } {
   return id === "matching" ? {} : { ink: id };
 }
 
+const TEMPLATE_ID = /^[a-z0-9-]{1,40}$/;
+const MOST_TRIES = 10;
+function tries({ tries: id, tried }: Raw): { tries?: string; tried?: number[] } {
+  const all = Array.from({ length: MOST_TRIES }, (_, i) => i);
+  const done = Array.isArray(tried) ? all.filter((i) => tried.includes(i)) : [];
+  return {
+    ...(typeof id === "string" && TEMPLATE_ID.test(id) && { tries: id }),
+    ...(done.length > 0 && { tried: done }),
+  };
+}
+
 function coordinate(value: unknown): number {
   return Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, Number(value)));
 }
@@ -112,7 +123,7 @@ function cleanNodeData(type: string, data: Raw): Raw {
         `A note is too long. The limit is ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`,
       );
     }
-    return { text, color: color(data.color, NOTE_COLOR), ...ink(data.ink) };
+    return { text, color: color(data.color, NOTE_COLOR), ...ink(data.ink), ...tries(data) };
   }
   const item = catalogById.get(String(data.componentId));
   if (!item) throw new Error(`Unknown component: ${String(data.componentId)}.`);

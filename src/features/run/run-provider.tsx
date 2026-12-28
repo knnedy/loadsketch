@@ -17,6 +17,8 @@ import type { AppNode } from "@/lib/topology/types";
 import { createRecorder, type Recorder } from "./recorder/recorder";
 import { comparisonOf, createRunStore, type RunState, type RunStore } from "./store/run-store";
 
+// Seconds of the run in a real one: all of it takes a minute.
+const SPEED = 5;
 const CLIMB_SPEED = 20;
 // Long enough to follow the damage back to where the traffic comes from.
 const MOMENT_MS = { break: 2400, fix: 3600 };
@@ -120,7 +122,7 @@ export function RunProvider({
   // A climb is one long wait for the end, so it always plays fast.
   const moment = useStore(store, (s) => s.moment);
   const slow = moment?.kind === "break";
-  const speed = useStore(store, (s) => (s.climb ? CLIMB_SPEED : slow && !calm() ? 1 : s.speed));
+  const speed = useStore(store, (s) => (s.climb ? CLIMB_SPEED : slow && !calm() ? 1 : SPEED));
 
   const running = useTopologyStore((s) => s.running);
 

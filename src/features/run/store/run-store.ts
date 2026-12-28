@@ -17,8 +17,6 @@ import {
 import type { SimGraph, SimNode } from "@/lib/simulation/types";
 import { analyzeReadiness, type Readiness } from "@/lib/topology/readiness";
 
-export const SPEEDS = [1, 5, 20] as const;
-export type Speed = (typeof SPEEDS)[number];
 
 const OUTAGE_SECONDS = 60;
 const LEAD_SECONDS = 15;
@@ -94,7 +92,6 @@ export interface RunState extends Subject {
 
   second: number;
   playing: boolean;
-  speed: Speed;
 
   setSubject: (subject: Subject) => void;
   finishRun: (run: Run, climb?: Climb | null) => void;
@@ -104,6 +101,8 @@ export interface RunState extends Subject {
   clearRun: () => void;
   setLoad: (load: LoadProfile) => void;
   takeDown: (id: string) => void;
+  // Plays this from where it starts to matter, with nothing else going on.
+  tryOut: (load: LoadProfile, down: string | null) => void;
   bringBack: (id: string) => void;
   changeOutage: (outage: Outage) => void;
   loadSettings: (settings: RunSettings) => void;
@@ -113,7 +112,6 @@ export interface RunState extends Subject {
   setAdjusting: (adjusting: boolean) => void;
   toggle: () => void;
   seek: (second: number) => void;
-  setSpeed: (speed: Speed) => void;
   tick: () => void;
 }
 
@@ -204,7 +202,6 @@ export function createRunStore(
     fixing: null,
     second: startOf(settings.profile),
     playing: true,
-    speed: 5,
 
     setSubject: (subject) => {
       const { input, outages, run } = get();
@@ -320,6 +317,19 @@ export function createRunStore(
         ],
       });
     },
+    tryOut: (next, down) => {
+      const load = normalizeProfile(next);
+      const from = OUTAGE_SECONDS;
+      set({
+        load,
+        outages: down ? [{ id: down, from, until: from + OUTAGE_SECONDS }] : [],
+        message: null,
+        climbing: false,
+        second: down ? from - LEAD_SECONDS : startOf(load),
+        playing: true,
+        watching: "soon",
+      });
+    },
     bringBack: (id) =>
       set({
         message: null,
@@ -356,7 +366,6 @@ export function createRunStore(
         moment: null,
         watching: "no",
       }),
-    setSpeed: (speed) => set({ speed }),
     tick: () => {
       const { second, climb } = get();
       if (second + 1 === climb?.stop) {

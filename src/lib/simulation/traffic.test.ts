@@ -64,7 +64,12 @@ it.each([
     findingsOf(recordRun(sending(graph, total), load), new Map()).problem;
   expect(problemAt(roundDown(most))).toBeNull();
   expect(problemAt(most * 1.05)).not.toBeNull();
-  // It is the design's own, so it doesn't matter how much is sent now.
-  const other = finish(searchMost(sending(graph, sentBy(graph) * 7), load))!;
+});
+
+// It is the design's own, so it doesn't matter how much is sent now.
+it("finds the same most, however much is sent", () => {
+  const graph = graphOf("saas-starter");
+  const most = finish(searchMost(graph, STEADY))!;
+  const other = finish(searchMost(sending(graph, sentBy(graph) * 7), STEADY))!;
   expect(Math.abs(other / most - 1)).toBeLessThan(0.03);
 });

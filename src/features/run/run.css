@@ -22,10 +22,31 @@
   }
 }
 
+/* One thing to try, as the top row of the run bar, which grows for it. */
+.suggestion {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--normal) var(--out);
+  @starting-style {
+    grid-template-rows: 0fr;
+  }
+}
+.suggestion,
+.suggestion > * {
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .suggestion {
+    transition: none;
+  }
+}
+
 @property --most {
   syntax: "<number>";
   inherits: true;
-  initial-value: 1;
+  initial-value: 1.2;
 }
 
 /* How much is sent: green up to what the design can take, and red past it. */
@@ -49,7 +70,7 @@
 .amount-track {
   position: absolute;
   inset-inline: 0;
-  top: 11px;
+  top: 9px;
   height: 8px;
   border-radius: 4px;
   background:
@@ -59,7 +80,7 @@
     color-mix(in oklab, var(--hot-fill) 32%, var(--card));
 }
 .amount .slider {
-  height: 30px;
+  height: 26px;
   cursor: grab;
   touch-action: none;
 }
@@ -113,11 +134,21 @@
 .amount-scale > * {
   position: absolute;
 }
+/* It moves with the edge, but appears in its place. */
 .amount-edge {
-  left: var(--edge);
+  left: calc(var(--size) / 2 + (100% - var(--size)) * var(--to));
+  transition: left var(--slow) var(--out), opacity var(--slow) var(--out);
+  @starting-style {
+    opacity: 0;
+  }
   color: var(--hot);
   font-weight: 600;
   transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .amount-edge {
+    transition: opacity var(--slow);
+  }
 }
 
 /* An outage on the timeline. The stripes tell it apart from lost requests. */

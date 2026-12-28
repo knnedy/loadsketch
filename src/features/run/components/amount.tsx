@@ -21,6 +21,9 @@ const KEYS: Record<string, number> = {
   PageDown: -0.1,
 };
 
+// Past the end, so none of it is red.
+const NO_EDGE = 1.2;
+
 // Kept back while the headline still says that all is fine so far.
 const mostOf = (s: RunState) => (isEarly(s) ? null : (s.most?.total ?? null));
 const failingOf = (s: RunState) => (isEarly(s) ? 0 : (1 - s.findings.answered) * 100);
@@ -115,7 +118,7 @@ function Scale({ amount, className }: { amount: AmountState; className: string }
       className={`amount ${className}`}
       title={most === null ? "How much is sent" : `How much is sent. More than ${perSecond(most)} is too much for this design`}
       data-over={over || undefined}
-      style={{ "--at": shown / top, "--most": edge } as CSSProperties}
+      style={{ "--at": shown / top, "--most": most === null ? NO_EDGE : edge } as CSSProperties}
       onPointerDown={amount.grab}
       onPointerUp={amount.drop}
       onPointerCancel={amount.drop}
@@ -141,8 +144,12 @@ function Scale({ amount, className }: { amount: AmountState; className: string }
         />
       </div>
       <div aria-hidden className="amount-scale">
-        {edge > 0.15 && <span className="left-1.5">0</span>}
-        {most !== null && <span className="amount-edge">{formatRateCompact(most)}</span>}
+        {edge > 0.15 && <span className="left-0">0</span>}
+        {most !== null && (
+          <span className="amount-edge" style={{ "--to": edge } as CSSProperties}>
+            {formatRateCompact(most)}
+          </span>
+        )}
         {(most === null || edge < 0.75) && <span className="right-0">{formatRateCompact(top)}</span>}
       </div>
       <span id={says} className="sr-only">
@@ -172,15 +179,14 @@ function Typed({ total, onDone }: { total: number; onDone: (total: number | null
         if (event.key === "Escape") cancelled.current = true;
         if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
       }}
-      className="h-10 w-18 shrink-0 rounded-lg border border-primary bg-(--well) text-center font-semibold outline-none!"
+      className="h-6 w-20 shrink-0 rounded-sm border border-primary bg-(--well) px-1.5 font-semibold outline-none!"
     />
   );
 }
 
-// The amount with what comes of it, like the figure on a card. It can be typed.
+// The amount, which can be typed.
 function Exact({ amount }: { amount: AmountState }) {
   const { shown, over } = amount;
-  const failing = useRun(failingOf);
   const [typing, setTyping] = useState(false);
   if (typing) {
     return (
@@ -199,44 +205,33 @@ function Exact({ amount }: { amount: AmountState }) {
       title="Click to type it"
       aria-label={`Type how much is sent, now ${perSecond(shown)}`}
       onClick={() => setTyping(true)}
-      className="press h-10 w-18 shrink-0 rounded-lg text-center hover:bg-(--hover)">
-      <span className={`block leading-4.5 font-semibold ${over ? "text-(--hot)" : ""}`}>{perSecond(shown)}</span>
-      {failing >= 0.05 ? (
-        <span className="block text-tiny leading-3.5 font-medium text-(--hot)">
-          {failing < 10 ? failing.toFixed(1) : Math.round(failing)}% fail
-        </span>
-      ) : (
-        <span className="block text-tiny leading-3.5 text-muted-foreground">sent</span>
-      )}
+      className={`press -mx-1.5 h-6 shrink-0 rounded-sm px-1.5 leading-6 font-semibold whitespace-nowrap hover:bg-(--hover) ${over ? "text-(--hot)" : ""}`}>
+      {perSecond(shown)}
     </button>
   );
 }
 
-// How much everyone sends together.
-export function Amount() {
+// How much everyone sends together, and how much of that fails.
+export function Amount({ className = "" }: { className?: string }) {
   const amount = useAmount();
-  if (!amount.senders) return null;
+  const failing = useRun(failingOf);
+  const { senders } = amount;
   return (
-    <div className="flex shrink-0 items-center gap-1.5 max-md:hidden">
-      <Scale amount={amount} className="w-44 max-xl:w-30" />
-      <Exact amount={amount} />
-    </div>
-  );
-}
-
-// The same on a small screen, where the run bar has no room for it.
-export function AmountField() {
-  const amount = useAmount();
-  if (!amount.senders) return null;
-  return (
-    <div className="md:hidden">
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-medium">
-          {amount.senders > 1 ? `Requests sent by ${amount.senders} together` : "Requests sent"}
+    <div className={className}>
+      <div className="flex h-6 items-center gap-2">
+        <span
+          title={senders > 1 ? `Sent by ${senders} together` : undefined}
+          className="text-muted-foreground">
+          Traffic
         </span>
-        <Exact amount={amount} />
+        {senders > 0 && <Exact amount={amount} />}
+        {failing >= 0.05 && (
+          <span className="ml-auto text-xs font-medium whitespace-nowrap text-(--hot)">
+            {failing < 10 ? failing.toFixed(1) : Math.round(failing)}% fail
+          </span>
+        )}
       </div>
-      <Scale amount={amount} className="w-full" />
+      {senders > 0 && <Scale amount={amount} className="mt-0.5 w-full" />}
     </div>
   );
 }

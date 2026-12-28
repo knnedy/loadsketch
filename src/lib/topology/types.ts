@@ -48,6 +48,10 @@ export interface TopologyNoteData extends Record<string, unknown> {
   color: string;
   // The colour of the text, when it isn't the one that matches the paper.
   ink?: string;
+  // The template it came with, while there is something left to try in it, and
+  // which of those are done.
+  tries?: string;
+  tried?: number[];
 }
 
 export interface TopologyEdgeData extends Record<string, unknown> {
