@@ -13,7 +13,6 @@ import {
   templates,
   type Template,
 } from "@/lib/catalog/templates";
-import { markersForDirection } from "@/lib/topology/markers";
 import { buildProjectPreview, logosOf } from "@/lib/topology/preview";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { useCreateProject } from "../hooks/use-create-project";
@@ -22,10 +21,7 @@ function prepare(template: Template) {
   let next = 0;
   const built = buildTemplate(template, () => ++next, { x: 0, y: 0 });
   const nodes = built.nodes as AppNode[];
-  const edges = built.edges.map((edge) => ({
-    ...edge,
-    ...markersForDirection("forward"),
-  })) as AppEdge[];
+  const edges = built.edges as AppEdge[];
   const preview = buildProjectPreview(nodes, edges, { named: true })!;
   return { template, nodes, edges, preview, logos: logosOf(preview, 4) };
 }

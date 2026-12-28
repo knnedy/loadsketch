@@ -1,6 +1,5 @@
 import { NOTE_COLOR } from "@/lib/catalog/colors";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
-import { markersForDirection } from "@/lib/topology/markers";
 import type {
   AppEdge,
   AppNode,
@@ -54,7 +53,6 @@ const link = (
   source,
   target,
   data: { style: "sync", direction: "forward", ...data },
-  ...markersForDirection("forward"),
 });
 
 export const SPIKE: LoadProfile = {

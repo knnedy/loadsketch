@@ -24,7 +24,6 @@ import {
   MAX_SAVE_BYTES,
   MAX_SIZE,
 } from "./limits";
-import { markersForDirection } from "./markers";
 import type {
   AppEdge,
   AppNode,
@@ -178,7 +177,6 @@ function cleanEdge(edge: Raw): AppEdge {
     ...defined({
       sourceHandle: handle(edge.sourceHandle),
       targetHandle: handle(edge.targetHandle),
-      ...markersForDirection(data.direction),
     }),
     data,
   } as AppEdge;

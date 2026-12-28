@@ -1,7 +1,6 @@
 import { addEdge, reconnectEdge } from "@xyflow/react";
 import type { StateCreator } from "zustand";
 import { newEdge } from "@/lib/topology/connection";
-import { markersForDirection } from "@/lib/topology/markers";
 import type { TopologyEdgeData, AppEdge } from "@/lib/topology/types";
 import type {
   EdgeBreakerPatch,
@@ -65,13 +64,7 @@ export const createEdgesSlice =
     updateEdgeDirection: (id, direction) =>
       set({
         edges: get().edges.map((e) =>
-          e.id === id
-            ? {
-                ...e,
-                data: { ...e.data!, direction },
-                ...markersForDirection(direction),
-              }
-            : e,
+          e.id === id ? { ...e, data: { ...e.data!, direction } } : e,
         ),
       }),
     updateEdgeShare: (id, share) =>

@@ -6,7 +6,6 @@ import { isPart } from "./kinds";
 import { MAX_LABEL_LENGTH, MAX_NOTE_LENGTH } from "./limits";
 import { prepareSave, validateTopology } from "./io";
 import type { AppNode } from "./types";
-import { markersForDirection } from "./markers";
 
 const component = (id: string, extra: object = {}, data: object = {}) => ({
   id,
@@ -68,18 +67,14 @@ describe("validateTopology keeps what the app writes", () => {
         x: 0,
         y: 0,
       });
-      const edges = built.edges.map((item) => ({
-        ...item,
-        markerEnd: markersForDirection("forward").markerEnd,
-      }));
-      const saved = validateTopology({ nodes: built.nodes, edges });
+      const saved = validateTopology({ nodes: built.nodes, edges: built.edges });
       // Children are moved after their groups, so order is not compared.
       // A save also says how large its cards were.
       const sized = (built.nodes as AppNode[]).map((node) =>
         isPart(node) ? { ...node, ...cardSize(node.data) } : node,
       );
       expect(byId(saved.nodes)).toEqual(byId(sized));
-      expect(saved.edges).toEqual(edges);
+      expect(saved.edges).toEqual(built.edges);
     },
   );
 
@@ -106,8 +101,8 @@ describe("validateTopology drops what the app does not write", () => {
 
   it("removes unknown fields from edges", () => {
     expect(
-      edgeOf(edge({ animated: true, style: { stroke: "red" } }, { evil: 1 })),
-    ).toEqual(edge(markersFor("forward")));
+      edgeOf(edge({ animated: true, markerEnd: {}, style: { stroke: "red" } }, { evil: 1 })),
+    ).toEqual(edge());
   });
 
   it("takes the category from the catalog", () => {
@@ -134,7 +129,7 @@ describe("validateTopology drops what the app does not write", () => {
     expect(a.data.label).toBe("PostgreSQL");
     expect(n.data.text).toBe("");
     expect(edgeOf(edge({}, { style: "x", direction: 4, label: [] }))).toEqual(
-      edge(markersFor("forward")),
+      edge(),
     );
   });
 
@@ -209,6 +204,3 @@ describe("prepareSave", () => {
   });
 });
 
-function markersFor(direction: "forward") {
-  return { markerEnd: markersForDirection(direction).markerEnd };
-}

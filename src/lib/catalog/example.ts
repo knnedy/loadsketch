@@ -1,4 +1,3 @@
-import { markersForDirection } from "@/lib/topology/markers";
 import { isNote } from "@/lib/topology/kinds";
 import { buildProjectPreview } from "@/lib/topology/preview";
 import type { AppEdge, AppNode, InitialTopology } from "@/lib/topology/types";
@@ -12,10 +11,7 @@ export function exampleWithNote(id: string): { name: string; topology: InitialTo
   let next = 0;
   const built = buildTemplate(template, () => ++next, { x: 0, y: 0 });
   const nodes = built.nodes as AppNode[];
-  const edges = built.edges.map((edge) => ({
-    ...edge,
-    ...markersForDirection("forward"),
-  })) as AppEdge[];
+  const edges = built.edges as AppEdge[];
   return { name: template.name, topology: { nodes, edges } };
 }
 

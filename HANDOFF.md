@@ -161,8 +161,8 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** the rest of Stage 6 below. `0000_init` was made again with `rate_limits` in it, so the user has to
-empty their own database and migrate. Try the phone on a real one.
+**Next:** the rest of Stage 6 below. `0000_init` was made again with `rate_limits` in it, and the user has
+migrated their own database to it. Try the phone on a real one.
 
 ## Open issues by stage
 
@@ -203,6 +203,8 @@ Every issue found goes in the stage that will fix it. Details are in
   blocks, so pictures made there have none. Real Safari still has to be tried
 - [x] A sign-in form sent before the page was ready put the password in the address, and the cursor
   jumped back to the first field once it was
+- [x] Saved links had an empty arrowhead, which React Flow warned about. Links draw their own arrows, so
+  arrowheads are gone from what is saved
 - [ ] A long link label hides behind the cards when they are close
 - [x] Browser tests in `e2e/`, run with `pnpm test:browser`. They need `E2E_DATABASE_URL`, an empty
   database made for tests, and a build

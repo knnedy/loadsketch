@@ -4,7 +4,6 @@ import { buildTemplate } from "@/lib/catalog/templates";
 import { CARD } from "@/lib/topology/kinds";
 import { tidyLayout } from "@/lib/topology/tidy/layout";
 import type { IdCounters } from "../id-counters";
-import { markersForDirection } from "@/lib/topology/markers";
 import type { DiagramSlice, TopologyState } from "../types";
 
 const GAP = 96;
@@ -114,10 +113,7 @@ export const createDiagramSlice =
         nodes: [...get().nodes, ...placed],
         edges: [
           ...get().edges,
-          ...built.edges.map(
-            (edge) =>
-              ({ ...edge, ...markersForDirection("forward") }) as AppEdge,
-          ),
+          ...(built.edges as AppEdge[]),
         ],
       });
     },

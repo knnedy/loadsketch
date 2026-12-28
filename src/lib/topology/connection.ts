@@ -1,5 +1,4 @@
 import type { Connection, Edge } from "@xyflow/react";
-import { markersForDirection } from "./markers";
 import type { AppEdge } from "./types";
 
 // Marks a component dragged from the library onto the canvas.
@@ -13,7 +12,6 @@ export const newEdge = (
     id: `edge-${link.source}-${link.target}-${Date.now()}`,
     type: "component",
     data: { style: "sync", direction: "forward" },
-    ...markersForDirection("forward"),
   }) as AppEdge;
 
 export function isConnectionValid(
