@@ -26,13 +26,14 @@ export function SignInForm({ redirectTo }: { redirectTo: string }) {
         href={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}
         link="Create an account"
       />
-      <form onSubmit={submit} className="space-y-5">
+      {/* Sent before the page is ready, a password must not end up in its address. */}
+      <form method="post" onSubmit={submit} className="space-y-5">
         <AuthField
           id="email"
           label="Email"
           type="email"
           autoComplete="email"
-          autoFocus
+          first
           required
         />
         <AuthField

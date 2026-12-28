@@ -33,12 +33,13 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
         href={signIn}
         link="Sign in"
       />
-      <form onSubmit={submit} className="space-y-5">
+      {/* Sent before the page is ready, a password must not end up in its address. */}
+      <form method="post" onSubmit={submit} className="space-y-5">
         <AuthField
           id="name"
           label="Name"
           autoComplete="name"
-          autoFocus
+          first
           required
         />
         <AuthField

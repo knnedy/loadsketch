@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
@@ -87,15 +87,22 @@ export function AuthField({
   label,
   hint,
   type = "text",
+  first = false,
   ...props
-}: ComponentProps<"input"> & { id: string; label: string; hint?: ReactNode }) {
+}: ComponentProps<"input"> & { id: string; label: string; hint?: ReactNode; first?: boolean }) {
   const [shown, setShown] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  // Unlike `autoFocus`, it leaves someone alone who is typing already.
+  useEffect(() => {
+    if (first && document.activeElement === document.body) input.current?.focus();
+  }, [first]);
   const secret = type === "password";
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-medium">{label}</label>
       <div className="relative">
         <input
+          ref={input}
           id={id}
           name={id}
           type={secret && shown ? "text" : type}
