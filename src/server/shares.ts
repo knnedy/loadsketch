@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, projectShares, topologies } from "@/server/db/schema";
@@ -32,7 +33,7 @@ export async function getShareToken(userId: string, projectId: string) {
 
 // Public lookup: whoever holds the token may read the diagram, so this
 // returns only what the viewer needs and never selects the owner.
-export async function getSharedProject(token: string) {
+export const getSharedProject = cache(async (token: string) => {
   if (!TOKEN_PATTERN.test(token)) return null;
 
   const [row] = await db
@@ -51,4 +52,4 @@ export async function getSharedProject(token: string) {
   return row
     ? { ...row, nodes: makeRoom(row.nodes), run: sanitizeRunSettings(row.run) }
     : null;
-}
+});

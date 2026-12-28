@@ -7,11 +7,15 @@ import { UserMenu } from "@/features/auth/components/user-menu";
 import { importDesign } from "@/features/projects/actions/project-actions";
 import { ShareViewer } from "@/features/share/components/share-viewer";
 
-export const metadata: Metadata = {
-  title: "Shared diagram",
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export async function generateMetadata({ params }: PageProps<"/share/[token]">): Promise<Metadata> {
+  const project = await getSharedProject((await params).token);
+  return {
+    title: project?.name ?? "Shared design",
+    description: "A system designed in Loadsketch. Look around, run traffic through it, or make a copy.",
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
+}
 
 export default async function SharePage({
   params,

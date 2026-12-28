@@ -208,6 +208,7 @@ Every issue found goes in the stage that will fix it. Details are in
 - [x] A long link label hid behind the cards when they are close. It wraps to the space between them
 - [x] Browser tests in `e2e/`, run with `pnpm test:browser`. They need `E2E_DATABASE_URL`, an empty
   database made for tests, and a build
+- [x] Titles, descriptions, preview picture, sitemap and robots. What they say is in `src/lib/site.ts`
 - [ ] Check the first CI run on GitHub
 - [x] One slow test of the limits has its own time limit of 90 seconds
 - [x] The database connection is set up for many short-lived servers (`src/server/db/index.ts`)

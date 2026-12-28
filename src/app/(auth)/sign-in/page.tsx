@@ -4,7 +4,11 @@ import { getSession } from "@/server/session";
 import { getSafeRedirect } from "@/lib/safe-redirect";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 
-export const metadata: Metadata = { title: "Sign in | Loadsketch" };
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Open the systems you have designed.",
+  robots: { index: false },
+};
 
 export default async function SignInPage({
   searchParams,

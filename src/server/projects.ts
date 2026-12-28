@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, topologies } from "@/server/db/schema";
@@ -34,15 +35,16 @@ export async function listProjects(userId: string) {
   }));
 }
 
-export async function ownsProject(userId: string, projectId: string) {
-  if (!isUuid(projectId)) return false;
+// Null when it isn't there or isn't theirs.
+export const getProjectName = cache(async (userId: string, projectId: string) => {
+  if (!isUuid(projectId)) return null;
   const [row] = await db
-    .select({ id: projects.id })
+    .select({ name: projects.name })
     .from(projects)
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
     .limit(1);
-  return !!row;
-}
+  return row?.name ?? null;
+});
 
 export async function getProjectWithTopology(
   userId: string,

@@ -4,8 +4,11 @@ import { MoveDesign } from "@/features/projects/components/move-design";
 import { GuestWorkspace } from "@/features/workspace/components/guest-workspace";
 
 export const metadata: Metadata = {
-  title: "Design | Loadsketch",
-  description: "Draw a system and see where it breaks. No account needed.",
+  title: "Design a system",
+  description:
+    "Start from a finished design or an empty canvas. Add databases, caches and queues, link them, run traffic through them, and take the picture with you.",
+  // Examples open here too, and are not pages of their own.
+  alternates: { canonical: "/design" },
 };
 
 const one = (value: string | string[] | undefined) =>

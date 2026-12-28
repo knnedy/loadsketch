@@ -8,12 +8,12 @@ import { UserMenu } from "@/features/auth/components/user-menu";
 import { LiveStage } from "@/features/home/components/live-stage";
 import { Systems } from "@/features/home/components/systems";
 import { componentCatalog } from "@/lib/catalog/components";
+import { SITE } from "@/lib/site";
 import { findUser } from "@/server/session";
 
 export const metadata: Metadata = {
-  title: "Loadsketch: design a system and see where it breaks",
-  description:
-    "Draw a system on a canvas, run traffic through it and see what breaks first.",
+  title: { absolute: SITE.title },
+  alternates: { canonical: "/" },
 };
 
 export default async function Home() {
@@ -67,10 +67,18 @@ export default async function Home() {
         <Systems signedIn={!!user} />
       </main>
       <footer className="border-t">
-        <p className="mx-auto max-w-440 px-5 py-6 text-ui leading-5 text-pretty text-muted-foreground sm:px-8">
-          Runs model average traffic, not single requests, so treat the numbers
-          as estimates.
-        </p>
+        <div className="mx-auto flex max-w-440 flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-6 text-ui leading-5 text-pretty text-muted-foreground sm:px-8">
+          <p>
+            Runs model average traffic, not single requests, so treat the
+            numbers as estimates.
+          </p>
+          <p>
+            Made by{" "}
+            <a href={SITE.author.url} className="font-medium text-foreground underline decoration-(--line) underline-offset-3 hover:decoration-foreground">
+              {SITE.author.name}
+            </a>
+          </p>
+        </div>
       </footer>
     </>
   );
