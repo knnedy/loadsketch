@@ -6,8 +6,8 @@ export const FIT = {
   padding: { x: "5%", top: "76px", bottom: "96px" },
 } as const;
 
-// Below this a card is too small to read, so the diagram isn't shrunk to fit.
-export const READABLE = 0.55;
+// Below this not even a simple card can be read, so the diagram isn't shrunk to fit.
+export const READABLE = 0.5;
 // Large enough to read a card, for windows too narrow to show a whole design.
 export const READING = 0.64;
 // The bar at the bottom.

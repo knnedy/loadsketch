@@ -11,7 +11,7 @@ import {
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { inkOf, paperOf } from "@/lib/catalog/colors";
 import type { TopologyNoteData } from "@/lib/topology/types";
-import { useFar } from "../hooks/use-far";
+import { useDetail } from "../hooks/use-detail";
 import { NoteEditor } from "./note-editor";
 import { titleOf, toggleTask } from "./note-tasks";
 import { NoteToolbar } from "./note-toolbar";
@@ -29,7 +29,7 @@ export const NoteNode = memo(function NoteNode({
   const editing = useTopologyStore((s) => s.writing === id);
   const write = useTopologyStore((s) => s.write);
   const readOnly = useTopologyStore((s) => s.readOnly);
-  const far = useFar();
+  const far = useDetail() === "logo";
   const empty = !data.text.trim();
 
   const tick = (event: MouseEvent<HTMLElement>) => {

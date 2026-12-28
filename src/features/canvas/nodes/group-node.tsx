@@ -12,7 +12,7 @@ import { useGroupNow } from "@/features/run/use-group-now";
 import { inkOf, paperOf } from "@/lib/catalog/colors";
 import type { TopologyGroupData } from "@/lib/topology/types";
 import { perSecond } from "@/lib/simulation/recording";
-import { useFar } from "../hooks/use-far";
+import { useDetail } from "../hooks/use-detail";
 import { EditableName } from "../components/editable-name";
 
 const words = { hot: "Losing requests", warm: "Close to its limit" };
@@ -25,7 +25,7 @@ export const GroupNode = memo(function GroupNode({
   const readOnly = useTopologyStore((s) => s.readOnly);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
   const { inflow = 0, worst } = useGroupNow(id) ?? {};
-  const far = useFar();
+  const far = useDetail() !== "full";
   return (
     <>
       <NodeResizer

@@ -18,6 +18,15 @@
   background: var(--canvas);
   border-style: dashed;
 }
+/* What a card shows at another distance fades in, but not in a saved picture. */
+.react-flow .face {
+  transition: opacity var(--normal) ease;
+}
+.react-flow:not([data-drawing]) .face {
+  @starting-style {
+    opacity: 0;
+  }
+}
 .react-flow .is-selected.is-selected {
   border-color: var(--primary);
   border-style: solid;

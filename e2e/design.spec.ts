@@ -47,3 +47,13 @@ test("a run leaves the design where it is, and the results open on request", asy
   await page.getByRole("button", { name: "Close settings" }).click();
   await expect.poll(view).toBe(before);
 });
+
+test("cards say less, but larger, from further away", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  const card = cards(page).filter({ hasText: "PostgreSQL" });
+  await expect(card).toContainText("Up to 300/s");
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await expect(card).toContainText("300/sat most");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(card).toContainText("53%busy");
+});

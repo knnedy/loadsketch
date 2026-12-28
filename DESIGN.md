@@ -95,7 +95,9 @@ and **Stop** goes back to the design.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
   can run it, change the traffic and take things down, in their own tab.
   **Make a copy** gives them what is on their screen, to change as their own.
-- Zoomed out, a card keeps only its logo and its name or problem, drawn larger.
+- Below 80% a card shows its logo, its name and one figure with a word for it, all drawn
+  larger: "53% busy", "180/s lost", and "1K/s at most" before a run. Below 45% only the logo
+  is left, and the card's colour still says how it is doing.
 
 ## The projects page
 

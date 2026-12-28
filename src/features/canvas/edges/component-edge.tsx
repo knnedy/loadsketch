@@ -10,7 +10,7 @@ import {
 import type { TopologyEdgeData } from "@/lib/topology/types";
 import { perSecond } from "@/lib/simulation/recording";
 import { useRun, useShare } from "@/features/run/run-provider";
-import { useFar } from "../hooks/use-far";
+import { useDetail } from "../hooks/use-detail";
 import { useEdgeRoute } from "./edge-routes";
 
 type LinkEdge = Edge<TopologyEdgeData, "component">;
@@ -57,7 +57,7 @@ export const ComponentEdge = memo(function ComponentEdge({
   const now = useRun((s) => s.run.frames[s.second - 1]?.edges[id]);
   const queued = useRun((s) => s.parts.get(source)?.role === "queue");
   const playing = useRun((s) => s.playing);
-  const far = useFar();
+  const detail = useDetail();
   const [hover, setHover] = useState(false);
   const { share } = useShare(id);
   const { path, labelX, labelY } = useEdgeRoute({
@@ -115,10 +115,10 @@ export const ComponentEdge = memo(function ComponentEdge({
       {direction === "bidirectional" && (
         <Arrow x={sourceX} y={sourceY} side={sourcePosition} hot={hot} />
       )}
-      {!far && (chip.length > 0 || open || probing) && (
+      {detail !== "logo" && (chip.length > 0 || open || probing) && (
         <EdgeLabelRenderer>
           <div
-            className="pointer-events-none absolute flex w-max flex-col items-center gap-1 text-center text-xs hyphens-auto wrap-anywhere"
+            className={`pointer-events-none absolute flex w-max flex-col items-center gap-1 text-center hyphens-auto wrap-anywhere ${detail === "simple" ? "text-sm" : "text-xs"}`}
             style={{
               maxWidth,
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

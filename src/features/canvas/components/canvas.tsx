@@ -174,6 +174,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
             elevateEdgesOnSelect={false}
             // Cards off screen would still redraw every second of a run.
             onlyRenderVisibleElements={!drawAll}
+            data-drawing={drawAll ?? undefined}
             minZoom={0.15}
             maxZoom={2}
             fitView

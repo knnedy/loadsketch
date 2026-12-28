@@ -20,10 +20,10 @@ import {
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { cardOf, lookOf } from "@/lib/topology/kinds";
 import { readingOf } from "@/lib/simulation/recording";
+import { glanceOf } from "@/lib/simulation/glance";
 import { setupOf } from "@/lib/simulation/setup";
-import { useFar } from "../hooks/use-far";
+import { useDetail } from "../hooks/use-detail";
 
-// From far away a card keeps only its logo, name and state, drawn larger.
 export const ComponentNode = memo(function ComponentNode({
   id,
   data,
@@ -31,7 +31,7 @@ export const ComponentNode = memo(function ComponentNode({
 }: NodeProps<Node<TopologyNodeData, "component">>) {
   const frames = useRun((s) => s.run.frames);
   const { config, now } = useNow(id);
-  const far = useFar();
+  const detail = useDetail();
   const { icon, kind, type, preset } = lookOf(data);
   const running = useTopologyStore((s) => s.running);
   const part = useRun((s) => s.parts.get(id));
@@ -42,6 +42,9 @@ export const ComponentNode = memo(function ComponentNode({
   const source = preset === "client";
   const copies = now?.copies ?? config?.instances ?? 1;
   const starting = now?.starting ?? 0;
+  // The run's own numbers while there is one, and what it is set to otherwise.
+  const plan = running ? config : part;
+  const glance = plan && (!running || now) ? glanceOf(plan, now) : null;
 
   return (
     <div
@@ -50,13 +53,27 @@ export const ComponentNode = memo(function ComponentNode({
       style={cardOf(preset)}
       className={`node card flex flex-col rounded-xl border bg-card p-2.5 ${selected ? "is-selected" : ""}`}>
       {!source && <Handle id="in" type="target" position={Position.Left} />}
-      {far ? (
-        <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
-          <Tile icon={icon} kind={kind} size={44} />
-          <span
-            className={`w-full truncate text-xl leading-5.5 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
-            {alert ? reading?.value : data.label}
-          </span>
+      {detail === "logo" ? (
+        <div className="face grid h-full place-items-center">
+          <Tile icon={icon} kind={kind} size={72} />
+          <span className="sr-only">{data.label}</span>
+        </div>
+      ) : detail === "simple" ? (
+        <div className="face flex h-full flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <Tile icon={icon} kind={kind} size={38} />
+            {glance && (
+              <div className="min-w-0 text-right whitespace-nowrap">
+                <div className={`text-xl leading-5.5 font-semibold ${alert ? "text-(--health-text)" : ""}`}>
+                  {glance.value}
+                </div>
+                <div className="text-sm leading-4 text-muted-foreground">{glance.unit}</div>
+              </div>
+            )}
+          </div>
+          <div title={data.label} className="-mb-1 line-clamp-2 pb-1 text-xl leading-5 font-semibold tracking-[-0.015em] break-words">
+            {data.label}
+          </div>
         </div>
       ) : !running ? (
         <>

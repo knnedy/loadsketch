@@ -47,6 +47,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
   titles of windows, `text-xl` (20px) for figures and headings, `text-title` (28px) and
   `text-display` (36 to 48px) for the title of a page. `text-hero` is only for the home page.
 - **On the canvas:** `text-tiny` (11px) and `text-name` (13px), because it is zoomed.
+  Cards further away use `text-xl` and `text-sm`.
 - **Corners:** `sm` 6px for small things, `md` 8px inside a button or a menu, `lg` 10px for buttons and
   fields, `xl` 16px for cards and panels, `2xl` 20px for groups and large pictures. `xs` is for marks.
 - **Shadows:** `low` lies on the canvas, `high` floats or is being dragged, `knob` slides.
