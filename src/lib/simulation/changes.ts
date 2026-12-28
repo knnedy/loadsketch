@@ -42,7 +42,8 @@ const parts: Row<SimNode>[] = [
   { name: "removes extras after", of: (n) => seconds(n.quietS), matters: scales },
   { name: "answers itself", of: (n) => share(n.hitRatio) },
   { name: "can keep waiting", of: (n) => or("none", number)(n.buffer) },
-  { name: "gives up after", of: (n) => or("never", time)(n.timeoutMs) },
+  { name: "waits in line at most", of: (n) => or("no limit", time)(n.timeoutMs) },
+  { name: "holds at once", of: (n) => or("no limit", number)(n.atOnce) },
   { name: "rate limit", of: (n) => or("off", rate)(n.rateLimit) },
   { name: "burst", of: (n) => or("auto", number)(n.rateBurst), matters: (n) => n.rateLimit > 0 },
   { name: "time per request", of: (n) => time(n.latencyMs) },
@@ -54,6 +55,7 @@ const waits = (edge: SimEdge) => edge.mode === "sync";
 const links: Row<SimEdge>[] = [
   { name: "after sending", of: (e) => (waits(e) ? "waits" : "moves on") },
   { name: "used by", of: (e) => share(e.share) },
+  { name: "gives up after", of: (e) => or("never", time)(e.timeoutMs), matters: waits },
   { name: "tries again", of: (e) => or("never", (n) => `${n}×`)(e.retries), matters: waits },
   { name: "waits before retrying", of: (e) => time(e.backoffMs), matters: (e) => waits(e) && e.retries > 0 },
   { name: "circuit breaker", of: (e) => or("off", share)(e.breakerThreshold), matters: waits },

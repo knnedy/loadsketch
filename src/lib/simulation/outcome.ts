@@ -5,6 +5,7 @@ import {
   mixture,
   repeat,
   sum,
+  within,
   type Moments,
 } from "./latency-estimate";
 
@@ -76,6 +77,26 @@ export function together(calls: Outcome[]): Outcome {
       ),
     };
   });
+}
+
+// A caller that waits `ms` at most. `good` and `bad` are the shares of answers and
+// failures that come in time. Everything later counts as failed.
+export function givingUp(
+  call: Outcome,
+  ms: number,
+  { good, bad }: { good: number; bad: number },
+): Outcome {
+  if (good >= 1 && bad >= 1) return call;
+  const ok = call.ok * good;
+  const known = (1 - call.ok) * bad;
+  return {
+    ok,
+    good: within(call.good, ms).moments,
+    bad: mixture([
+      { weight: known, moments: within(call.bad, ms).moments },
+      { weight: Math.max(0, 1 - ok - known), moments: constant(ms) },
+    ]),
+  };
 }
 
 // A call that is tried again after each failure, with one more attempt and one

@@ -32,6 +32,7 @@ export type Key =
   | "hitRatio"
   | "buffer"
   | "timeoutMs"
+  | "atOnce"
   | "rateLimit"
   | "rateBurst"
   | "latencyMs"
@@ -49,7 +50,8 @@ export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   instances: { label: "Copies", hint: "They share the work.", min: 1, max: 20, limit: 10000, counts: true },
   hitRatio: { label: "Answers itself", hint: "The rest goes on to what's behind it.", unit: "%", min: 0, max: 100, factor: 100 },
   buffer: { label: "Can keep waiting", hint: "Past this, requests are refused.", scale: "double", min: 0, max: 160000, limit: MANY, off: "None", start: 1000 },
-  timeoutMs: { label: "Gives up after", hint: "Requests that wait longer than this fail.", unit: "ms", scale: "double", min: 0, max: 60000, off: "Never", start: 1000 },
+  atOnce: { label: "Holds at once", hint: "Requests each copy can have open, also while it waits for others.", scale: "double", min: 0, max: 10000, limit: 1_000_000, off: "No limit", start: 100 },
+  timeoutMs: { label: "Waits in line at most", hint: "Requests that are not started by then fail.", unit: "ms", scale: "double", min: 0, max: 60000, off: "No limit", start: 1000 },
   rateLimit: { label: "Rate limit", hint: "Refuses anything above this, before it takes up room.", unit: "/s", scale: "double", min: 0, max: 160000, limit: MANY, off: "Off", start: 1000 },
   rateBurst: { label: "Burst", hint: "Requests let through at once after a quiet moment.", scale: "double", min: 0, max: 160000, limit: MANY, off: "Auto" },
   maxInstances: { label: "At most", hint: "It never adds more.", min: 1, max: 50, limit: 10000, counts: true },
@@ -72,7 +74,7 @@ const main: Record<PresetKey, Key[]> = {
   queue: ["capacity", "buffer"],
   external: ["latencyMs", "failRate"],
 };
-const every: Key[] = ["buffer", "timeoutMs", "rateLimit", "rateBurst", "latencyMs", "failRate"];
+const every: Key[] = ["atOnce", "buffer", "timeoutMs", "rateLimit", "rateBurst", "latencyMs", "failRate"];
 
 // A published rate limit is the first thing to know about a service.
 const mainOf = (preset: PresetKey, base: SimNode) =>
@@ -87,7 +89,7 @@ function moreOf(preset: PresetKey, data: TopologyNodeData, base: SimNode) {
     if (mainOf(preset, base).includes(key)) return false;
     if (key === "rateBurst") return !!(data.rateLimit ?? base.rateLimit);
     if (preset === "external") return key === "rateLimit";
-    if (preset === "queue") return key !== "latencyMs";
+    if (preset === "queue") return key !== "latencyMs" && key !== "atOnce";
     // Nothing waits without a waiting line, so nothing can give up.
     if (key === "timeoutMs") return !!(data.buffer ?? base.buffer);
     return true;
@@ -231,7 +233,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const running = useTopologyStore((s) => s.running);
   const { edit } = useDiagram();
   const { preset, kind } = lookOf(data);
-  const base = baseOf(data.componentId, data.category);
+  const base = baseOf(data.componentId, data.category, data);
   const source = preset === "client";
   const choosesLinks = source || preset === "loadBalancer" || preset === "compute" || preset === "gateway";
   const more = moreOf(preset, data, base);

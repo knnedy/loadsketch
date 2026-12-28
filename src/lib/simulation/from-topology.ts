@@ -42,6 +42,7 @@ function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
       failRate: data.failRate,
       rps: data.rps,
       timeoutMs: data.timeoutMs,
+      atOnce: data.atOnce,
       rateLimit: data.rateLimit,
       rateBurst: data.rateBurst,
       // Only servers and workers offer it.
@@ -81,6 +82,7 @@ export function fromTopology(
       share: numberOrUndefined(edge.data?.share),
       retries: numberOrUndefined(edge.data?.retries),
       backoffMs: numberOrUndefined(edge.data?.backoffMs),
+      timeoutMs: numberOrUndefined(edge.data?.timeoutMs),
       breakerThreshold: numberOrUndefined(edge.data?.breakerThreshold),
       breakerCooldownMs: numberOrUndefined(edge.data?.breakerCooldownMs),
     });

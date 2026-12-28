@@ -13,7 +13,7 @@ const VISIBLE_RATE = 0.5;
 // The share of jobs that has to fail before it is part of the reason.
 const NOTICEABLE = 0.1;
 
-export type Cause = "down" | "limit" | "timeout" | "full" | "errors";
+export type Cause = "down" | "limit" | "timeout" | "full" | "late" | "errors";
 export type Target = { kind: "node" | "edge"; id: string };
 
 export interface Problem {
@@ -88,6 +88,45 @@ function whyNotEnough(config: SimNode, run: Run, second: number) {
   if (copies >= mostCopies(config)) return `${peak} It already had its most, ${has}.`;
   if (most <= copies) return `${peak} It had ${has}. No new copy was ready before the end.`;
   return `It adds copies by itself, but new ones take time to start. ${count(refused)} requests were lost.`;
+}
+
+// Follows calls to whatever keeps them waiting longest.
+function whatIsSlow(id: string, { nodes, edges }: SimGraph, frame: Frame): string {
+  const configs = new Map(nodes.map((node) => [node.id, node]));
+  let at = id;
+  for (const seen = new Set([id]); ; seen.add(at)) {
+    const slowest = edges
+      .filter((edge) => edge.source === at && edge.share > 0 && !isAsyncEdge(edge, configs.get(at)))
+      .map(({ target }) => ({ target, ms: frame.nodes[target].latencyMs }))
+      .sort((a, b) => b.ms - a.ms)[0];
+    // Its own time is more than that of anything it calls.
+    if (!slowest || seen.has(slowest.target)) return at;
+    if (at !== id && frame.nodes[at].ownLatencyMs >= slowest.ms) return at;
+    at = slowest.target;
+  }
+}
+
+const ALL_TAKEN = 0.95;
+
+// Every place is taken by a request that waits for something else, while the
+// component itself could do more.
+const isStuck = (config: SimNode, now: NodeFrame) =>
+  now.held !== undefined &&
+  now.places !== undefined &&
+  now.held >= now.places * ALL_TAKEN &&
+  now.served < limitOf(config, now) * ALL_TAKEN;
+
+function whyStuck(config: SimNode, run: Run, second: number, nameOf: (id: string) => string) {
+  const frame = run.frames[second - 1];
+  const now = frame.nodes[config.id];
+  const slow = whatIsSlow(config.id, run.graph, frame);
+  const places = count(now.places!);
+  if (slow === config.id) {
+    return `It can hold ${places} requests at once and each takes ${formatLatency(now.ownLatencyMs)}, so it finishes ${perSecond(now.served)} at most.`;
+  }
+  const { latencyMs } = frame.nodes[slow];
+  // The cause comes first, because a narrow window cuts off the end.
+  return `Waiting for ${nameOf(slow)} takes up all ${places} requests it can hold at once. ${nameOf(slow)} takes ${formatLatency(latencyMs)} to answer.`;
 }
 
 // Follows failed calls to where they start.
@@ -191,8 +230,14 @@ function explain(
     ],
     full: [
       `${name} runs out of room at ${clock(second)}`,
-      scales(config) ? whyNotEnough(config, run, second) : whyFull(config, offered, second),
+      isStuck(config, run.frames[second - 1].nodes[node.id])
+        ? whyStuck(config, run, second, nameOf)
+        : scales(config)
+          ? whyNotEnough(config, run, second)
+          : whyFull(config, offered, second),
     ],
+    // Said about the link, in `gaveUp`.
+    late: ["", ""],
     errors: [
       `${name} fails some requests`,
       `It is set to fail ${Math.round(config.failRate * 1000) / 10}% of requests, however busy it is.`,
@@ -213,11 +258,43 @@ function explain(
   };
 }
 
+// Callers that stopped waiting for an answer that did come.
+function gaveUp(run: Run, nameOf: (id: string) => string) {
+  const { frames, graph } = run;
+  return graph.edges
+    .map((edge) => {
+      const late = frames.map(({ edges }) => edges[edge.id].late ?? 0);
+      const second = late.findIndex((value) => value >= VISIBLE_RATE) + 1;
+      return { edge, second, total: late.reduce((sum, value) => sum + value, 0) };
+    })
+    .filter(({ second }) => second > 0)
+    .map(({ edge, second, total }) => {
+      const { source, target, timeoutMs } = edge;
+      const worst = frames.reduce((most, frame) =>
+        (frame.edges[edge.id].late ?? 0) > (most.edges[edge.id].late ?? 0) ? frame : most,
+      );
+      const slow = whatIsSlow(target, graph, worst);
+      const busy = worst.nodes[slow].utilization >= NEAR_LIMIT;
+      const because = slow === target ? "" : ` because of ${nameOf(slow)}`;
+      const problem: Problem = {
+        id: target,
+        second,
+        cause: "late",
+        title: `${nameOf(source)} gives up on ${nameOf(target)} at ${clock(second)}`,
+        why: `It waits ${formatLatency(timeoutMs)} at most, and ${count(total)} answers came later than that${because}. The work was done for nothing.`,
+        fix: busy ? { kind: "grow", id: slow } : null,
+      };
+      return { edge, total, problem };
+    })
+    .sort((a, b) => a.problem.second - b.problem.second || b.total - a.total);
+}
+
 const shortly: Record<Cause, (node: NodeSummary) => string> = {
   down: (node) => `Down for ${clock(node.downSeconds)}`,
   limit: (node) => `Turned away ${count(node.limited)}`,
   timeout: (node) => `${count(node.timedOut)} gave up waiting`,
   full: (node) => `Lost ${count(node.refused)}`,
+  late: () => "Answered too late",
   errors: (node) => `Failed ${count(node.refused)}`,
 };
 
@@ -252,7 +329,16 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
           Number(b.problem.cause === "errors") ||
         a.problem.second - b.problem.second,
     );
-  const [first, ...others] = failing;
+  const late = gaveUp(run, name);
+  const [firstFailing, ...restFailing] = failing;
+  // Whichever came first led to the other.
+  const lateFirst =
+    late.length > 0 &&
+    (!firstFailing ||
+      firstFailing.problem.cause === "errors" ||
+      late[0].problem.second < firstFailing.problem.second);
+  const first = lateFirst ? undefined : firstFailing;
+  const others = lateFirst ? failing : restFailing;
   const failed = new Set(failing.map(({ node }) => node.id));
 
   const notes: Note[] = others.map(({ node, problem }) => ({
@@ -262,6 +348,15 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
     text: `${shortly[problem.cause](node)} from ${clock(problem.second)}`,
     tone: "hot",
   }));
+  for (const { edge, total, problem } of late.slice(lateFirst ? 1 : 0)) {
+    notes.push({
+      target: { kind: "edge", id: edge.id },
+      second: problem.second,
+      name: `Calls to ${name(edge.target)}`,
+      text: `${count(total)} answered too late from ${clock(problem.second)}`,
+      tone: "hot",
+    });
+  }
   const warm = (id: string, second: number, text: string) =>
     notes.push({
       target: { kind: "node", id },
@@ -341,15 +436,18 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   // Refusals count every try, so what was lost is counted from the answers.
   const lost = Math.max(0, summary.generated - summary.succeeded) + summary.lost;
   const saved = lost < WORTH_NOTING && summary.retried >= WORTH_NOTING;
-  const problem =
-    first?.problem.cause === "errors" && saved
-      ? {
-          ...first.problem,
-          covered: true,
-          title: `${name(first.node.id)} fails some calls, but nothing is lost`,
-          why: `${first.problem.why} Those are tried again, and that saved every request.`,
+  const main = lateFirst ? late[0].problem : first?.problem;
+  const covered = main && ["errors", "late"].includes(main.cause) && saved;
+  const problem = covered
+    ? main.cause === "late"
+      ? { ...main, covered, why: `${main.why} The calls were tried again, and that saved every request.` }
+      : {
+          ...main,
+          covered,
+          title: `${name(main.id)} fails some calls, but nothing is lost`,
+          why: `${main.why} Those are tried again, and that saved every request.`,
         }
-      : (first?.problem ?? null);
+    : (main ?? null);
   return {
     problem,
     notes,

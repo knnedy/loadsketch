@@ -48,6 +48,8 @@ const nodeArb = fc.record({
   timeoutMs: fc.constantFrom(0, 0, 200, 1000, 5000, 20_000),
   rateLimit: fc.constantFrom(0, 0, 0, 10, 100, 1000, 5000),
   rateBurst: fc.constantFrom(0, 0, 50, 500),
+  atOnce: fc.constantFrom(0, 0, 1, 10, 200),
+  latencyMs: fc.constantFrom(0, 5, 50, 800, 5000),
 });
 
 const edgeArb = fc.record({
@@ -57,6 +59,7 @@ const edgeArb = fc.record({
   sharePercent: fc.integer({ min: 0, max: 100 }),
   retries: fc.constantFrom(0, 0, 1, 2, 3, 5),
   backoffMs: fc.integer({ min: 0, max: 2000 }),
+  timeoutMs: fc.constantFrom(0, 30_000, 100, 1000),
   breakerThreshold: fc.constantFrom(0, 0, 0.3, 0.5, 0.9),
   breakerCooldownMs: fc.constantFrom(100, 1000, 5000),
 });
@@ -90,6 +93,8 @@ const scenarioArb = fc
           timeoutMs: node.timeoutMs,
           rateLimit: node.rateLimit,
           rateBurst: node.rateBurst,
+          atOnce: node.atOnce,
+          latencyMs: node.latencyMs,
         },
       })),
     ];
@@ -113,6 +118,7 @@ const scenarioArb = fc
         share: edge.sharePercent / 100,
         retries: edge.retries,
         backoffMs: edge.backoffMs,
+        timeoutMs: edge.timeoutMs,
         breakerThreshold: edge.breakerThreshold,
         breakerCooldownMs: edge.breakerCooldownMs,
       });
@@ -512,6 +518,28 @@ describe("engine invariants", () => {
           expect(moved.get(edge.id)!).toBeLessThanOrEqual(
             most * edgeShare(edge, source) + tolerance(most),
           );
+        }
+      }
+    });
+  });
+});
+
+describe("places and giving up", () => {
+  it("never holds more requests than there are places, and only late answers are thrown away", () => {
+    check((graph, frames) => {
+      const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+      for (const frame of frames) {
+        for (const [id, { held, places }] of Object.entries(frame.nodes)) {
+          if (held === undefined || places === undefined) continue;
+          expectNonNegative(held);
+          expect(places).toBe(nodes.get(id)!.atOnce * nodes.get(id)!.instances);
+          expect(held).toBeLessThanOrEqual(places + tolerance(places));
+        }
+        for (const edge of graph.edges) {
+          const { late = 0, failed, flow } = frame.edges[edge.id];
+          expectNonNegative(late);
+          expect(late).toBeLessThanOrEqual(failed + tolerance(flow));
+          if (edge.timeoutMs === 0) expect(late).toBe(0);
         }
       }
     });

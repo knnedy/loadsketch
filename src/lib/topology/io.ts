@@ -2,6 +2,7 @@ import { componentCatalog } from "@/lib/catalog/components";
 import { GROUP_COLORS, inkOf, NOTE_COLOR } from "@/lib/catalog/colors";
 import {
   sanitizeBackoff,
+  sanitizePatience,
   sanitizeBreakerCooldown,
   sanitizeBreakerThreshold,
   sanitizeOverrides,
@@ -171,6 +172,7 @@ function cleanEdgeData(data: Raw): TopologyEdgeData {
       share: sanitizeShare(data.share),
       retries: sanitizeRetries(data.retries),
       backoffMs: sanitizeBackoff(data.backoffMs),
+      timeoutMs: sanitizePatience(data.timeoutMs),
       breakerThreshold: sanitizeBreakerThreshold(data.breakerThreshold),
       breakerCooldownMs: sanitizeBreakerCooldown(data.breakerCooldownMs),
     }),

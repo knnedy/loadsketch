@@ -34,6 +34,7 @@ export type NodeConfigPatch = Partial<
     | "failRate"
     | "rps"
     | "timeoutMs"
+    | "atOnce"
     | "rateLimit"
     | "rateBurst"
     | "maxInstances"
@@ -70,7 +71,7 @@ export interface NodesSlice {
 }
 
 export type EdgeRetryPatch = Partial<
-  Pick<TopologyEdgeData, "retries" | "backoffMs">
+  Pick<TopologyEdgeData, "retries" | "backoffMs" | "timeoutMs">
 >;
 
 export type EdgeBreakerPatch = Partial<

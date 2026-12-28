@@ -327,6 +327,37 @@ function doneWithin({ mean, variance }: Group, ms: number): number {
   return Math.min(gamma, normalP(Math.log(ms / usual) / Math.sqrt(Math.log(1 + spread))));
 }
 
+// Beyond this many deviations over the mean, nothing is left.
+const FAR = 15;
+
+// The share that is done within `ms`, and how long those take.
+export function within(moments: Moments, ms: number): { share: number; moments: Moments } {
+  const all = groupsOf(moments);
+  if (all.every(({ mean, variance }) => mean + FAR * Math.sqrt(variance) <= ms)) {
+    return { share: 1, moments };
+  }
+  const parts = all.map((group) => {
+    const { mean, variance } = group;
+    if (!(variance > mean * mean * DETERMINISTIC)) {
+      return { weight: mean <= ms ? group.share : 0, moments: { mean, variance } };
+    }
+    const shape = (mean * mean) / variance;
+    const x = (ms * mean) / variance;
+    const done = gammaP(shape, x);
+    if (!(done > EPSILON)) return { weight: 0, moments: ZERO };
+    const first = (mean * gammaP(shape + 1, x)) / done;
+    const second = ((variance + mean * mean) * gammaP(shape + 2, x)) / done;
+    return {
+      weight: group.share * done,
+      moments: { mean: first, variance: Math.max(0, second - first * first) },
+    };
+  });
+  return {
+    share: Math.min(1, parts.reduce((sum, { weight }) => sum + weight, 0)),
+    moments: mixture(parts),
+  };
+}
+
 // The answer lies between the fastest and the slowest group's own.
 function groupedQuantile(groups: Group[], p: number): number {
   const each = groups.map(({ mean, variance }) => quantile({ mean, variance }, p));

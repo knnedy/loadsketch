@@ -152,6 +152,10 @@ export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: Co
   const line = !source && !queue && showsLimit(run.frames, config);
   const facts = [
     ...(config.buffer ? [{ name: "Waiting", value: formatRateCompact(now?.queue ?? 0) }] : []),
+    // Only worth a line once it could run out.
+    ...(now?.places && now.held! >= now.places / 2
+      ? [{ name: "Held at once", value: `${formatRateCompact(Math.round(now.held!))} of ${formatRateCompact(now.places)}` }]
+      : []),
     ...(latency
       ? [
           { name: "Typical answer", value: formatLatency(latency.p50) },

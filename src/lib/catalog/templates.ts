@@ -24,6 +24,7 @@ export type TemplateConfig = Partial<
     | "failRate"
     | "rps"
     | "timeoutMs"
+    | "atOnce"
     | "rateLimit"
     | "rateBurst"
     | "maxInstances"
@@ -40,6 +41,7 @@ export type TemplateEdgeConfig = Partial<
     | "share"
     | "retries"
     | "backoffMs"
+    | "timeoutMs"
     | "breakerThreshold"
     | "breakerCooldownMs"
   >

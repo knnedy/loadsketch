@@ -106,7 +106,7 @@ they were lost and the queue stayed empty. Now (`src/lib/simulation/handover.ts`
   line. It keeps its place, so a full queue refuses new messages first.
 - **Left out:** real queues wait a while before trying again (30 s by default in SQS),
   and can set a job aside after a number of tries. Here it is tried again at once, for
-  as long as it takes. A worker also does not slow down when what it calls is slow.
+  as long as it takes.
 
 ## Response times, December 2026
 
@@ -144,3 +144,26 @@ wait for the call that is slowest on average, which is too short.
 
 Tests hold eight such designs within 10% at all three points. A run of 500 components
 takes about a quarter longer, 9 s against 7 s, on a design made to be hard.
+
+## Slow calls, December 2026
+
+A slow database used to slow down nothing in front of it, and callers waited forever.
+
+- **Holds at once** (`atOnce`, `src/lib/simulation/hold.ts`). A request takes a place from
+  the moment work on it starts until everything it called has answered. When all places
+  are taken, new requests wait in line and then are refused, however little work there is.
+  The default grows with the capacity and time per request, unless someone sets it.
+- **Gives up after** (`timeoutMs` of a link, 30 seconds by default). Then the call has
+  failed for the caller and may be tried again. The other side still does the work.
+- A failed call is tried again only after the caller knows that it failed.
+- How long calls take is measured twice a second and used from then on, so an effect
+  arrives up to half a second late. Whether requests succeed is worked out every tick.
+
+Tests hold nine such designs within 2.5 points of the reference on success and 15% on
+response times. One is a database with room to spare that stays down for good, because
+callers give up and try again. The engine shows that too.
+
+**Left out:** callers that give up while the other side still has the request in line do
+not take it out of that line. Requests that wait in a queue have their own time limit.
+Autoscaling looks at work and not at places, like the CPU rule of Kubernetes, so a server
+that is full of waiting requests adds no copies.

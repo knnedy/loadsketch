@@ -170,6 +170,14 @@ describe("what the template notes promise", () => {
     expect(summary!.successRate).toBeGreaterThan(0.999);
   });
 
+  it.each(templates.map((item) => item.id))("%s has no line that keeps growing at first", (id) => {
+    const { frames, graph } = run(id, STEADY);
+    for (const node of graph.nodes) {
+      const [early, late] = [150, 300].map((second) => frames[second - 1].nodes[node.id].queue);
+      expect(late).toBeLessThanOrEqual(early + 1);
+    }
+  });
+
   // Two are about a service that fails now and then, whatever the traffic.
   it.each(templates.map((item) => item.id))("%s loses nothing at first", (id) => {
     expect(["errors", undefined]).toContain(run(id, STEADY).cause);
@@ -300,12 +308,12 @@ describe("what the template notes promise", () => {
     expect(down.peak("TimescaleDB", refused)).toBe(0);
   });
 
-  it("resilient: at 80% errors, retries almost triple the calls", () => {
+  it("resilient: at 80% errors, retries more than double the calls", () => {
     const { peak } = run("resilient-api", STEADY, {
       change: { Twilio: { failRate: 0.8 } },
     });
     const calls = peak("Twilio", (frame) => frame.offered) / 40;
-    expect(calls).toBeGreaterThan(2.5);
-    expect(calls).toBeLessThan(3.2);
+    expect(calls).toBeGreaterThan(2.2);
+    expect(calls).toBeLessThan(3);
   });
 });

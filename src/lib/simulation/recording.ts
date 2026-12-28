@@ -14,6 +14,7 @@ import {
 import type {
   Frame,
   NodeFrame,
+  SimEdge,
   SimGraph,
   SimNode,
 } from "@/lib/simulation/types";
@@ -129,8 +130,8 @@ export function sizesToTry(node: SimNode, frames: Frame[], copies: boolean): Siz
   return full ? ["maxInstances", "instances"] : ["instances"];
 }
 
-// The capacity or number of copies at which a component stops losing
-// requests, found by running the engine again. Null when no size does it.
+// The capacity or number of copies at which a component stops losing requests
+// or answering too late, found by running the engine again. Null when no size does it.
 export function* searchSize(
   key: SizeKey,
   id: string,
@@ -153,7 +154,8 @@ export function* searchSize(
     // The first refusal settles it, so the rest of that run is skipped.
     for (const frame of framesOf({ ...part, nodes }, order, profile, outages)) {
       yield frame;
-      if (inbound.some((edge) => frame.edges[edge.id].rejected >= REFUSAL_FLOOR)) {
+      const lost = ({ id: link }: SimEdge) => frame.edges[link].rejected + (frame.edges[link].late ?? 0);
+      if (inbound.some((edge) => lost(edge) >= REFUSAL_FLOOR)) {
         return false;
       }
     }

@@ -136,7 +136,26 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
         )}
       </Section>
       {waits && (
-        <Section title="When a call fails">
+        <Section title="When a call is slow or fails">
+          <Field
+            label="Gives up after"
+            hint={`Then the call has failed, but ${to} still does the work.`}
+            unit="s"
+            min={0}
+            max={60}
+            step={0.5}
+            limit={600}
+            off="Never"
+            start={30}
+            value={(data.timeoutMs ?? EDGE_DEFAULTS.timeoutMs) / 1000}
+            changed={data.timeoutMs !== undefined}
+            onChange={(next) =>
+              edit(`${id}:patience`, () =>
+                setRetry(id, { timeoutMs: drop(next * 1000, EDGE_DEFAULTS.timeoutMs) }),
+              )
+            }
+            onReset={() => setRetry(id, { timeoutMs: undefined })}
+          />
           <Field
             label="Tries again"
             hint={

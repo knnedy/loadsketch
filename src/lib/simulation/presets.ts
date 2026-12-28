@@ -11,7 +11,7 @@ export type PresetKey =
   | "queue"
   | "external";
 
-type Behaviour = Omit<SimNode, "id" | keyof typeof SCALING>;
+type Behaviour = Omit<SimNode, "id" | "atOnce" | keyof typeof SCALING>;
 
 export type NodeOverrides = Partial<Omit<SimNode, "id" | "role">>;
 
@@ -31,6 +31,7 @@ export interface EdgeInput {
   share?: number;
   retries?: number;
   backoffMs?: number;
+  timeoutMs?: number;
   breakerThreshold?: number;
   breakerCooldownMs?: number;
 }
@@ -53,6 +54,7 @@ const RANGES = {
   failRate: { min: 0, max: 1 },
   rps: { min: 0, max: MAX_RATE },
   timeoutMs: { min: 0, max: 60_000 },
+  atOnce: { min: 0, max: 1_000_000 },
   rateLimit: { min: 0, max: MAX_RATE },
   rateBurst: { min: 0, max: MAX_RATE },
   maxInstances: { min: 0, max: MAX_INSTANCES },
@@ -62,6 +64,7 @@ const RANGES = {
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
   backoffMs: { min: 0, max: 5000 },
+  patienceMs: { min: 0, max: 600_000 },
   // A smoothed failure share never quite reaches 1, so the threshold stops
   // short of it.
   breakerThreshold: { min: 0, max: 0.95 },
@@ -77,6 +80,7 @@ const NUMERIC_KEYS = [
   "failRate",
   "rps",
   "timeoutMs",
+  "atOnce",
   "rateLimit",
   "rateBurst",
   "maxInstances",
@@ -89,6 +93,8 @@ export const EDGE_DEFAULTS = {
   share: 1,
   retries: 0,
   backoffMs: 100,
+  // As long as Heroku waits before it answers for a server that doesn't.
+  timeoutMs: 30_000,
   breakerThreshold: 0,
   breakerCooldownMs: 5000,
 } as const;
@@ -222,7 +228,7 @@ export function sanitizeOverrides(raw: Record<string, unknown>): NodeOverrides {
   for (const key of NUMERIC_KEYS) {
     const value = bounded(raw[key], RANGES[key]);
     if (value === undefined) continue;
-    const whole = key === "instances" || key === "maxInstances";
+    const whole = key === "instances" || key === "maxInstances" || key === "atOnce";
     clean[key] = whole ? Math.round(value) : value;
   }
 
@@ -246,6 +252,10 @@ export function sanitizeBackoff(value: unknown): number | undefined {
   return bounded(value, RANGES.backoffMs);
 }
 
+export function sanitizePatience(value: unknown): number | undefined {
+  return bounded(value, RANGES.patienceMs);
+}
+
 export function sanitizeBreakerThreshold(value: unknown): number | undefined {
   return bounded(value, RANGES.breakerThreshold);
 }
@@ -255,13 +265,15 @@ export function sanitizeBreakerCooldown(value: unknown): number | undefined {
 }
 
 export function resolveNode(input: NodeInput): SimNode {
-  return {
-    ...SCALING,
-    ...PRESETS[input.preset],
-    ...input.defaults,
-    ...sanitizeOverrides(input.overrides ?? {}),
-    id: input.id,
-  };
+  const base = { ...SCALING, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
+  const overrides = sanitizeOverrides(input.overrides ?? {});
+  const node = { ...base, ...overrides, id: input.id };
+  // Unless someone sets it, a server that does more work also holds more of it.
+  const workers = ({ capacity, latencyMs }: typeof base) => capacity * latencyMs;
+  if (overrides.atOnce === undefined && base.atOnce > 0 && workers(node) > workers(base)) {
+    node.atOnce = Math.ceil((base.atOnce * workers(node)) / workers(base));
+  }
+  return node;
 }
 
 export function resolveEdge(input: EdgeInput): SimEdge {
@@ -273,6 +285,7 @@ export function resolveEdge(input: EdgeInput): SimEdge {
     share: sanitizeShare(input.share) ?? EDGE_DEFAULTS.share,
     retries: sanitizeRetries(input.retries) ?? EDGE_DEFAULTS.retries,
     backoffMs: sanitizeBackoff(input.backoffMs) ?? EDGE_DEFAULTS.backoffMs,
+    timeoutMs: sanitizePatience(input.timeoutMs) ?? EDGE_DEFAULTS.timeoutMs,
     breakerThreshold:
       sanitizeBreakerThreshold(input.breakerThreshold) ??
       EDGE_DEFAULTS.breakerThreshold,

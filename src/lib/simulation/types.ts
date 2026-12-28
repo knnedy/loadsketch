@@ -20,6 +20,9 @@ export interface SimNode {
   failRate: number;
   rps: number;
   timeoutMs: number;
+  // The most requests one copy has in hand at the same time, also while it waits
+  // for something it called. 0 means no limit.
+  atOnce: number;
   rateLimit: number;
   rateBurst: number;
   // With `maxInstances` above 0 the number of copies follows the load, and
@@ -38,6 +41,8 @@ export interface SimEdge {
   share: number;
   retries: number;
   backoffMs: number;
+  // How long the caller waits for one answer. 0 means forever.
+  timeoutMs: number;
   breakerThreshold: number;
   breakerCooldownMs: number;
 }
@@ -101,6 +106,20 @@ export interface SimState {
   // keep their place, so new ones are turned away first.
   extra: Record<string, number>;
   fleets: Record<string, Fleet>;
+  // Requests in hand, for components that can run out of places.
+  held: Record<string, number>;
+  // Measured twice a second: how long a request takes a place, in seconds, and
+  // how the calls over a link go.
+  holds: Record<string, number>;
+  calls: Record<string, CallTimes>;
+}
+
+// The share of answers and of failures that come before the caller gives up, and
+// how long it takes until it knows that a call failed, in milliseconds.
+export interface CallTimes {
+  good: number;
+  bad: number;
+  failMs: number;
 }
 
 // `success` is the share of requests to this node that end well, with every call
@@ -131,6 +150,9 @@ export interface NodeFrame {
   // The same requests in groups, when some are clearly faster than others.
   latencyGroups?: Group[];
   ownLatencyMs: number;
+  // Requests in hand and the most there can be, where that can run out.
+  held?: number;
+  places?: number;
   // Messages put back in this queue because their job failed, a second.
   returned?: number;
   // Only for components that add copies by themselves.
@@ -153,6 +175,8 @@ export interface EdgeFrame {
   breaker: "off" | BreakerMode;
   failed: number;
   rejected: number;
+  // Answers a second that came after the caller had given up.
+  late?: number;
 }
 
 // `dropped` includes rate-limited requests, requests refused by a killed node

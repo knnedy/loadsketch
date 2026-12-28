@@ -20,6 +20,10 @@ interface Station {
   workers: number;
   serviceS: number;
   busy: number;
+  // The most it has in hand, and how many it has now, with those that wait for
+  // something they called.
+  places: number;
+  held: number;
   waiting: { start: () => void; expired: boolean }[];
 }
 
@@ -84,8 +88,9 @@ class Agenda {
 function station(node: SimNode): Station {
   const capacity = node.capacity * node.instances;
   const latencyS = node.latencyMs / 1000;
+  const places = node.atOnce > 0 && node.role !== "queue" ? node.atOnce * node.instances : Infinity;
   if (!Number.isFinite(capacity)) {
-    return { node, workers: Infinity, serviceS: latencyS, busy: 0, waiting: [] };
+    return { node, workers: Infinity, serviceS: latencyS, busy: 0, places, held: 0, waiting: [] };
   }
   // A queue delivers one message at a time. Anything else runs as many
   // requests at once as its capacity and latency imply (Little's law).
@@ -96,6 +101,8 @@ function station(node: SimNode): Station {
     workers,
     serviceS: workers / capacity,
     busy: 0,
+    places,
+    held: 0,
     waiting: [],
   };
 }
@@ -130,11 +137,17 @@ export function simulateRequests(
   const latencies: number[] = [];
 
   function call(edge: SimEdge, attempt: number, done: Done) {
-    arrive(edge.target, (ok) => {
+    // Whoever gives up doesn't stop the work it asked for.
+    let over = false;
+    const end = (ok: boolean) => {
+      if (over) return;
+      over = true;
       if (ok || attempt >= edge.retries) return done(ok);
       const wait = (edge.backoffMs * 2 ** attempt) / 1000;
       agenda.add(now + wait, () => call(edge, attempt + 1, done));
-    });
+    };
+    arrive(edge.target, end);
+    if (edge.timeoutMs > 0) agenda.add(now + edge.timeoutMs / 1000, () => end(false));
   }
 
   // Calls run in parallel and the caller waits for all the synchronous ones.
@@ -158,13 +171,21 @@ export function simulateRequests(
     };
     for (const edge of edges) {
       if (isAsyncEdge(edge, node)) {
-        call({ ...edge, retries: 0 }, 0, () => {});
+        call({ ...edge, retries: 0, timeoutMs: 0 }, 0, () => {});
       } else {
         open += 1;
         call(edge, 0, finish);
       }
     }
     finish(true);
+  }
+
+  // Starts what waits as long as there is a worker and a place for it.
+  function startNext(place: Station) {
+    while (place.waiting.length > 0 && place.busy < place.workers && place.held < place.places) {
+      const next = place.waiting.shift()!;
+      if (!next.expired) next.start();
+    }
   }
 
   function arrive(id: string, done: Done) {
@@ -174,19 +195,22 @@ export function simulateRequests(
 
     const start = () => {
       place.busy += 1;
+      place.held += 1;
       agenda.add(now + exponential(place.serviceS), () => {
         place.busy -= 1;
-        let next = place.waiting.shift();
-        while (next?.expired) next = place.waiting.shift();
-        next?.start();
+        startNext(place);
         const failed = random() < node.failRate;
-        const reply = queue ? () => {} : (ok: boolean) => done(ok && !failed);
+        const reply = (ok: boolean) => {
+          place.held -= 1;
+          startNext(place);
+          if (!queue) done(ok && !failed);
+        };
         if (random() < node.hitRatio) reply(true);
         else callAll(node, reply);
       });
     };
 
-    if (place.busy < place.workers) {
+    if (place.busy < place.workers && place.held < place.places) {
       start();
     } else {
       const line = place.waiting.filter((entry) => !entry.expired).length;
@@ -248,11 +272,8 @@ export function simulateRequests(
         agenda.add(now + node.startupS, () => {
           copies += added;
           place.workers = copies * each;
-          let next = place.waiting.shift();
-          while (next) {
-            if (!next.expired) next.start();
-            next = place.busy < place.workers ? place.waiting.shift() : undefined;
-          }
+          if (node.atOnce > 0) place.places = copies * node.atOnce;
+          startNext(place);
         });
       }
       agenda.add(now + 15, check);

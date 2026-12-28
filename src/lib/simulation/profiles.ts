@@ -26,6 +26,8 @@ interface Kind {
 
 // Node, nginx and Redis all keep 511 connections waiting unless told otherwise.
 const LINE = 511;
+// What one server can keep open while it waits for others.
+const MANY = 1000;
 
 const SMALL_SERVER = "one server with about 4 cores";
 
@@ -104,43 +106,43 @@ const KINDS: Kind[] = [
   // Compute
   {
     preset: "compute",
-    defaults: { capacity: 1000, latencyMs: 20, buffer: LINE },
-    estimate: `${SMALL_SERVER} doing light work, 20 requests at a time.`,
+    defaults: { capacity: 1000, latencyMs: 20, buffer: LINE, atOnce: MANY },
+    estimate: `${SMALL_SERVER} doing light work. It works on 20 requests at a time, and up to 1,000 with those that wait for something else.`,
     ids: ["api-server", "microservice", "container", "docker", "aws-ec2", "aws-ecs", "aws-fargate", "aws-eks", "azure-app-service", "fly", "railway", "render", "heroku", "nodejs", "nestjs", "fastapi"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 500, latencyMs: 40, buffer: LINE },
-    estimate: `${SMALL_SERVER} building pages, 20 at a time.`,
+    defaults: { capacity: 500, latencyMs: 40, buffer: LINE, atOnce: MANY },
+    estimate: `${SMALL_SERVER} building pages, 20 at a time, and up to 1,000 with those that wait for something else.`,
     ids: ["nextjs-server", "aws-amplify"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 300, latencyMs: 40, buffer: LINE },
-    estimate: `${SMALL_SERVER} running 12 worker processes.`,
+    defaults: { capacity: 300, latencyMs: 40, buffer: LINE, atOnce: 12 },
+    estimate: `${SMALL_SERVER} running 12 worker processes. Each does one request at a time and waits for what it calls.`,
     ids: ["python", "django", "rails", "laravel"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 3000, latencyMs: 10, buffer: LINE },
-    estimate: `${SMALL_SERVER} doing light work, 30 requests at a time.`,
+    defaults: { capacity: 3000, latencyMs: 10, buffer: LINE, atOnce: MANY },
+    estimate: `${SMALL_SERVER} doing light work, 30 requests at a time, and more that wait for something else.`,
     ids: ["spring", "dotnet", "elixir"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 10_000, latencyMs: 5, buffer: LINE },
-    estimate: `${SMALL_SERVER} doing light work, 50 requests at a time.`,
+    defaults: { capacity: 10_000, latencyMs: 5, buffer: LINE, atOnce: 10_000 },
+    estimate: `${SMALL_SERVER} doing light work. It works on 50 requests at a time, and up to 10,000 with those that wait for something else.`,
     ids: ["go-server", "rust", "websocket-server"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 200, latencyMs: 50, buffer: LINE },
-    estimate: "10 jobs at a time, 50 ms each.",
+    defaults: { capacity: 200, latencyMs: 50, buffer: LINE, atOnce: 10 },
+    estimate: "10 jobs at a time, 50 ms each, and longer when they wait for something else.",
     ids: ["background-worker"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 10_000, latencyMs: 100 },
+    defaults: { capacity: 10_000, latencyMs: 100, atOnce: 1000 },
     estimate: "up to 1,000 running at once for 100 ms each. More are refused.",
     ids: ["serverless-function", "aws-lambda", "gcp-functions", "azure-functions", "vercel-functions"],
   },
@@ -152,13 +154,13 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 1600, latencyMs: 50, buffer: LINE },
+    defaults: { capacity: 1600, latencyMs: 50, buffer: LINE, atOnce: 80 },
     estimate: "50 ms for each request.",
     ids: ["gcp-cloud-run"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 2, latencyMs: 4000, buffer: LINE },
+    defaults: { capacity: 2, latencyMs: 4000, buffer: LINE, atOnce: 8 },
     estimate: "8 files at a time, 4 seconds each.",
     ids: ["media-processor"],
   },
@@ -170,7 +172,7 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 30, latencyMs: 1000, buffer: LINE },
+    defaults: { capacity: 30, latencyMs: 1000, buffer: LINE, atOnce: 30 },
     estimate: "30 tasks at a time, a second each.",
     ids: ["airflow"],
   },
@@ -492,7 +494,7 @@ const PUBLISHED: Record<string, Published> = {
   nodejs: NODE,
   nestjs: NODE,
   "nextjs-server": NODE,
-  spring: ["limit", "Tomcat keeps 100 connections waiting once its threads are busy.", "https://tomcat.apache.org/tomcat-10.1-doc/config/http.html", { buffer: 100 }],
+  spring: ["limit", "Tomcat has 200 threads, one for each request, and keeps 100 connections waiting once they are busy.", "https://tomcat.apache.org/tomcat-10.1-doc/config/http.html", { buffer: 100, atOnce: 200 }],
   dynamodb: ["limit", "40,000 read units a second for each table. We count one for each request.", "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ServiceQuotas.html"],
   cosmosdb: ["limit", "10,000 request units a second for each partition. We count one for each request.", "https://learn.microsoft.com/en-us/azure/cosmos-db/concepts-limits"],
   cassandra: ["limit", "32 reads at a time on each node.", "https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html"],
@@ -573,6 +575,15 @@ export function profileFor(componentId: string, category: NodeCategory): Profile
   return profiles.get(componentId) ?? profiles.get(GENERIC[category])!;
 }
 
-// How a component behaves before anyone changes a setting.
-export const baseOf = (componentId: string, category: NodeCategory) =>
-  resolveNode({ id: componentId, ...profileFor(componentId, category) });
+// How a component behaves before anyone changes a setting. How much it holds at
+// once follows the size and the speed it was given.
+export function baseOf(
+  componentId: string,
+  category: NodeCategory,
+  given: Pick<NodeOverrides, "capacity" | "latencyMs"> = {},
+) {
+  const node = { id: componentId, ...profileFor(componentId, category) };
+  const { capacity, latencyMs } = given;
+  const { atOnce } = resolveNode({ ...node, overrides: { capacity, latencyMs } });
+  return { ...resolveNode(node), atOnce };
+}

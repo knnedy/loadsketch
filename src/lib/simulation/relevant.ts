@@ -1,4 +1,5 @@
 import { isAsyncEdge } from "./graph";
+import { placesOf } from "./hold";
 import type { SimEdge, SimGraph } from "./types";
 
 // The part of a design that decides what happens at one component. Running only
@@ -19,8 +20,9 @@ export function relevantTo(id: string, graph: SimGraph): SimGraph {
 
   // A set goes on to what is added while going through it.
   const matters = new Set([id]);
-  // Where a failure is noticed, so everything that is waited for matters too.
-  const answers = new Set<string>();
+  // Where a failure or a late answer is noticed, so everything that is waited for
+  // matters too.
+  const answers = new Set([id]);
   const visit = (each: string) => {
     for (const edge of incoming.get(each) ?? []) matters.add(edge.source);
     const node = nodes.get(each);
@@ -29,7 +31,9 @@ export function relevantTo(id: string, graph: SimGraph): SimGraph {
       // what they fail.
       if (node?.role === "queue") answers.add(edge.target);
       if (isAsyncEdge(edge, node)) continue;
-      if (edge.retries > 0 || edge.breakerThreshold > 0 || answers.has(each)) {
+      // A place is taken until the calls have answered.
+      const waits = node !== undefined && Number.isFinite(placesOf(node, 1));
+      if (edge.retries > 0 || edge.breakerThreshold > 0 || waits || answers.has(each)) {
         answers.add(edge.target);
       }
     }

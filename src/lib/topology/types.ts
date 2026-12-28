@@ -28,6 +28,7 @@ export interface TopologyNodeData extends Record<string, unknown> {
   failRate?: number;
   rps?: number;
   timeoutMs?: number;
+  atOnce?: number;
   rateLimit?: number;
   rateBurst?: number;
   maxInstances?: number;
@@ -61,6 +62,7 @@ export interface TopologyEdgeData extends Record<string, unknown> {
   share?: number;
   retries?: number;
   backoffMs?: number;
+  timeoutMs?: number;
   breakerThreshold?: number;
   breakerCooldownMs?: number;
 }

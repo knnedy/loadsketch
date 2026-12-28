@@ -51,7 +51,7 @@ function flow(input: GraphInput) {
     }
   }
   const summary = summarizeRun(frames, graph);
-  if (!summary?.latency) throw new Error("The run produced no summary.");
+  if (!summary) throw new Error("The run produced no summary.");
   return { successRate: summary.successRate, latency: summary.latency };
 }
 
@@ -116,7 +116,7 @@ describe("the average-flow engine agrees with the reference", () => {
       0.2,
     ],
   ])("on latency: %s", (_, input, share) => {
-    const estimate = flow(input).latency;
+    const estimate = flow(input).latency!;
     const measured = requests(input);
     within(estimate.p50, measured.p50, share);
     within(estimate.p95, measured.p95, share);
@@ -153,6 +153,36 @@ const cached = (hitRatio: number) =>
     ],
     [["client", "api"], ["api", "cache"], ["cache", "db"]],
   );
+
+const behind = (rps: number, api: Record<string, number>, db: Record<string, number>, link: Partial<EdgeInput> = {}) => {
+  const input = design(
+    [["api", { latencyMs: 20, buffer: 100, ...api }], ["db", { capacity: 5000, ...db }]],
+    [["client", "api"], ["api", "db", link]],
+  );
+  input.nodes[0].overrides = { rps };
+  return input;
+};
+
+describe("slow calls keep a server busy, and callers give up", () => {
+  it.each([
+    ["a slow database fills the server in front", behind(100, { atOnce: 100 }, { latencyMs: 2000 })],
+    ["85% of the places are taken", behind(100, { atOnce: 50 }, { latencyMs: 400 })],
+    ["a full database and few places", behind(100, { atOnce: 50 }, { latencyMs: 50, capacity: 80, buffer: 1000 })],
+    ["some calls take too long", behind(100, {}, { latencyMs: 300 }, { timeoutMs: 500 })],
+    ["and are tried again", behind(100, {}, { latencyMs: 300 }, { timeoutMs: 500, retries: 2 })],
+    ["no answer is in time any more", behind(100, {}, { latencyMs: 50, capacity: 80, buffer: 1000 }, { timeoutMs: 1000 })],
+    ["retries keep a database down that had room", behind(70, {}, { latencyMs: 100, capacity: 80, buffer: 1000 }, { timeoutMs: 150, retries: 3 })],
+    ["slow functions, below their limit", behind(150, { atOnce: 0 }, { latencyMs: 500, atOnce: 100, buffer: 0 })],
+    ["slow functions, above their limit", behind(400, { atOnce: 0 }, { latencyMs: 500, atOnce: 100, buffer: 0 })],
+  ])("the engine agrees: %s", (_, input) => {
+    const estimate = flow(input);
+    const measured = requests(input);
+    expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.025);
+    if (measured.succeeded === 0) return;
+    within(estimate.latency!.p50, measured.p50, 0.15);
+    within(estimate.latency!.p95, measured.p95, 0.15);
+  });
+});
 
 describe("some requests are much faster than others", () => {
   it.each([
@@ -204,7 +234,7 @@ describe("some requests are much faster than others", () => {
       ),
     ],
   ])("the engine agrees on %s", (_, input) => {
-    const estimate = flow(input).latency;
+    const estimate = flow(input).latency!;
     const measured = requests(input);
     within(estimate.p50, measured.p50, 0.1);
     within(estimate.p95, measured.p95, 0.1);
