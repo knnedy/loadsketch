@@ -1,7 +1,7 @@
-import { cards, expect, openExample, test } from "./test";
+import { cards, expect, test } from "./test";
 
 test("a design opens readable, and settings leave what was tapped in view", async ({ page }) => {
-  await openExample(page, "three-tier-web-app", 7);
+  await page.goto("/design?example=three-tier-web-app");
   const zoom = () =>
     page.locator(".react-flow__viewport").evaluate((view) => new DOMMatrix(getComputedStyle(view).transform).a);
   await expect.poll(zoom).toBeCloseTo(0.64);
@@ -17,6 +17,8 @@ test("a design opens readable, and settings leave what was tapped in view", asyn
   await page.getByRole("button", { name: "Close settings" }).tap();
   await page.getByRole("button", { name: "See all" }).tap();
   await expect.poll(zoom).toBeLessThan(0.4);
+  // Only cards in view are drawn, so now it is all of them.
+  await expect(cards(page)).toHaveCount(7);
   await page.getByRole("button", { name: "Zoom in" }).tap();
   await expect.poll(zoom).toBeCloseTo(0.64);
 });
