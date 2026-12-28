@@ -12,6 +12,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  // In the database, because every server on Vercel has a memory of its own.
+  rateLimit: { storage: "database" },
   advanced: {
     database: {
       generateId: false,
