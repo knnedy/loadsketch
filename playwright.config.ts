@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3113;
+// Never the database in .env: these tests create accounts and projects.
+const database = process.env.E2E_DATABASE_URL;
+if (!database) throw new Error("Set E2E_DATABASE_URL to an empty database made for tests.");
+
+export default defineConfig({
+  testDir: "e2e",
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  // More browsers at once would slow each other down.
+  workers: 2,
+  retries: process.env.CI ? 1 : 0,
+  forbidOnly: !!process.env.CI,
+  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+    { name: "webkit", use: devices["Desktop Safari"] },
+    { name: "phone", use: devices["iPhone 15"], testMatch: "phone.spec.ts" },
+  ].map((project) =>
+    project.name === "phone" ? project : { ...project, testIgnore: "phone.spec.ts" },
+  ),
+  webServer: {
+    command: `pnpm exec drizzle-kit migrate && pnpm start --port ${PORT}`,
+    url: `http://localhost:${PORT}/sign-in`,
+    env: {
+      DATABASE_URL: database,
+      BASE_URL: `http://localhost:${PORT}`,
+      BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef",
+    },
+  },
+});
