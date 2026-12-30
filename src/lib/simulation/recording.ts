@@ -116,7 +116,7 @@ export function roundUp(value: number) {
 
 // Running at exactly the limit breaks on the next small rise, so a suggested
 // size leaves about a quarter free.
-const ROOM_TO_SPARE = 1.3;
+export const ROOM_TO_SPARE = 1.3;
 const LARGEST = 64;
 
 export type SizeKey = "capacity" | "atOnce" | "instances" | "maxInstances";
@@ -150,6 +150,30 @@ export function sizesToTry(node: SimNode, frames: Frame[], copies: boolean): Siz
   return full ? ["maxInstances", "instances"] : ["instances"];
 }
 
+// Whether these stop losing requests and answering too late, and nothing is left
+// at the first one. The first refusal settles it, so the rest of that run is skipped.
+export function* keepsUp(
+  graph: SimGraph,
+  order: string[],
+  watched: string[],
+  profile: LoadProfile,
+  outages: Outage[],
+): Work<boolean> {
+  const inbound = graph.edges.filter(({ target }) => watched.includes(target));
+  const lines: NodeFrame[] = [];
+  for (const frame of framesOf(graph, order, profile, outages)) {
+    yield frame;
+    const tooMuch = ({ id }: SimEdge) => {
+      const { rejected, late = 0, flow } = frame.edges[id];
+      return rejected >= REFUSAL_FLOOR || late >= Math.max(REFUSAL_FLOOR, flow * SELDOM);
+    };
+    if (inbound.some(tooMuch)) return false;
+    lines.push(frame.nodes[watched[0]]);
+  }
+  // What is left at the end came in faster than it went out.
+  return !isBehind(lines.at(-1)!, lines.at(-11)!, outages.length > 0);
+}
+
 // The capacity or number of copies at which a component stops losing requests
 // or answering too late, found by running the engine again. Null when no size does it.
 export function* searchSize(
@@ -160,34 +184,20 @@ export function* searchSize(
   outages: Outage[] = [],
   // Where requests are being refused, when that is somewhere else.
   watch = id,
+  most = Infinity,
 ): Work<number | null> {
   const ordered = orderGraph(graph);
   if (!ordered.ok) return null;
   const part = relevantTo(watch, graph, outages.map((outage) => outage.id));
   const inPart = new Set(part.nodes.map((node) => node.id));
   const order = ordered.order.filter((each) => inPart.has(each));
-  const inbound = part.edges.filter((edge) => edge.target === watch);
   function* works(value: number): Work<boolean> {
     // More copies of a worker need as many partitions to read from.
     const few = isCopies(key) ? new Set(tooFewPartitions(id, graph, value)) : new Set();
     const nodes = part.nodes.map((node) =>
       node.id === id ? sized(node, key, value) : few.has(node) ? { ...node, partitions: value } : node,
     );
-    // The first refusal settles it, so the rest of that run is skipped.
-    const lines: NodeFrame[] = [];
-    for (const frame of framesOf({ ...part, nodes }, order, profile, outages)) {
-      yield frame;
-      const tooMuch = ({ id: link }: SimEdge) => {
-        const { rejected, late = 0, flow } = frame.edges[link];
-        return rejected >= REFUSAL_FLOOR || late >= Math.max(REFUSAL_FLOOR, flow * SELDOM);
-      };
-      if (inbound.some(tooMuch)) {
-        return false;
-      }
-      lines.push(frame.nodes[watch]);
-    }
-    // What is left at the end came in faster than it went out.
-    return !isBehind(lines.at(-1)!, lines.at(-11)!, outages.length > 0);
+    return yield* keepsUp({ ...part, nodes }, order, [watch], profile, outages);
   }
   const found = graph.nodes.find((node) => node.id === id)!;
   const now = key === "maxInstances" ? mostCopies(found) : found[key];
@@ -197,11 +207,13 @@ export function* searchSize(
   const smallest = isCopies(key) ? 1 : Math.max(whole ? 1 : 0, start * 0.02);
   const middleOf = (low: number, high: number) =>
     whole ? Math.floor((low + high) / 2) : (low + high) / 2;
+  if (start >= most) return null;
   let low = start;
-  let high = start * 2;
+  let high = Math.min(start * 2, most);
   while (!(yield* works(high))) {
+    if (high >= most) return null;
     low = high;
-    high *= 2;
+    high = Math.min(high * 2, most);
     if (high >= start * LARGEST) return null;
   }
   while (high - low > smallest) {
@@ -210,7 +222,7 @@ export function* searchSize(
     else low = middle;
   }
   const roomy = high * ROOM_TO_SPARE;
-  return isCopies(key) || roomy < 10 ? Math.ceil(roomy) : roundUp(roomy);
+  return Math.min(most, isCopies(key) || roomy < 10 ? Math.ceil(roomy) : roundUp(roomy));
 }
 
 export const findSize = (...args: Parameters<typeof searchSize>) =>

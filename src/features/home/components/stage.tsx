@@ -11,7 +11,7 @@ import {
   TopologyProvider,
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
-import { Sign, useAnswer } from "@/features/run/components/answer";
+import { NextStep, Sign, useAnswer } from "@/features/run/components/answer";
 import { Player } from "@/features/run/components/player";
 import { RunProvider, useMessage, useRun, useRunApi } from "@/features/run/run-provider";
 import { settingsOf } from "@/features/run/store/run-store";
@@ -151,11 +151,7 @@ function Verdict({ inPlayer = false, nodes }: { inPlayer?: boolean; nodes: AppNo
   const size = inPlayer ? "h-10! flex-1 sm:h-8! sm:flex-none" : "h-8!";
   const buttons = !early && (next || message?.changed) && (
     <div className={`flex gap-2 ${inPlayer ? "max-sm:w-full" : "mt-3"}`}>
-      {next && (
-        <button type="button" disabled={next.busy} onClick={next.run} className={`${primary} ${size} disabled:opacity-60`}>
-          {next.label}
-        </button>
-      )}
+      {next && <NextStep step={next} className={`${primary} ${size}`} />}
       {message?.changed && (
         <button type="button" onClick={undo} className={`${secondary} ${size}`}>Undo</button>
       )}

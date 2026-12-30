@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BreakList } from "@/features/run/components/break-list";
+import { ChoiceList } from "@/features/run/components/choice-list";
 import { useBreak } from "@/features/run/use-break";
 import { formatLatency } from "@/lib/simulation/latency-display";
 import { useShallow } from "zustand/react/shallow";
@@ -298,7 +298,7 @@ function OutageControls({ id }: { id: string }) {
   if (!outage || !mend) {
     return (
       <Section title="Break it for a minute">
-        <BreakList ways={ways} className="-mx-2.5 -my-1" />
+        <ChoiceList choices={ways} className="-mx-2.5 -my-1" />
       </Section>
     );
   }

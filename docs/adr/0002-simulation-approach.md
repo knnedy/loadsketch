@@ -281,3 +281,19 @@ Real systems get slow more often than they go down (`src/lib/simulation/slow.ts`
 
 Tests hold five such designs within 2 points of the reference on success, among them callers that
 fill up first and callers that give up.
+
+## Ways out for a full database, December 2026
+
+"Find the right size" used to raise the limit of a database without saying what to buy. It now
+tries each way by itself, by running the engine again (`src/lib/simulation/remedies.ts`).
+
+- **A bigger machine** is found as before.
+- **Read copies** share only the reading, and there are 15 at most, as on Amazon RDS. When that
+  isn't enough, the list says how much of the traffic writes.
+- **More caching** raises the cache in front of it, or puts in a new one that answers 80%. A cache
+  never answers what writes, and finds 99% of the reading at most. That 99% is our estimate.
+- Calls that hand something off, and jobs from a queue, count as writing, so no cache helps those.
+- With several caches in front, caching is left out, because none of them decides it alone.
+- DynamoDB, Cosmos DB, Firestore and BigQuery have no machines to choose, so theirs is a higher limit.
+
+Tests apply each way to the templates that fill a database, and the problem has to be gone.

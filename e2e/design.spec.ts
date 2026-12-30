@@ -35,8 +35,32 @@ test("a spike shows what breaks first", async ({ page }) => {
   await expect(cards(page).filter({ hasText: "Client" })).toContainText("3% fail");
 
   await page.getByRole("button", { name: "Find the right size" }).click();
+  // Most of what gets there writes, so only one of the three is a way out.
+  const ways = page.getByRole("dialog");
+  await expect(ways).toContainText("Only one of these is enough for PostgreSQL");
+  await expect(ways).toContainText("63% of what it gets writes");
+  await expect(ways.getByRole("button")).toHaveCount(1);
+  await ways.getByRole("button", { name: /^A bigger machine/ }).click();
   await expect(results).toContainText("Everything keeps up");
   await expect(page.getByText("300/s, now 650/s")).toBeVisible();
+});
+
+test("a cache can be put in front of a full database, and taken away again", async ({ page }) => {
+  await openExample(page, "saas-starter", 6);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await shape(page).click();
+  await page.getByText("Spike", { exact: true }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("Supabase runs out of room", { timeout: 15_000 });
+  await results.getByRole("button", { name: "Find the right size" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Any of these is enough for Supabase");
+  await page.getByRole("button", { name: /^A cache in front of it/ }).click();
+  await expect(cards(page)).toHaveCount(7);
+  await expect(results).toContainText("Everything keeps up");
+  await expect(page.getByText("New, answers 80%")).toBeVisible();
+  await results.getByRole("button", { name: "Undo" }).click();
+  await expect(cards(page)).toHaveCount(6);
+  await expect(results).toContainText("Supabase runs out of room");
 });
 
 test("a load balancer leaves out a server that is down", async ({ page }) => {
@@ -208,6 +232,7 @@ test("traffic is dragged in the run bar, and one undo takes it back", async ({ p
 
   // More room for the database moves the breaking point.
   await page.getByRole("button", { name: "Find the right size" }).click();
+  await page.getByRole("button", { name: /^A bigger machine/ }).click();
   await expect(amount).not.toHaveAccessibleDescription("It can take 3.7K/s.");
 });
 

@@ -86,3 +86,47 @@ describe("grouping", () => {
     expect(find()?.parentId).toBeUndefined();
   });
 });
+
+describe("putting something before a component", () => {
+  const before = (x: number) => {
+    const all = start();
+    const db = all.get().addComponent(redis, { size, at: { x, y: 0 } });
+    const after = all.get().addComponent(redis, { size, at: { x: x + 300, y: 0 } });
+    all.measure();
+    all.get().onConnect({ source: all.first, target: db, sourceHandle: null, targetHandle: null });
+    const link = all.get().edges[0].id;
+    const id = all.get().putBefore(redis, db, [link], size, { hitRatio: 0.5 });
+    return { ...all, db, after, link, id };
+  };
+
+  it("uses the room there is, and takes over the links, in one undo step", () => {
+    const { store, get, box, first, db, link, id } = before(600);
+    expect(box(db).x).toBe(600);
+    expect(box(id)).toMatchObject({ x: 600 - size.width - 56, y: 0 });
+    expect(get().edges).toMatchObject([{ id: link, source: first, target: id }, { source: id, target: db }]);
+    expect(get().nodes.find((node) => node.id === id)!.data).toMatchObject({ componentId: "redis", hitRatio: 0.5 });
+    store.temporal.getState().undo();
+    expect(get().nodes).toHaveLength(3);
+    expect(get().edges).toMatchObject([{ id: link, target: db }]);
+  });
+
+  it("makes room when there is none, and moves what comes after along", () => {
+    const { box, first, db, after, id } = before(240);
+    expect(box(first).x).toBe(0);
+    expect(box(id).x).toBe(240);
+    expect(box(db).x).toBe(240 + size.width + 56);
+    expect(box(after).x).toBe(540 + size.width + 56);
+  });
+
+  it("stays in the same group, which grows", () => {
+    const { get, box, measure } = start();
+    const db = get().addComponent(redis, { size, at: { x: 400, y: 0 } });
+    measure();
+    const group = get().addGroup({ around: [db], at: { x: 0, y: 0 } });
+    const wide = box(group).width;
+    const id = get().putBefore(redis, db, [], size, {});
+    expect(get().nodes.find((node) => node.id === id)!.parentId).toBe(group);
+    expect(box(group).width).toBeGreaterThan(wide + size.width);
+    expect(box(db).x + size.width).toBeLessThanOrEqual(box(group).x + box(group).width);
+  });
+});

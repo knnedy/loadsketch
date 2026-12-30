@@ -6,6 +6,7 @@ import {
   contains,
   freeSpot,
   isGroup,
+  placeBefore,
   spotAfter,
 } from "@/lib/topology/placement";
 import type { TopologyNodeData, AppNode } from "@/lib/topology/types";
@@ -95,6 +96,28 @@ export const createNodesSlice =
       set({
         nodes: [...nodes, placed],
         edges: after ? [...edges, newEdge({ source: after.id, target: id })] : edges,
+      });
+      return id;
+    },
+    putBefore: (component, target, links, size, config) => {
+      const id = `${component.id}-${counters.next("node")}`;
+      const { nodes, edges } = get();
+      const { nodes: around, at } = placeBefore(nodes, target, size);
+      const { parentId } = nodes.find((node) => node.id === target)!;
+      const { id: componentId, label, category } = component;
+      const placed: AppNode = {
+        id,
+        type: "component",
+        position: at,
+        data: applyConfig({ componentId, label, category }, config),
+        ...(parentId && { parentId }),
+      };
+      set({
+        nodes: [...around, placed],
+        edges: [
+          ...edges.map((edge) => (links.includes(edge.id) ? { ...edge, target: id } : edge)),
+          newEdge({ source: id, target }),
+        ],
       });
       return id;
     },

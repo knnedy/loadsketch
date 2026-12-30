@@ -63,6 +63,8 @@ export interface NodesSlice {
   nodes: AppNode[];
   onNodesChange: (changes: NodeChangeset<AppNode>) => void;
   addComponent: (component: ComponentDef, place?: Placement) => string;
+  // Puts it between a component and these links, which lead to it from now on.
+  putBefore: (component: ComponentDef, id: string, links: string[], size: Size, config: NodeConfigPatch) => string;
   updateNodeConfig: (id: string, patch: NodeConfigPatch) => void;
   updateNodeConfigs: (patches: Map<string, NodeConfigPatch>) => void;
   updateSelectedConfig: (

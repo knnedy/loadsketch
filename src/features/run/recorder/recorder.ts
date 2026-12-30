@@ -1,5 +1,6 @@
 import { atMost, type Climb } from "@/lib/simulation/limits";
 import type { Run, SizeKey } from "@/lib/simulation/recording";
+import type { Remedy } from "@/lib/simulation/remedies";
 import type { Frame } from "@/lib/simulation/types";
 import type { Answer, Job, Setup } from "./jobs";
 
@@ -53,6 +54,13 @@ export function createRecorder() {
       new Promise<number | null | undefined>((resolve) => {
         ask({ kind: "size", key, node, watch, ...setup }, (answer) =>
           resolve(answer.kind === "size" ? answer.size : undefined),
+        );
+      }),
+    // The same, for everything that would help a full database.
+    findRemedies: (about: { keys: SizeKey[]; copies: boolean; node: string; watch: string }, setup: Setup) =>
+      new Promise<Remedy[] | undefined>((resolve) => {
+        ask({ kind: "remedies", ...about, ...setup }, (answer) =>
+          resolve(answer.kind === "remedies" ? answer.remedies : undefined),
         );
       }),
     // The same, for the most traffic it keeps up with.

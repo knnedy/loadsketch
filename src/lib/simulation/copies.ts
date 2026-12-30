@@ -27,10 +27,13 @@ export const sharesReads = ({ oneWriter, instances }: SimNode) => oneWriter && i
 
 // What usually reaches each component, before anything is full. What is handed off
 // or comes out of a queue is there to be stored, so it counts as writing.
-export function usualReading(graph: SimGraph): Map<string, number> {
+export const usualReading = (graph: SimGraph) =>
+  graph.nodes.some(sharesReads) ? readingIn(graph) : new Map(graph.nodes.map((node) => [node.id, node.reading]));
+
+export function readingIn(graph: SimGraph): Map<string, number> {
   const reading = new Map(graph.nodes.map((node) => [node.id, node.reading]));
-  const ordered = graph.nodes.some(sharesReads) ? orderGraph(graph) : null;
-  if (!ordered?.ok) return reading;
+  const ordered = orderGraph(graph);
+  if (!ordered.ok) return reading;
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const outgoing = new Map<string, SimEdge[]>(graph.nodes.map(({ id }) => [id, []]));
   for (const edge of graph.edges) outgoing.get(edge.source)?.push(edge);

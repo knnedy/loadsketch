@@ -19,6 +19,7 @@ import { boundsOf, boxOf, freeSpot, isGroup, spotOutside, type Point } from "@/l
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { createClipboard } from "./clipboard";
 import { useTopologyStoreApi } from "./store/topology-provider";
+import type { NodeConfigPatch } from "./store/types";
 import type { TopologyStore } from "./store/topology-store";
 
 const SAME_EDIT_MS = 800;
@@ -383,6 +384,13 @@ function createActions(
       store.setState({ placed: id });
       // Waits for React Flow to measure it.
       setTimeout(() => showNew(id, first), 60);
+    },
+    // Part of a fix, so nothing is selected and the whole design stays in view.
+    putBefore: (component: ComponentDef, id: string, links: string[], config: NodeConfigPatch) => {
+      const { preset } = lookOf({ componentId: component.id, category: component.category });
+      const added = topology().putBefore(component, id, links, cardOf(preset), config);
+      showAll();
+      return added;
     },
     addNote: (at?: Point) => {
       const { x, y } = at ?? middle();

@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { primary, secondary } from "@/components/buttons";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useClimb, useRun } from "../run-provider";
-import { Sign, useAnswer } from "./answer";
+import { NextStep, Sign, useAnswer } from "./answer";
 import { useFigures } from "./totals";
 
 const action = "relative h-9 shrink-0 whitespace-nowrap";
@@ -72,11 +72,7 @@ export function Headline() {
         )}
         {(next || other || climb) && (
           <div className="ml-1.5 flex shrink-0 gap-2 @max-lg:hidden">
-            {next && (
-              <button type="button" disabled={next.busy} onClick={next.run} className={`${primary} ${action} disabled:opacity-60`}>
-                {next.label}
-              </button>
-            )}
+            {next && <NextStep step={next} className={`${primary} ${action}`} />}
             {other && (
               <button type="button" onClick={other.run} className={`${secondary} ${action} ${next ? "@max-3xl:hidden" : ""}`}>
                 {other.label}

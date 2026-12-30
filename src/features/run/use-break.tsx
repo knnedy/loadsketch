@@ -1,18 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { CopyMinus, Hourglass, Power, PowerOff } from "lucide-react";
+import type { Choice } from "./components/choice-list";
 import { useNow, useRun } from "./run-provider";
 
 const SLOWER = 5;
 
-export interface Way {
-  label: string;
-  // What it means, where there is room for it.
-  says: string;
-  icon: ReactNode;
-  run: () => void;
-}
+export type Way = Choice & { run: () => void };
 
 // The ways to break one component, or the way back when it is broken. The same
 // everywhere: on its card, in its menu and in its settings.

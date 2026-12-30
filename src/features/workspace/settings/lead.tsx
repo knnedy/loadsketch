@@ -5,7 +5,7 @@ import { Counter, primary } from "@/components/controls";
 import { LoadChart, showsLimit } from "@/features/run/components/load-chart";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useNow, useRun } from "@/features/run/run-provider";
-import { useFix } from "@/features/run/use-run-actions";
+import { FixButton } from "@/features/run/components/fix-button";
 import { mostCopies } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { idleCopies, partLeft, sharesReads } from "@/lib/simulation/copies";
@@ -154,11 +154,9 @@ export function Lead({ id, kind, single, alone, copies }: { id: string; kind: Ki
   const plan = useRun((s) => s.graph.nodes.find((node) => node.id === id));
   const run = useRun((s) => s.run);
   const firstToBreak = useRun((s) => s.findings.problem?.id === id);
-  const fixing = useRun((s) => s.fixing !== null);
   // On a phone the headline has no room for the button that fixes it.
   const [phone] = useState(() => matchMedia("(max-width: 639px)").matches);
   const { config: ran, now } = useNow(id);
-  const fix = useFix();
 
   const config = ran ?? plan;
   if (!config) return null;
@@ -252,13 +250,7 @@ export function Lead({ id, kind, single, alone, copies }: { id: string; kind: Ki
       {tooSmall && (
         <div className="mt-4 rounded-lg bg-(--hot-tint) p-3">
           <p className="leading-4.5">It gets more than it can handle in this run.</p>
-          <button
-            type="button"
-            disabled={fixing}
-            onClick={() => void fix(id)}
-            className={`${primary} mt-3 w-full disabled:opacity-60`}>
-            {fixing ? "Finding the right size" : "Find the right size"}
-          </button>
+          <FixButton id={id} className={`${primary} mt-3 w-full`} />
         </div>
       )}
     </div>

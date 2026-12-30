@@ -641,6 +641,10 @@ export function profileFor(componentId: string, category: NodeCategory): Profile
 }
 
 // More copies make it bigger, instead of a bigger machine or a higher limit.
+// Run by someone else, with a limit for the account and no machines to choose.
+const HOSTED = new Set(["dynamodb", "cosmosdb", "firestore", "bigquery"]);
+export const isHosted = (componentId: string) => HOSTED.has(componentId);
+
 export const addsCopies = (componentId: string, category: NodeCategory) => {
   const { preset, single } = profileFor(componentId, category);
   return preset === "compute" && !single;

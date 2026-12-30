@@ -103,6 +103,29 @@ export function growGroup(nodes: AppNode[], id: string, pad = 20): AppNode[] {
   });
 }
 
+// Room for something right before a component, on its row. When there is none, it
+// takes that place, and the component moves on with all that comes after it.
+export function placeBefore(nodes: AppNode[], id: string, size: Size, gap = 56) {
+  const next = nodes.find((node) => node.id === id)!;
+  const step = size.width + gap;
+  const { y } = next.position;
+  const x = next.position.x - step;
+  const free = nodes.every((node) => {
+    if (node.parentId !== next.parentId) return true;
+    const { width, height } = sizeOf(node);
+    const { x: left, y: top } = node.position;
+    const apart = left >= x + step || left + width + gap <= x;
+    return apart || top >= y + size.height + 24 || top + height + 24 <= y;
+  });
+  if (free && (!next.parentId || x >= 20)) return { nodes, at: { x, y } };
+  const moved = nodes.map((node) =>
+    node.parentId === next.parentId && node.position.x >= next.position.x
+      ? { ...node, position: { ...node.position, x: node.position.x + step } }
+      : node,
+  );
+  return { nodes: next.parentId ? growGroup(moved, next.parentId) : moved, at: next.position };
+}
+
 // The first place at or below `from` that keeps `margin` from everything.
 export function freeSpot(from: Point, size: Size, taken: Box[], margin = 24) {
   let { y } = from;

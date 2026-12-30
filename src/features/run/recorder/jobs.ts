@@ -7,6 +7,7 @@ import {
   type SizeKey,
   type Work,
 } from "@/lib/simulation/recording";
+import { searchRemedies, type Remedy } from "@/lib/simulation/remedies";
 import type { Outage } from "@/lib/simulation/run-settings";
 import { searchMost } from "@/lib/simulation/traffic";
 import type { Frame, SimGraph } from "@/lib/simulation/types";
@@ -24,6 +25,8 @@ export type Job = Setup & { id: number } & (
     // The most traffic that nothing turns away.
     | { kind: "most" }
     | { kind: "size"; key: SizeKey; node: string; watch?: string }
+    // Everything that would help a full database.
+    | { kind: "remedies"; keys: SizeKey[]; copies: boolean; node: string; watch?: string }
   );
 
 // Frames are sent as they are ready, so a long run never arrives as one lump.
@@ -31,6 +34,7 @@ export type Answer = { id: number } & (
   | { kind: "frames"; frames: Frame[] }
   | { kind: "run"; run: Omit<Run, "graph" | "frames">; climb: Climb | null }
   | { kind: "size"; size: number | null }
+  | { kind: "remedies"; remedies: Remedy[] }
   | { kind: "most"; most: number | null }
   | { kind: "dropped" }
 );
@@ -75,6 +79,11 @@ export function createJobs(send: (answer: Answer) => void) {
       const work = searchSize(job.key, job.node, graph, load, outages, job.watch);
       const done = await finish(work, current);
       send(done ? { id, kind: "size", size: done.value } : { id, kind: "dropped" });
+      return;
+    }
+    if (job.kind === "remedies") {
+      const done = await finish(searchRemedies({ ...job, id: job.node }, graph, load, outages), current);
+      send(done ? { id, kind: "remedies", remedies: done.value } : { id, kind: "dropped" });
       return;
     }
     if (job.kind === "most") {

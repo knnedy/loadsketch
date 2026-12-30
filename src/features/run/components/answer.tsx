@@ -9,7 +9,8 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { clock } from "@/lib/simulation/recording";
 import { useClimb, useMessage, useReadOnly, useRun } from "../run-provider";
 import { isEarly } from "../store/run-store";
-import { useFix, useGoTo, useMakeRoom } from "../use-run-actions";
+import { useGoTo, useMakeRoom } from "../use-run-actions";
+import { FixButton } from "./fix-button";
 
 const signs = { ok: Check, warm: CircleAlert, hot: TriangleAlert, busy: LoaderCircle, limit: Gauge };
 const inks = { ok: "var(--ok)", warm: "var(--warm)", hot: "var(--hot)", busy: undefined, limit: "var(--primary)" };
@@ -18,6 +19,18 @@ interface Action {
   label: string;
   run: () => void;
   busy?: boolean;
+  // Finding a size, which can end in a choice.
+  grow?: { id: string; watch: string };
+}
+
+// The next step, wherever the results are shown.
+export function NextStep({ step, className }: { step: Action; className: string }) {
+  if (step.grow) return <FixButton {...step.grow} className={className} />;
+  return (
+    <button type="button" disabled={step.busy} onClick={step.run} className={`${className} disabled:opacity-60`}>
+      {step.label}
+    </button>
+  );
 }
 
 interface Reply {
@@ -58,7 +71,6 @@ export function useAnswer(): Reply {
   const readiness = useRun((s) => s.readiness);
   const summary = useRun((s) => s.run.summary);
   const pending = useRun((s) => s.pending);
-  const fixing = useRun((s) => s.fixing);
   const bringBack = useRun((s) => s.bringBack);
   const outages = useRun((s) => s.outages);
   const setMessage = useRun((s) => s.setMessage);
@@ -71,7 +83,6 @@ export function useAnswer(): Reply {
   const showRun = useTopologyStore((s) => s.showRun);
   const { undo } = useDiagram();
   const goTo = useGoTo();
-  const fix = useFix();
   const makeRoom = useMakeRoom();
   const { climb, rising } = useClimb();
   const climbing = useRun((s) => s.climbing);
@@ -145,11 +156,7 @@ export function useAnswer(): Reply {
   const change = problem?.fix;
   const slowed = outages.some(({ id, slow }) => slow && id === change?.id);
   if (problem && change?.kind === "grow" && !readOnly) {
-    next = {
-      label: fixing ? "Finding the right size" : "Find the right size",
-      run: () => void fix(change.id, problem.id),
-      busy: fixing !== null,
-    };
+    next = { label: "Find the right size", run: () => {}, grow: { id: change.id, watch: problem.id } };
   } else if (change?.kind === "revive") {
     next = { label: slowed ? "Back to full speed" : "Bring it back", run: () => bringBack(change.id) };
   }
@@ -205,11 +212,7 @@ export function Answer() {
       </p>
       {(next || other) && (
         <div className="mt-3 flex gap-2">
-          {next && (
-            <button type="button" disabled={next.busy} onClick={next.run} className={`${primary} h-9! disabled:opacity-60`}>
-              {next.label}
-            </button>
-          )}
+          {next && <NextStep step={next} className={`${primary} h-9!`} />}
           {other && (
             <button type="button" onClick={other.run} className={`${secondary} h-9!`}>
               {other.label}

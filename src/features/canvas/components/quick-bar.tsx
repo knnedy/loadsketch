@@ -10,7 +10,7 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { Arrangement } from "@/lib/topology/arrange";
 import { isArea, isNote, isPart, lookOf } from "@/lib/topology/kinds";
-import { BreakList } from "@/features/run/components/break-list";
+import { ChoiceList } from "@/features/run/components/choice-list";
 import { useBreak } from "@/features/run/use-break";
 import { ColourPicker } from "./colour-picker";
 
@@ -104,7 +104,7 @@ function Break({ id }: { id: string }) {
         <Popover.Positioner align="start" sideOffset={8} collisionPadding={8} className="z-50 outline-none">
           <Popover.Popup className={popup}>
             <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">For a minute, from now</Popover.Title>
-            <BreakList ways={ways} onDone={() => setOpen(false)} />
+            <ChoiceList choices={ways} onDone={() => setOpen(false)} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

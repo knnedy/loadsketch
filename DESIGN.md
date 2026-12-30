@@ -65,6 +65,9 @@ and **Stop** goes back to the design.
   trying again saved every request, nothing is red.
 - "Find the right size" runs the engine for the smallest size that works, then adds
   about a third so it isn't left at its limit.
+- **For a database it opens a list,** because there is more than one way: a bigger machine, more
+  caching or read copies. What isn't enough stays in the list, under a line, and says why. It uses
+  the same list as "Break it".
 - **While designing, a card** has its logo, name and how it is set up.
 - **While running, a card shows its whole run:** traffic against its limit as a dashed
   line, red above it. A queue shows how much is waiting. The future is dimmed. The time of
