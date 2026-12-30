@@ -1,4 +1,4 @@
-import { orderGraph } from "./graph";
+import { orderGraph, sendersIn } from "./graph";
 import type { LoadProfile } from "./load-profile";
 import { framesOf, type Work } from "./recording";
 import { REFUSAL_FLOOR } from "./summary";
@@ -22,11 +22,11 @@ export function spread(amounts: number[], total: number): number[] {
 }
 
 export const sentBy = (graph: SimGraph) =>
-  graph.nodes.reduce((sum, node) => (node.role === "source" ? sum + node.rps : sum), 0);
+  sendersIn(graph).reduce((sum, { rps }) => sum + rps, 0);
 
 // The same design with another amount of traffic.
 export function sending(graph: SimGraph, total: number): SimGraph {
-  const sources = graph.nodes.filter(({ role }) => role === "source");
+  const sources = sendersIn(graph);
   const shares = spread(sources.map(({ rps }) => rps), total);
   const of = new Map(sources.map(({ id }, i) => [id, shares[i]]));
   return {

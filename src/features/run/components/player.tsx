@@ -3,6 +3,7 @@
 import "../run.css";
 import type { ReactNode } from "react";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import { sendersIn } from "@/lib/simulation/graph";
 import { clock, perSecond } from "@/lib/simulation/recording";
 import { SECONDS } from "@/lib/simulation/run-settings";
 import { useClimb, useRun } from "../run-provider";
@@ -51,6 +52,7 @@ function sayHeight(player: HTMLElement) {
 export function Player({ compare = true, children }: { compare?: boolean; children?: ReactNode }) {
   const running = useTopologyStore((s) => s.running);
   const { climb } = useClimb();
+  const sent = useRun((s) => sendersIn(s.graph).length > 0);
   if (!running) return null;
   return (
     <section ref={sayHeight} aria-label="Run" className="player panel absolute z-20 text-sm">
@@ -63,7 +65,7 @@ export function Player({ compare = true, children }: { compare?: boolean; childr
           <Now />
           <Scrubber compare={compare} />
         </div>
-        {!climb && <Amount className="w-62 shrink-0 border-l pl-4 max-lg:w-52 max-md:hidden" />}
+        {!climb && sent && <Amount className="w-62 shrink-0 border-l pl-4 max-lg:w-52 max-md:hidden" />}
         <span className="self-center md:hidden">
           <Traffic tall />
         </span>

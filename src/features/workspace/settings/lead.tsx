@@ -11,7 +11,7 @@ import { formatRateCompact } from "@/lib/simulation/capacity";
 import { idleCopies, partLeft, sharesReads } from "@/lib/simulation/copies";
 import { byPlaces } from "@/lib/simulation/hold";
 import { estimateNodeLatency, formatLatency, latencyTitle } from "@/lib/simulation/latency-display";
-import { healthOf, limitOf, perSecond } from "@/lib/simulation/recording";
+import { healthOf, isUnused, limitOf, perSecond } from "@/lib/simulation/recording";
 import { asIn } from "@/lib/simulation/slow";
 import type { NodeFrame, SimNode } from "@/lib/simulation/types";
 import type { Kind } from "@/lib/topology/kinds";
@@ -176,7 +176,7 @@ export function Lead({ id, kind, single, alone, copies }: { id: string; kind: Ki
     );
   }
 
-  const latency = now && !now.down ? estimateNodeLatency(now) : null;
+  const latency = now && !now.down && !isUnused(now) ? estimateNodeLatency(now) : null;
   const lost = now ? now.dropped + now.timedOut : 0;
   const busy = `${Math.round(Math.min(1, now?.utilization ?? 0) * 100)}% busy`;
   const state = now?.down

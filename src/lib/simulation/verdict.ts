@@ -1,5 +1,5 @@
 import { formatRateCompact } from "./capacity";
-import { isAsyncEdge } from "./graph";
+import { isAsyncEdge, untestedIn } from "./graph";
 import { estimateNodeLatency, formatLatency } from "./latency-display";
 import { timesSlower } from "./slow";
 import type { Frame, NodeFrame, SimGraph, SimNode } from "./types";
@@ -95,15 +95,29 @@ function slowerText({ nodes }: SimGraph, frames: Frame[], id: string) {
   return `The slowest 1% of answers took ${formatLatency(then)}, instead of ${formatLatency(before)}.`;
 }
 
+// Parts of the design that the run says nothing about.
+function untestedText(graph: SimGraph, nameOf: (id: string) => string) {
+  const parts = untestedIn(graph);
+  if (!parts.length) return "";
+  const [first] = parts;
+  return parts.length === 1
+    ? `No traffic gets to ${nameOf(first.id)}, so it isn't tested.`
+    : `No traffic gets to ${parts.length} components, so they aren't tested.`;
+}
+
 // Says how it got through, because "nothing is wrong" explains nothing.
 export function calmOf(
   { graph, frames }: { graph: SimGraph; frames: Frame[] },
   nameOf: (id: string) => string,
 ): Calm {
+  if (frames.every(({ totals }) => totals.generated === 0)) {
+    return { title: "No traffic is sent", why: "Send some to see what this design does with it." };
+  }
   const line = longestText(graph, frames, nameOf);
   const hit = graph.nodes.filter(({ id }) => frames.some(({ nodes }) => nodes[id].down || nodes[id].lost || nodes[id].slow));
   if (hit.length === 0) {
-    return { title: "Everything keeps up", why: line || "Every request was answered." };
+    const why = [untestedText(graph, nameOf), line].filter(Boolean).join(" ");
+    return { title: "Everything keeps up", why: why || "Every request was answered." };
   }
   const [first] = hit;
   const whole = frames.some(({ nodes }) => nodes[first.id].down);

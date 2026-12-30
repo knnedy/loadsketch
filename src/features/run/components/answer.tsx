@@ -33,6 +33,8 @@ export function NextStep({ step, className }: { step: Action; className: string 
   );
 }
 
+const missing = { client: "Add a Client", link: "Link them", next: "Add a component" };
+
 interface Reply {
   // Nothing has broken yet, and it doesn't say that something will.
   early?: boolean;
@@ -81,7 +83,7 @@ export function useAnswer(): Reply {
   const load = useRun((s) => s.tested.profile);
   // Opened, the results hold nothing back.
   const showRun = useTopologyStore((s) => s.showRun);
-  const { undo } = useDiagram();
+  const { undo, letTrafficIn } = useDiagram();
   const goTo = useGoTo();
   const makeRoom = useMakeRoom();
   const { climb, rising } = useClimb();
@@ -104,7 +106,12 @@ export function useAnswer(): Reply {
       tone: "warm",
       title: issue ? "This can't run yet" : "Nothing to run yet",
       why: issue?.message ?? "Results show up here once traffic reaches something.",
-      next: id ? { label: "Show me", run: () => goTo({ kind: "node", id }) } : null,
+      next:
+        issue?.fix && !readOnly
+          ? { label: missing[issue.fix], run: letTrafficIn }
+          : id
+            ? { label: "Show me", run: () => goTo({ kind: "node", id }) }
+            : null,
       other: null,
     };
   }
@@ -165,7 +172,7 @@ export function useAnswer(): Reply {
     run: () => goTo({ kind: "node", id: problem.id }, problem.second),
   };
   // A set error rate is not something more room would change.
-  if (!next && (!problem || problem.cause === "errors")) {
+  if (!next && summary.generated > 0 && (!problem || problem.cause === "errors")) {
     next = {
       label: climbing ? "Finding its limit" : "Find its limit",
       run: findLimit,
@@ -177,7 +184,7 @@ export function useAnswer(): Reply {
     if (!message.changed) next = null;
   }
   return {
-    tone: problem ? (problem.covered ? "warm" : "hot") : "ok",
+    tone: problem ? (problem.covered ? "warm" : "hot") : summary.generated > 0 ? "ok" : "warm",
     title: problem?.title ?? calm.title,
     why:
       message?.text ??

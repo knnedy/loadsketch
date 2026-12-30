@@ -8,6 +8,7 @@ import {
   isGroup,
   placeBefore,
   spotAfter,
+  spotBefore,
 } from "@/lib/topology/placement";
 import type { TopologyNodeData, AppNode } from "@/lib/topology/types";
 import type { IdCounters } from "../id-counters";
@@ -74,11 +75,14 @@ export const createNodesSlice =
 
       const { nodes, edges } = get();
       const after = nodes.find((node) => node.id === place.after);
+      const before = nodes.find((node) => node.id === place.before);
       const at =
         place.at ??
         (after
           ? spotAfter(after, place.size, nodes)
-          : freeSpot(
+          : before
+            ? spotBefore(before, place.size, nodes)
+            : freeSpot(
               { x: 0, y: 0 },
               place.size,
               nodes.map((node) => boxOf(node, nodes)),
@@ -95,7 +99,11 @@ export const createNodesSlice =
       };
       set({
         nodes: [...nodes, placed],
-        edges: after ? [...edges, newEdge({ source: after.id, target: id })] : edges,
+        edges: [
+          ...edges,
+          ...(after ? [newEdge({ source: after.id, target: id })] : []),
+          ...(before ? [newEdge({ source: id, target: before.id })] : []),
+        ],
       });
       return id;
     },

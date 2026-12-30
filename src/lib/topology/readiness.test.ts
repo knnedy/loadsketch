@@ -124,6 +124,26 @@ describe("analyzeReadiness", () => {
     expect(result.canRun).toBe(true);
   });
 
+  it.each([
+    ["only a client", [client()], [], "next", "Add what client calls, such as an API server."],
+    ["a client that isn't linked", [client(), api(), db()], [edge("api", "db")], "link", "The traffic from client doesn't get anywhere yet."],
+    ["a link the wrong way round", [client(), api()], [edge("api", "client")], "link", "The traffic from client doesn't get anywhere yet."],
+    ["no client", [api()], [], "client", "Every run starts with a client, which sends the requests."],
+  ])("can't run with %s, and says what to do", (_, nodes, edges, fix, message) => {
+    const { canRun, issues } = analyzeReadiness(nodes, edges);
+    expect(canRun).toBe(false);
+    expect(issues[0]).toMatchObject({ severity: "error", fix, message });
+  });
+
+  it("says where a part is cut off, once for all that follows", () => {
+    const { canRun, issues } = analyzeReadiness(
+      [client(), api(), api("other"), db()],
+      [edge("client", "api"), edge("other", "db")],
+    );
+    expect(canRun).toBe(true);
+    expect(issues.map(({ message }) => message)).toEqual(["No traffic gets to other."]);
+  });
+
   it("lists errors before warnings", () => {
     const result = analyzeReadiness(
       [client(), api("a"), api("b"), db()],

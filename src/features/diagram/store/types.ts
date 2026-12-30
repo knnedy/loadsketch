@@ -52,11 +52,12 @@ export type NodeConfigPatch = Partial<
 >;
 
 // Where something new goes. `at` is a point on the canvas. `after` is the
-// component it follows, which it is also connected to.
+// component it follows, which it is also connected to, and `before` the one it calls.
 export interface Placement {
   size: Size;
   at?: Point;
   after?: string;
+  before?: string;
 }
 
 export interface NodesSlice {

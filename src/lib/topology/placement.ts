@@ -201,3 +201,15 @@ export function spotAfter(
     nodes.filter((node) => !node.parentId).map((node) => boxOf(node, nodes)),
   );
 }
+
+// The same on the other side, for what calls a component.
+export function spotBefore(before: AppNode, size: Size, nodes: AppNode[], gap = 64): Point {
+  const box = boxOf(before, nodes);
+  const group = nodes.find((node) => node.id === before.parentId);
+  const { x } = group ? boxOf(group, nodes) : box;
+  return freeSpot(
+    { x: x - size.width - gap, y: box.y },
+    size,
+    nodes.filter((node) => !node.parentId).map((node) => boxOf(node, nodes)),
+  );
+}

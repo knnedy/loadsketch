@@ -10,6 +10,29 @@ export function isAsyncEdge(edge: SimEdge, source?: SimNode): boolean {
   return edge.mode === "async" || source?.role === "queue";
 }
 
+// Everything the traffic from these can get to, and themselves.
+function reachedFrom({ edges }: SimGraph, ids: string[]): Set<string> {
+  const reached = new Set(ids);
+  // A set goes on to what is added while going through it.
+  for (const id of reached) {
+    for (const { source, target, share } of edges) if (source === id && share > 0) reached.add(target);
+  }
+  return reached;
+}
+
+// The clients whose traffic gets somewhere. The others have nobody to answer
+// them, so what they send doesn't count.
+export function sendersIn(graph: SimGraph): SimNode[] {
+  const linked = new Set(graph.edges.filter(({ share }) => share > 0).map(({ source }) => source));
+  return graph.nodes.filter(({ id, role }) => role === "source" && linked.has(id));
+}
+
+// What no traffic can get to, so a run says nothing about it.
+export function untestedIn(graph: SimGraph): SimNode[] {
+  const reached = reachedFrom(graph, sendersIn(graph).map(({ id }) => id));
+  return graph.nodes.filter(({ id, role }) => role !== "source" && !reached.has(id));
+}
+
 function sortFrom(graph: SimGraph, edges: SimEdge[]): string[] {
   const indegree = new Map(graph.nodes.map((node) => [node.id, 0]));
   const outgoing = new Map<string, string[]>(

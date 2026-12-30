@@ -22,6 +22,8 @@ export function Headline() {
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
   const done = useRun((s) => s.run.summary !== null);
+  // Without results there is only this to do, so a phone shows it too.
+  const stuck = useRun((s) => !s.readiness.canRun);
   const figures = useFigures().slice(0, 2);
   const bar = useRef<HTMLElement>(null);
   const adjusting = useRun((s) => s.adjusting);
@@ -52,7 +54,7 @@ export function Headline() {
             {firstSentence(why)}
           </p>
         </div>
-        {done && !climb && !early && (
+        {done && !climb && !early && figures.length > 0 && (
           <dl className="ml-1.5 flex shrink-0 gap-4 border-l pl-4 @max-4xl:hidden">
             {figures.map(({ name, now, was, hot }) => (
               <div key={name} className="flex flex-col-reverse">
@@ -71,7 +73,7 @@ export function Headline() {
           </dl>
         )}
         {(next || other || climb) && (
-          <div className="ml-1.5 flex shrink-0 gap-2 @max-lg:hidden">
+          <div className={`ml-1.5 flex shrink-0 gap-2 ${stuck ? "" : "@max-lg:hidden"}`}>
             {next && <NextStep step={next} className={`${primary} ${action}`} />}
             {other && (
               <button type="button" onClick={other.run} className={`${secondary} ${action} ${next ? "@max-3xl:hidden" : ""}`}>

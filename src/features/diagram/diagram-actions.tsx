@@ -8,12 +8,13 @@ import {
   type ReactFlowInstance,
   type Viewport,
 } from "@xyflow/react";
-import type { ComponentDef } from "@/lib/catalog/components";
+import { componentCatalog, type ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
 import { nextTry } from "@/lib/catalog/tries";
 import { BAR, FIT, LINE, READABLE, READING, startView, type Padding } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
-import { cardOf, isNote, isPart, lookOf } from "@/lib/topology/kinds";
+import { cardOf, CLIENT, isNote, isPart, lookOf } from "@/lib/topology/kinds";
+import { entryOf, sends } from "@/lib/topology/entry";
 import { arrange, arrangementsFor, type Arrangement } from "@/lib/topology/arrange";
 import { boundsOf, boxOf, freeSpot, isGroup, spotOutside, type Point } from "@/lib/topology/placement";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
@@ -384,6 +385,23 @@ function createActions(
       store.setState({ placed: id });
       // Waits for React Flow to measure it.
       setTimeout(() => showNew(id, first), 60);
+    },
+    // Lets traffic in where the design starts, from a client that is there or a
+    // new one. With only clients, someone has to choose what comes next.
+    letTrafficIn: () => {
+      const { nodes, edges, onConnect } = topology();
+      const entry = entryOf(nodes, edges);
+      const client = nodes.find(sends);
+      if (!entry) {
+        store.setState({ running: false, library: { tab: "components", after: client?.id } });
+        return;
+      }
+      if (client) onConnect({ source: client.id, target: entry.id, sourceHandle: null, targetHandle: null });
+      else {
+        const component = componentCatalog.find(({ id }) => id === "client")!;
+        topology().addComponent(component, { size: CLIENT, before: entry.id });
+      }
+      showAll();
     },
     // Part of a fix, so nothing is selected and the whole design stays in view.
     putBefore: (component: ComponentDef, id: string, links: string[], config: NodeConfigPatch) => {

@@ -66,6 +66,28 @@ test("a cache can be put in front of a full database, and taken away again", asy
   await expect(results).toContainText("Supabase runs out of room");
 });
 
+test("a design that no traffic gets into says so, and one button fixes it", async ({ page }) => {
+  await page.goto("/design");
+  const results = page.getByRole("region", { name: "Results" });
+  const library = page.getByRole("complementary", { name: "Add a component" });
+  const add = async (name: string) => {
+    await library.getByRole("combobox", { name: "Search components" }).fill(name);
+    await library.getByText(name, { exact: true }).first().click();
+  };
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await page.getByRole("button", { name: /^Add component/ }).click();
+  await add("API server");
+  await run.click();
+  await expect(results).toContainText("This can't run yet");
+  await results.getByRole("button", { name: "Add a Client" }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(results).toContainText("Every request was answered.");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(cards(page)).toHaveCount(1);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(0);
+  await expect(results).toContainText("This can't run yet");
+});
+
 test("the results say how the numbers are made", async ({ page, context }) => {
   await openExample(page, "three-tier-web-app", 7);
   await page.getByRole("button", { name: "Run", exact: true }).click();

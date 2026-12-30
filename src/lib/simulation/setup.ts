@@ -1,7 +1,10 @@
 import { mostCopies, scales } from "./autoscale";
+import { formatSet } from "./capacity";
 import { formatLatency } from "./latency-display";
-import { limitOf, perSecond } from "./recording";
+import { limitOf } from "./recording";
 import type { SimNode } from "./types";
+
+const perSecond = (value: number) => `${formatSet(value)}/s`;
 
 // How a component is set up, in a few words. It holds before any run.
 export function setupOf(node: SimNode): string {

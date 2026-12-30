@@ -1,7 +1,7 @@
-import { categories, componentCatalog } from "@/lib/catalog/components";
 import { fromTopology } from "@/lib/simulation/from-topology";
-import { orderGraph } from "@/lib/simulation/graph";
+import { orderGraph, sendersIn, untestedIn } from "@/lib/simulation/graph";
 import { resolveGraph } from "@/lib/simulation/presets";
+import { entryOf, sends } from "./entry";
 import type { AppEdge, AppNode, TopologyNodeData } from "./types";
 
 export type IssueSeverity = "error" | "warning";
@@ -11,6 +11,8 @@ export interface ReadinessIssue {
   severity: IssueSeverity;
   message: string;
   nodeId?: string;
+  // What one button can do about it.
+  fix?: "client" | "link" | "next";
 }
 
 export interface Readiness {
@@ -20,13 +22,6 @@ export interface Readiness {
   warningCount: number;
   canRun: boolean;
 }
-
-// The first catalog category holds the Client component, which originates
-// traffic. Change this if the catalog order ever changes.
-const TRAFFIC_SOURCE_CATEGORY = categories[0]?.category;
-const TRAFFIC_SOURCE_LABEL =
-  componentCatalog.find((c) => c.category === TRAFFIC_SOURCE_CATEGORY)?.label ??
-  "traffic source";
 
 const EMPTY: Readiness = {
   componentCount: 0,
@@ -48,6 +43,21 @@ function describeCycle(cycle: string[], components: AppNode[]): string {
   return `Synchronous calls form a loop: ${path}. Make one of them async, or put a queue in between.`;
 }
 
+// Every client sends, but nothing gets it.
+function nowhere(nodes: AppNode[], edges: AppEdge[]): ReadinessIssue {
+  const issue = { id: "nowhere", severity: "error" } as const;
+  const clients = nodes.filter(sends);
+  const [{ id, data }] = clients;
+  const entry = entryOf(nodes, edges);
+  if (!entry) return { ...issue, message: `Add what ${data.label} calls, such as an API server.`, fix: "next" };
+  const linked = edges.some(({ source, target }) => source === id && target === entry.id);
+  return {
+    ...issue,
+    message: `The traffic from ${clients.length > 1 ? "your clients" : data.label} doesn't get anywhere yet.`,
+    ...(linked ? { nodeId: id } : { fix: "link" }),
+  };
+}
+
 export function analyzeReadiness(
   nodes: AppNode[],
   edges: AppEdge[],
@@ -63,19 +73,20 @@ export function analyzeReadiness(
 
   const issues: ReadinessIssue[] = [];
 
-  const hasTrafficSource = components.some(
-    (n) => (n.data as TopologyNodeData).category === TRAFFIC_SOURCE_CATEGORY,
-  );
-  if (!hasTrafficSource) {
+  if (!components.some(sends)) {
     issues.push({
       id: "no-traffic-source",
       severity: "error",
-      message: `Add a ${TRAFFIC_SOURCE_LABEL} to originate traffic.`,
+      message: "Every run starts with a client, which sends the requests.",
+      fix: "client",
     });
   } else {
     // The engine decides what can run, so the UI and the engine can't disagree.
-    const ordered = orderGraph(resolveGraph(fromTopology(nodes, edges)));
-    if (!ordered.ok) {
+    const graph = resolveGraph(fromTopology(nodes, edges));
+    const ordered = orderGraph(graph);
+    if (!sendersIn(graph).length) {
+      issues.push(nowhere(nodes, edges));
+    } else if (!ordered.ok) {
       issues.push({
         id: "graph",
         severity: "error",
@@ -84,6 +95,14 @@ export function analyzeReadiness(
           : ordered.error,
         nodeId: ordered.cycle?.[0],
       });
+    } else {
+      // Only where it starts, because all that follows is cut off with it.
+      const called = new Set(edges.map(({ target }) => target));
+      const names = new Map(components.map((node) => [node.id, (node.data as TopologyNodeData).label]));
+      for (const { id } of untestedIn(graph)) {
+        if (called.has(id) || !connected.has(id)) continue;
+        issues.push({ id: `cut-off-${id}`, severity: "warning", message: `No traffic gets to ${names.get(id)}.`, nodeId: id });
+      }
     }
   }
 

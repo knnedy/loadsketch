@@ -305,3 +305,9 @@ numbers on it are written by the tests themselves, to `src/lib/simulation/refere
 and those tests fail when the file no longer fits. After a change to the engine, run
 `pnpm vitest run discrete-event -u` and read what changed. What we leave out is on the page
 too, so a change here belongs there as well (`src/app/numbers/page.tsx`).
+
+## Traffic that goes nowhere, December 2026
+
+A client that isn't linked to anything had all its requests "answered", because nothing could refuse
+them. Now it sends nothing, and a design where no client is linked has no run at all. What no traffic
+can get to is named in the results, because the run says nothing about it.

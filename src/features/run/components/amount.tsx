@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Slider } from "@/components/slider";
-import { formatRateCompact } from "@/lib/simulation/capacity";
+import { formatRateCompact, formatSet } from "@/lib/simulation/capacity";
 import { perSecond } from "@/lib/simulation/recording";
 import { amountAt, topOf } from "@/lib/simulation/traffic";
 import { useRun } from "../run-provider";
@@ -206,7 +206,7 @@ function Exact({ amount }: { amount: AmountState }) {
       aria-label={`Type how much is sent, now ${perSecond(shown)}`}
       onClick={() => setTyping(true)}
       className={`press -mx-1.5 h-6 shrink-0 rounded-sm px-1.5 leading-6 font-semibold whitespace-nowrap hover:bg-(--hover) ${over ? "text-(--hot)" : ""}`}>
-      {perSecond(shown)}
+      {formatSet(shown)}/s
     </button>
   );
 }

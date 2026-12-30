@@ -4,6 +4,7 @@ import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { Limit } from "@/lib/simulation/limits";
 import { formatRateCompact } from "@/lib/simulation/capacity";
+import { sendersIn } from "@/lib/simulation/graph";
 import { perSecond } from "@/lib/simulation/recording";
 import { isPart, lookOf } from "@/lib/topology/kinds";
 import { useClimb, useRun } from "../run-provider";
@@ -51,7 +52,7 @@ function Row({ limit, place }: { limit: Limit; place: number }) {
 export function Limits() {
   const { climb, rising } = useClimb();
   const grows = useRun((s) => [...s.parts.values()].some((node) => node.maxInstances > 0));
-  const sources = useRun((s) => [...s.parts.values()].filter(({ role }) => role === "source").length);
+  const sources = useRun((s) => sendersIn(s.graph).length);
   if (!climb?.limits.length || rising) return null;
   return (
     <div className="border-t px-4 pt-3 pb-4">

@@ -19,13 +19,13 @@ import {
 
 const DB = "postgresql-5";
 
-function subjectOf(nodes: AppNode[] = sample.nodes): Subject {
-  const input = fromTopology(nodes, sample.edges);
+function subjectOf(nodes: AppNode[] = sample.nodes, edges = sample.edges): Subject {
+  const input = fromTopology(nodes, edges);
   return {
     input: JSON.stringify(input),
     graph: resolveGraph(input),
     names: new Map(nodes.filter(isPart).map((n) => [n.id, n.data.label])),
-    readiness: analyzeReadiness(nodes, sample.edges),
+    readiness: analyzeReadiness(nodes, edges),
   };
 }
 
@@ -154,7 +154,13 @@ describe("comparing", () => {
 
   it("starts over when another design is opened", () => {
     finish();
-    state().setSubject(subjectOf(sample.nodes.map((node) => ({ ...node, id: `x-${node.id}` }))));
+    const other = (id: string) => `x-${id}`;
+    state().setSubject(
+      subjectOf(
+        sample.nodes.map((node) => ({ ...node, id: other(node.id) })),
+        sample.edges.map((edge) => ({ ...edge, source: other(edge.source), target: other(edge.target) })),
+      ),
+    );
     finish();
     expect(comparisonOf(state())).toBeNull();
   });

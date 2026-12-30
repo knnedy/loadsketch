@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
 import type { Target } from "@/lib/simulation/findings";
+import { sendersIn } from "@/lib/simulation/graph";
 import type { SimGraph, SimNode } from "@/lib/simulation/types";
 import { alongWith, reached, roomFor, type Roomier } from "@/lib/simulation/limits";
 import { mostCopies } from "@/lib/simulation/autoscale";
@@ -27,7 +28,7 @@ export function useTraffic() {
   const { edit } = useDiagram();
   const topology = useTopologyStoreApi();
   const graph = useRun((s) => s.graph);
-  const clients = useMemo(() => graph.nodes.filter(({ role }) => role === "source"), [graph]);
+  const clients = useMemo(() => sendersIn(graph), [graph]);
   const amounts = clients.map(({ rps }) => rps);
   const total = amounts.reduce((a, b) => a + b, 0);
   // Everyone's part from before a drag, so going through zero doesn't lose it.

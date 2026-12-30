@@ -2,7 +2,7 @@ import { mostCopies } from "./autoscale";
 import { formatRateCompact } from "./capacity";
 import { failingShare } from "./damage";
 import { formatLatency } from "./latency-display";
-import { healthOf, limitOf, perSecond, type Health } from "./recording";
+import { healthOf, isUnused, limitOf, perSecond, type Health } from "./recording";
 import type { NodeFrame, SimNode } from "./types";
 
 // The one figure worth reading from far away, and a word for what it counts.
@@ -31,7 +31,7 @@ export function glanceOf(node: SimNode, now?: NodeFrame): Glance {
   if (now.down) return { health, value: "Down", unit: "" };
   const lost = now.dropped + now.timedOut;
   if (lost >= 0.5) return { health, value: perSecond(lost), unit: "lost" };
-  if (now.queue >= 1) return { health, value: formatRateCompact(now.queue), unit: "waiting" };
-  if (!Number.isFinite(limitOf(node))) return { health, value: arriving, unit: "arriving" };
+  if (now.queue >= 1) return { health, value: formatRateCompact(Math.round(now.queue)), unit: "waiting" };
+  if (isUnused(now) || !Number.isFinite(limitOf(node))) return { health, value: arriving, unit: "arriving" };
   return { health, value: `${Math.round(Math.min(1, now.utilization) * 100)}%`, unit: "busy" };
 }

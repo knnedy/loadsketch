@@ -1,7 +1,7 @@
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { failingShare } from "@/lib/simulation/damage";
-import { orderGraph } from "@/lib/simulation/graph";
+import { orderGraph, sendersIn } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
 import { relevantTo } from "@/lib/simulation/relevant";
 import { SECONDS, type Outage } from "@/lib/simulation/run-settings";
@@ -51,7 +51,11 @@ export function* framesOf(
   outages: Outage[],
 ): Generator<Frame, void, void> {
   let state = createState();
-  const designAt = slowing(graph);
+  const sending = new Set(sendersIn(graph));
+  const designAt = slowing({
+    ...graph,
+    nodes: graph.nodes.map((node) => (node.role === "source" && !sending.has(node) ? { ...node, rps: 0 } : node)),
+  });
   for (let second = 0; second < SECONDS; second++) {
     for (let i = 1; i <= TICKS_PER_SECOND; i++) {
       const at = state.tick / TICKS_PER_SECOND;
@@ -85,7 +89,7 @@ export function* record(
   outages: Outage[] = [],
 ): Work<Run> {
   const ordered = orderGraph(graph);
-  if (!ordered.ok || !graph.nodes.some((node) => node.role === "source")) {
+  if (!ordered.ok || !sendersIn(graph).length) {
     return emptyRun(graph);
   }
   const frames: Frame[] = [];
@@ -242,6 +246,10 @@ export function healthOf(now: NodeFrame | undefined): Health {
 export const limitOf = (node: SimNode, now?: NodeFrame) =>
   now?.limit ?? node.capacity * (now?.copies ?? worthOf(node.instances, node, node.reading));
 
+// Nothing comes in and nothing is left to do, so there is no load or time to show.
+export const isUnused = ({ offered, served, queue, down }: NodeFrame) =>
+  !down && offered === 0 && served === 0 && queue < 1;
+
 export const perSecond = (value: number) => `${formatRateCompact(value)}/s`;
 
 export interface Reading {
@@ -258,12 +266,13 @@ export function readingOf(node: SimNode, now: NodeFrame | undefined): Reading {
   if (!now) return { health, value: "–", detail: "" };
   if (node.role === "source") return { health, value: rate, detail: failingShare(now) };
   if (now.down) return { health, value: "Down", detail: rate };
+  if (isUnused(now)) return { health, value: "No traffic", detail: "" };
   const lost = now.dropped + now.timedOut;
   if (lost >= 0.5) {
     return { health, value: `Losing ${perSecond(lost)}`, detail: rate };
   }
   if (now.queue >= 1) {
-    const value = `${formatRateCompact(now.queue)} waiting`;
+    const value = `${formatRateCompact(Math.round(now.queue))} waiting`;
     return { health, value, detail: rate };
   }
   // Outside services have no limit, so they show calls and not a load.

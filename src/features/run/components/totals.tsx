@@ -15,17 +15,21 @@ export function useFigures() {
   const { answered, lost } = useRun((s) => s.findings);
   const summary = useRun((s) => s.run.summary);
   const before = useComparison()?.before;
+  // Without any requests there is nothing to count.
+  if (!summary?.generated) return [];
   const slowest = (latency?: { p99: number } | null) => (latency ? formatLatency(latency.p99) : "–");
   return [
     { name: "answered", sign: "var(--answered)", now: percent(answered), was: before && percent(before.answered) },
     { name: "lost", sign: "var(--hot-fill)", now: whole(lost), was: before && whole(before.lost), hot: lost >= 1 },
-    { name: "slowest 1%", now: slowest(summary?.latency), was: before && slowest(before.run.summary?.latency) },
+    { name: "slowest 1%", now: slowest(summary.latency), was: before && slowest(before.run.summary?.latency) },
   ].filter(({ now, was }) => now !== "–" || (was && was !== "–"));
 }
 
 export function Totals() {
   const items = useFigures();
-  if (useComparison()) {
+  const compared = useComparison();
+  if (!items.length) return null;
+  if (compared) {
     return (
       <table className="mx-4 my-3 w-[calc(100%-2rem)] text-right">
         <caption className="sr-only">The whole run, before and after the change</caption>

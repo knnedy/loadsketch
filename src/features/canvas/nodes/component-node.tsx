@@ -19,7 +19,7 @@ import {
 } from "@/lib/simulation/latency-display";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import { cardOf, lookOf } from "@/lib/topology/kinds";
-import { readingOf } from "@/lib/simulation/recording";
+import { isUnused, readingOf } from "@/lib/simulation/recording";
 import { isHurt } from "@/lib/simulation/damage";
 import { glanceOf } from "@/lib/simulation/glance";
 import { setupOf } from "@/lib/simulation/setup";
@@ -42,7 +42,7 @@ export const ComponentNode = memo(function ComponentNode({
   const reading = config ? readingOf(config, now) : null;
   const health = reading?.health ?? "idle";
   const alert = health === "hot" || health === "warm";
-  const p99 = now && !now.down ? estimateNodeLatency(now)?.p99 : null;
+  const p99 = now && !now.down && !isUnused(now) ? estimateNodeLatency(now)?.p99 : null;
   const moment = useRun((s) => (s.moment?.says.has(id) ? s.moment.kind : undefined));
   const step = useRun((s) => s.moment?.steps.get(id) ?? 0);
   const hot = health === "hot";
