@@ -11,13 +11,11 @@ import { addsCopies, isHosted, profileFor } from "@/lib/simulation/profiles";
 import { sizesToTry, type SizeKey } from "@/lib/simulation/recording";
 import { NEW_CACHE, type Remedy } from "@/lib/simulation/remedies";
 import { isEnough, remedyText } from "@/lib/simulation/remedy-text";
-import type { Goal } from "@/lib/simulation/goal";
-import type { Size, Way } from "@/lib/simulation/reach";
 import { isPart } from "@/lib/topology/kinds";
 import type { TopologyNodeData } from "@/lib/topology/types";
 import type { Choice } from "./components/choice-list";
 import { inputTextOf, useRecorder, useRunApi } from "./run-provider";
-import { growthOf, nameIn, partitionsFor, roomText, UNITS, wasNow, type Growth } from "./use-run-actions";
+import { growthOf, nameIn, partitionsFor, UNITS, wasNow, type Growth } from "./use-run-actions";
 
 const icons = { machine: <Server />, caching: <Layers />, cache: <Layers />, copies: <CopyPlus /> };
 // Where a bigger one is only one of the ways, and the choice is not ours.
@@ -38,7 +36,7 @@ export function useFix() {
   const say = (text: string, says?: Map<string, string>) =>
     store.getState().setMessage({ text, changed: !!says, input: inputTextOf(topology), says });
 
-  const resize = (id: string, key: SizeKey, found: number, more: Growth[], ending = "That leaves some room.") => {
+  const resize = (id: string, key: SizeKey, found: number, more: Growth[]) => {
     const { graph } = store.getState();
     const config = configOf(id);
     if (!config) return;
@@ -75,7 +73,7 @@ export function useFix() {
               ? `starts with ${next} copies, was ${old}, so it doesn't have to wait for new ones`
               : `runs ${next} copies, was ${old}`;
     say(
-      `${names(id)} now ${does}. ${ending}${along.map(({ text }) => ` ${text}`).join("")}`,
+      `${names(id)} now ${does}. That leaves some room.${along.map(({ text }) => ` ${text}`).join("")}`,
       new Map([[id, wasNow(old, next, UNITS[key])], ...others]),
     );
   };
@@ -108,62 +106,8 @@ export function useFix() {
     );
   };
 
-  const actOn = (id: string, remedy: Remedy, more: Growth[], ending?: string) => {
-    if (remedy.kind === "machine") resize(id, remedy.key, remedy.size!, more, ending);
-    else if (remedy.kind === "copies") resize(id, "instances", remedy.count!, more, ending);
-    else cacheMore(id, remedy, more);
-  };
-
-  // What else has to grow, in the same words as any other fix.
-  const growthFor = (sizes: Size[]): Growth[] =>
-    sizes.flatMap(({ id, key, size }) => {
-      const { graph } = store.getState();
-      const config = configOf(id);
-      if (!config) return [];
-      const names = nameIn(parts());
-      const patch = { [key]: size };
-      const copies = key === "instances" && scales(config) && { maxInstances: Math.max(size, mostCopies(config)) };
-      return [{ id, patch: { ...patch, ...copies }, ...roomText(names(id), config, patch) }, ...partitionsFor(graph, id, patch, names)];
-    });
-
-  // Only what reaches the goal, played to the end by the engine first.
-  const reach = async (id: string, goal: Goal): Promise<Choice[] | null> => {
-    const { graph, load, outages, run, fixing, setFixing } = store.getState();
-    const config = configOf(id);
-    const node = parts().find((each) => each.id === id);
-    if (!node || !config || fixing) return null;
-    const { componentId, category } = node.data;
-    const ways = hasWays(node.data);
-    const { alone } = profileFor(componentId, category);
-    const hosted = isHosted(componentId);
-    const copied = parts().filter(({ data }) => !hasWays(data) && addsCopies(data.componentId, data.category)).map((each) => each.id);
-    const keys = sizesToTry(config, run.frames, copied.includes(id));
-    setFixing(id);
-    const found = await recorder.findReach({ goal, id, keys, ways, copies: !hosted && !alone, copied }, { graph, load, outages });
-    setFixing(null);
-    if (!found || !parts().some((each) => each.id === id)) return null;
-    const names = nameIn(parts());
-    const ending = "That is enough for your goal.";
-    const [{ remedy, more, stuck }] = found;
-    // The same thing stops all of them, so a list would say it again and again.
-    const elsewhere = stuck && stuck !== id && found.every((way) => way.stuck === stuck);
-    if (elsewhere) say(`${names(id)} isn't all of it. With more room there, ${names(stuck)} is in the way.`);
-    else if (!ways && !isEnough(remedy)) say(`More room for ${names(id)} alone doesn't reach your goal.`);
-    else if (!ways) actOn(id, remedy, growthFor(more), ending);
-    if (elsewhere || !ways) return null;
-    const all: Way[] = alone ? [...found, { remedy: { kind: "copies", count: null, writes: 1 }, more: [] }] : found;
-    return all
-      .map(({ remedy, more, stuck }) => ({
-        ...remedyText(remedy, { node: config, nameOf: names, hosted, alone, stuck, along: more.map((each) => names(each.id)) }),
-        icon: icons[remedy.kind],
-        run: isEnough(remedy) ? () => actOn(id, remedy, growthFor(more), ending) : null,
-      }))
-      .sort((a, b) => Number(!a.run) - Number(!b.run));
-  };
-
   // `room` is for the traffic beyond the limit, and otherwise it is for the traffic of the run.
-  return async (id: string, watch = id, room = false, goal?: Goal): Promise<Choice[] | null> => {
-    if (goal) return reach(id, goal);
+  return async (id: string, watch = id, room = false): Promise<Choice[] | null> => {
     const { graph, load, outages, run, climb, fixing, setFixing } = store.getState();
     const config = configOf(id);
     const node = parts().find((each) => each.id === id);
@@ -182,11 +126,16 @@ export function useFix() {
       setFixing(null);
       if (!remedies || !parts().some((each) => each.id === id)) return null;
       const all: Remedy[] = profile.alone ? [...remedies, { kind: "copies", count: null, writes: 1 }] : remedies;
+      const act = (remedy: Remedy) => {
+        if (remedy.kind === "machine") resize(id, remedy.key, remedy.size!, more);
+        else if (remedy.kind === "copies") resize(id, "instances", remedy.count!, more);
+        else cacheMore(id, remedy, more);
+      };
       return all
         .map((remedy) => ({
           ...remedyText(remedy, { node: config, nameOf: nameIn(parts()), hosted, alone: profile.alone }),
           icon: icons[remedy.kind],
-          run: isEnough(remedy) ? () => actOn(id, remedy, more) : null,
+          run: isEnough(remedy) ? () => act(remedy) : null,
         }))
         // What helps comes first.
         .sort((a, b) => Number(!a.run) - Number(!b.run));

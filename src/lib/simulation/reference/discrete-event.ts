@@ -16,8 +16,6 @@ export interface ReferenceResult {
   p99: number;
   // How many got their answer in each second.
   answered: number[];
-  // How long each answer took, in milliseconds, the fastest first.
-  took: number[];
   events: number;
 }
 
@@ -461,7 +459,6 @@ export function simulateRequests(
     p95: at(0.95),
     p99: at(0.99),
     answered,
-    took: latencies,
     events,
   };
 }

@@ -1,6 +1,5 @@
 import { atMost, type Climb } from "@/lib/simulation/limits";
 import type { Run, SizeKey } from "@/lib/simulation/recording";
-import type { Ask, Way } from "@/lib/simulation/reach";
 import type { Remedy } from "@/lib/simulation/remedies";
 import type { Frame } from "@/lib/simulation/types";
 import type { Answer, Job, Setup } from "./jobs";
@@ -62,13 +61,6 @@ export function createRecorder() {
       new Promise<Remedy[] | undefined>((resolve) => {
         ask({ kind: "remedies", ...about, ...setup }, (answer) =>
           resolve(answer.kind === "remedies" ? answer.remedies : undefined),
-        );
-      }),
-    // The same, for everything that reaches a goal.
-    findReach: (about: Ask, setup: Setup) =>
-      new Promise<Way[] | undefined>((resolve) => {
-        ask({ kind: "reach", ask: about, ...setup }, (answer) =>
-          resolve(answer.kind === "reach" ? answer.ways : undefined),
         );
       }),
     // The same, for the most traffic it keeps up with.

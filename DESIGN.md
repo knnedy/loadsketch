@@ -84,9 +84,9 @@ and **Stop** goes back to the design.
 - **When everything keeps up,** the next question is how much more it can take. "Find its
   limit" plays traffic climbing until something is full, stops there, and only then gives
   the answer. The list says what would run out next, and how much traffic reaches it.
-- **A goal belongs to a challenge.** "Set a goal" was tried in the normal results and taken out. On the
-  examples it blamed the same component as the results do, and hid what broke behind "Misses your goal".
-  With a goal, one figure takes the place of answered and lost, and the fixes offered are enough for it.
+- **No goals and no challenges.** "Set a goal" blamed the same component as the results do, and hid what
+  broke behind "Misses your goal". Challenges would make a game of a tool for real designs. The questions
+  above the run bar teach the same.
 - **How the numbers are made** is a page of its own (`/numbers`). It leads with evidence: the same run
   worked out both ways, drawn over each other. What is off and what is left out is said as plainly.
 - **"Break it"** is a word on the card's bar, not a sign, because breaking things is what a run is for. It

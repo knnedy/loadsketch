@@ -2,42 +2,21 @@
 
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
-import { partsOf } from "@/lib/simulation/goal-text";
-import { resultOf, useComparison, useGoal, useRun } from "../run-provider";
+import { useComparison, useRun } from "../run-provider";
 
 const percent = (share: number) =>
   `${share < 1 ? Math.min(99.9, Math.floor(share * 1000) / 10) : 100}%`;
 
 const whole = (value: number) => formatRateCompact(Math.round(value));
 
-interface Figure {
-  name: string;
-  sign?: string;
-  now: string;
-  was?: string;
-  hot?: boolean;
-}
-
 // The whole run in three figures. The first two also name the colours. After a
 // change there are the same figures from before it.
-export function useFigures(): Figure[] {
+export function useFigures() {
   const { answered, lost } = useRun((s) => s.findings);
   const summary = useRun((s) => s.run.summary);
   const before = useComparison()?.before;
-  const goal = useGoal();
   // Without any requests there is nothing to count.
   if (!summary?.generated) return [];
-  if (goal) {
-    const now = partsOf(goal.result);
-    const then = before && resultOf(before.run, goal.goal);
-    const was = then ? partsOf(then) : undefined;
-    const { verdict } = goal.result;
-    return [
-      { name: "in time", sign: "var(--answered)", now: now.inTime, was: was?.inTime, hot: verdict === "missed" },
-      { name: "too late", sign: "var(--warm-fill)", now: now.late, was: was?.late },
-      { name: "lost", sign: "var(--hot-fill)", now: now.lost, was: was?.lost },
-    ];
-  }
   const slowest = (latency?: { p99: number } | null) => (latency ? formatLatency(latency.p99) : "–");
   return [
     { name: "answered", sign: "var(--answered)", now: percent(answered), was: before && percent(before.answered) },
@@ -46,6 +25,46 @@ export function useFigures(): Figure[] {
   ].filter(({ now, was }) => now !== "–" || (was && was !== "–"));
 }
 
+const part = "h-full transition-[width] duration-(--slow) ease-(--out) motion-reduce:transition-none";
+
+// Every request side by side, answered and lost, with a mark for before a change.
+export function WholeRun() {
+  const items = useFigures();
+  const { answered } = useRun((s) => s.findings);
+  const before = useComparison()?.before;
+  if (!items.length) return null;
+  return (
+    <section aria-label="The whole run" className="px-4 pt-2.5">
+      <div aria-hidden className="relative h-2.5">
+        <div className="flex h-full overflow-hidden rounded-full">
+          <span className={`${part} bg-(--answered)`} style={{ width: `${answered * 100}%` }} />
+          <span className={`${part} flex-1 bg-(--hot-fill)`} />
+        </div>
+        {before && (
+          <span
+            className="absolute -inset-y-1 border-l-[1.5px] border-dashed border-foreground"
+            style={{ left: `${before.answered * 100}%` }}
+          />
+        )}
+      </div>
+      {!before && (
+        <ul className="mt-3 flex justify-between gap-3">
+          {items.map(({ name, sign, now, hot }) => (
+            <li key={name}>
+              <span className={`block text-xl leading-6 font-semibold ${hot ? "text-(--hot)" : ""}`}>{now}</span>
+              <span className="flex items-center gap-1.5 text-sm leading-4 whitespace-nowrap text-muted-foreground">
+                {sign && <span aria-hidden className="size-2 rounded-xs" style={{ background: sign }} />}
+                {name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// The same figures from before a change and after it.
 export function Totals() {
   const items = useFigures();
   const compared = useComparison();

@@ -327,10 +327,6 @@ function doneWithin({ mean, variance }: Group, ms: number): number {
   return Math.min(gamma, normalP(Math.log(ms / usual) / Math.sqrt(Math.log(1 + spread))));
 }
 
-// The share that is done within `ms`, by the curves the percentiles are read from.
-export const shareWithin = (moments: Moments, ms: number): number =>
-  groupsOf(moments).reduce((sum, group) => sum + group.share * doneWithin(group, ms), 0);
-
 // Beyond this many deviations over the mean, nothing is left.
 const FAR = 15;
 

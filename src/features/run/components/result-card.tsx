@@ -6,15 +6,14 @@ import { Undo2, X } from "lucide-react";
 import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { useClimb, useComparison, useGoal, useRun } from "../run-provider";
+import { useClimb, useComparison, useRun } from "../run-provider";
 import { Answer } from "./answer";
 import { EveryRequest, Method } from "./counts";
-import { GoalPart, WholeRun } from "./goal";
 import { Headline } from "./headline";
 import { Limits } from "./limits";
 import { Moments, useMoments } from "./moments";
 import { Speed } from "./speed";
-import { Totals } from "./totals";
+import { Totals, WholeRun } from "./totals";
 
 const SHOWN = 3;
 const footer =
@@ -54,11 +53,10 @@ const tab =
 // What came of it, how fast it was and how it went. One at a time, under the
 // same answer.
 function Views() {
-  const goal = useGoal();
   const growth = useRun((s) => s.findings.growth);
   const { moments, loose } = useMoments();
   // Adding copies is only understood in the order it happens.
-  const [view, setView] = useState(growth && !goal ? "happened" : "result");
+  const [view, setView] = useState(growth ? "happened" : "result");
   const count = moments.filter(({ tone }) => tone === "hot" || tone === "warm").length + loose.length;
   return (
     <Tabs.Root value={view} onValueChange={setView} className="flex min-h-0 flex-1 flex-col">
@@ -73,7 +71,7 @@ function Views() {
       </Tabs.List>
       <Scroll key={view} className="flex-1">
         <Tabs.Panel value="result" className="outline-none">
-          {goal ? <GoalPart /> : <WholeRun />}
+          <WholeRun />
           <Changes />
           <Totals />
           <div className="mt-4">

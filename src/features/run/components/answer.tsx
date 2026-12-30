@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { Check, CircleAlert, Gauge, LoaderCircle, TriangleAlert } from "lucide-react";
 import { primary, secondary } from "@/components/controls";
 import { useDiagram } from "@/features/diagram/diagram-actions";
@@ -9,10 +8,7 @@ import { reached, roomToTry, type Limit } from "@/lib/simulation/limits";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { clock } from "@/lib/simulation/recording";
 import { isPart } from "@/lib/topology/kinds";
-import { goalTime, partsOf } from "@/lib/simulation/goal-text";
-import { blameFor } from "@/lib/simulation/reach";
-import { slownessOf } from "@/lib/simulation/slowness";
-import { useClimb, useGoal, useMessage, useReadOnly, useRun } from "../run-provider";
+import { useClimb, useMessage, useReadOnly, useRun } from "../run-provider";
 import { isEarly } from "../store/run-store";
 import { useGoTo, useMakeRoom } from "../use-run-actions";
 import { hasWays } from "../use-fix";
@@ -46,65 +42,9 @@ interface Reply {
   early?: boolean;
   tone: keyof typeof signs;
   title: string;
-  // Goes on with the title where the figures don't fit.
-  figure?: string;
   why: string;
   next: Action | null;
   other: Action | null;
-}
-
-const verdicts = {
-  met: { tone: "ok", title: "Meets your goal" },
-  missed: { tone: "hot", title: "Misses your goal" },
-  close: { tone: "warm", title: "Too close to call" },
-} as const;
-
-// What the run says about the goal, what is in the way and where more room would help.
-function useVerdict() {
-  const goal = useGoal();
-  const run = useRun((s) => s.run);
-  const names = useRun((s) => s.names);
-  const { problem, calm } = useRun((s) => s.findings);
-  const result = goal?.result;
-  const blame = useMemo(() => (result ? blameFor(run, result) : null), [result, run]);
-  const slowest = blame?.why === "slow" ? blame.id : null;
-  const target = useTopologyStore((s) => {
-    if (!blame || blame.grow) return blame?.grow ?? null;
-    // More room doesn't help a slow database, but asking it less does.
-    return s.nodes.some((node) => node.id === slowest && isPart(node) && hasWays(node.data)) ? slowest : null;
-  });
-  if (!goal) return null;
-  const { verdict } = goal.result;
-  const figure = `${partsOf(goal.result).inTime} within ${goalTime(goal.goal.ms)}`;
-  const shared = { ...verdicts[verdict], figure };
-  if (verdict === "met") {
-    const why = problem ? `Still, ${problem.title}. ${problem.why}` : `${calm.title}. ${calm.why}`;
-    return { ...shared, why, target: null, show: null, goal: goal.goal };
-  }
-  const latency = run.summary?.latency;
-  const because =
-    blame?.why === "slow" && latency
-      ? `${names.get(blame.id)} takes ${latency.path.length > 1 ? "the longest" : "all of the time"}. ${slownessOf(latency)!.why}`
-      : problem
-        ? `${problem.title}. ${problem.why}`
-        : "";
-  const why =
-    blame?.why === "tight"
-      ? `${names.get(blame.id)} has little room to spare. A short burst could fill it up, and averages don’t show those.`
-      : verdict === "close"
-        ? `So near your goal that our numbers can’t tell. ${because}`
-        : because;
-  const show = blame && {
-    id: blame.id,
-    second: (blame.why === "lost" ? problem?.second : latency?.peak.at) ?? 1,
-  };
-  return {
-    ...shared,
-    why,
-    target,
-    show,
-    goal: goal.goal,
-  };
 }
 
 // Rounded down, so it never promises more than there is.
@@ -158,7 +98,6 @@ export function useAnswer(): Reply {
   const graph = useRun((s) => s.graph);
   const names = useRun((s) => s.names);
   const findLimit = useRun((s) => s.findLimit);
-  const verdict = useVerdict();
   if ((!summary && pending) || (climb && !climbing)) {
     return {
       tone: "busy",
@@ -241,7 +180,7 @@ export function useAnswer(): Reply {
   const slowed = outages.some(({ id, slow }) => slow && id === change?.id);
   if (problem && change?.kind === "grow" && !readOnly) {
     next = { label: "Find the right size", run: () => {}, grow: { id: change.id, watch: problem.id } };
-  } else if (change?.kind === "revive" && verdict?.title !== verdicts.met.title) {
+  } else if (change?.kind === "revive") {
     next = { label: slowed ? "Back to full speed" : "Bring it back", run: () => bringBack(change.id) };
   }
   let other: Action | null = problem && {
@@ -256,24 +195,15 @@ export function useAnswer(): Reply {
       busy: climbing,
     };
   }
-  if (verdict && verdict.title !== verdicts.met.title) {
-    const { target, show, goal } = verdict;
-    if (next?.grow || change?.kind !== "revive") {
-      next = target && !readOnly ? { label: "Find the right size", run: () => {}, grow: { id: target, goal } } : null;
-    }
-    other = show && { label: "Show me", run: () => goTo({ kind: "node", id: show.id }, show.second) };
-  }
   if (message) {
     other = undoIt ?? { label: "OK", run: () => setMessage(null) };
     if (!message.changed) next = null;
   }
   return {
-    ...(verdict && { figure: verdict.figure }),
-    tone: verdict ? verdict.tone : problem ? (problem.covered ? "warm" : "hot") : summary.generated > 0 ? "ok" : "warm",
-    title: verdict?.title ?? problem?.title ?? calm.title,
+    tone: problem ? (problem.covered ? "warm" : "hot") : summary.generated > 0 ? "ok" : "warm",
+    title: problem?.title ?? calm.title,
     why:
       message?.text ??
-      verdict?.why ??
       problem?.why ??
       calm.why,
     next,

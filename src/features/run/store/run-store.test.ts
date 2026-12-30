@@ -35,15 +35,6 @@ beforeEach(() => {
   store.getState().setSubject(subjectOf());
 });
 
-it("saves a goal only when there is one", () => {
-  const goal = { percent: 99, ms: 300 };
-  expect(settingsOf(store.getState())).not.toHaveProperty("goal");
-  store.getState().loadSettings({ profile: SPIKE, outages: [], goal });
-  expect(settingsOf(store.getState())).toEqual({ profile: SPIKE, outages: [], goal });
-  store.getState().loadSettings({ profile: SPIKE, outages: [] });
-  expect(settingsOf(store.getState())).not.toHaveProperty("goal");
-});
-
 describe("outages", () => {
   it("start at the second on screen and last a minute", () => {
     store.getState().seek(100);

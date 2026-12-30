@@ -15,14 +15,6 @@ describe("sanitizeRunSettings", () => {
     expect(read({ slow: 5, copies: 1 })).toEqual({ ...whole("a"), copies: 1 });
   });
 
-  it("keeps a goal, and has none when there isn't a proper one", () => {
-    const goal = { percent: 99, ms: 300 };
-    expect(sanitizeRunSettings({ goal })).toEqual({ ...DEFAULTS, goal });
-    for (const wrong of [null, "x", { percent: 200, ms: 1 }]) {
-      expect(sanitizeRunSettings({ goal: wrong })).not.toHaveProperty("goal");
-    }
-  });
-
   it("keeps valid settings", () => {
     const settings = {
       profile: SPIKE,

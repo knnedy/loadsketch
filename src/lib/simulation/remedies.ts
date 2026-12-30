@@ -6,7 +6,7 @@ import { profileFor } from "./profiles";
 import { keepsUp, ROOM_TO_SPARE, searchSize, type SizeKey, type Work } from "./recording";
 import { relevantTo } from "./relevant";
 import type { Outage } from "./run-settings";
-import type { SimGraph, SimNode } from "./types";
+import type { SimGraph } from "./types";
 
 // What can be done about a full database. Null means that it isn't enough alone.
 export type Remedy =
@@ -47,29 +47,10 @@ export function withCache(graph: SimGraph, id: string, hits: number): SimGraph {
   };
 }
 
-export const answering = (graph: SimGraph, cache: string, hits: number): SimGraph => ({
+const answering = (graph: SimGraph, cache: string, hits: number): SimGraph => ({
   ...graph,
   nodes: graph.nodes.map((node) => (node.id === cache ? { ...node, hitRatio: hits } : node)),
 });
-
-// The cache in front of a component, or where a new one would go, and the most it
-// could answer. Null when it can't have one.
-export function cachingFor(id: string, graph: SimGraph) {
-  const calls = callsTo(id, graph);
-  const caches = calls
-    .map(({ source }) => graph.nodes.find((node) => node.id === source)!)
-    .filter(({ hitRatio }) => hitRatio > 0);
-  // With several, none of them decides it alone.
-  if (caches.length > 1) return null;
-  const [there] = caches as (SimNode | undefined)[];
-  const cache = there?.id ?? NEW_ID;
-  const design = there ? graph : withCache(graph, id, 0);
-  const ordered = orderGraph(design);
-  if (!ordered.ok) return null;
-  const most = calls.length ? percent(readingIn(design).get(cache)! * FOUND_AT_MOST) : 0;
-  const usual = Math.min(most, profileFor(NEW_CACHE.componentId, NEW_CACHE.category).defaults.hitRatio!);
-  return { cache, there, design, order: ordered.order, most, usual, links: calls.map((edge) => edge.id) };
-}
 
 function* searchCaching(
   id: string,
@@ -78,17 +59,28 @@ function* searchCaching(
   outages: Outage[],
   watch: string,
 ): Work<Remedy[]> {
-  const caching = cachingFor(id, graph);
-  if (!caching) return [];
-  const { cache, there, design, most, usual, links } = caching;
+  const calls = callsTo(id, graph);
+  const caches = calls
+    .map(({ source }) => graph.nodes.find((node) => node.id === source)!)
+    .filter(({ hitRatio }) => hitRatio > 0);
+  // With several, none of them decides it alone.
+  if (caches.length > 1) return [];
+  const [there] = caches;
+  const cache = there?.id ?? NEW_ID;
+  const design = there ? graph : withCache(graph, id, 0);
+  const ordered = orderGraph(design);
+  if (!ordered.ok) return [];
+  const most = calls.length ? percent(readingIn(design).get(cache)! * FOUND_AT_MOST) : 0;
   // Callers give up on the cache now, when what is behind it is slow.
   const watched = watch === id ? [id, cache] : [watch];
   const part = relevantTo(watched.at(-1)!, design, outages.map((outage) => outage.id));
   const inPart = new Set(part.nodes.map((node) => node.id));
-  const order = caching.order.filter((each) => inPart.has(each));
+  const order = ordered.order.filter((each) => inPart.has(each));
   const works = (hits: number) => keepsUp(answering(part, cache, hits), order, watched, profile, outages);
 
   if (!there) {
+    const usual = Math.min(most, profileFor(NEW_CACHE.componentId, NEW_CACHE.category).defaults.hitRatio!);
+    const links = calls.map((edge) => edge.id);
     let hits: number | null = null;
     if (usual > 0 && (yield* works(usual))) hits = usual;
     else if (most > usual && (yield* works(most))) hits = most;

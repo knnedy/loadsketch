@@ -8,9 +8,6 @@ interface About {
   hosted?: boolean;
   // One file on one machine.
   alone?: boolean;
-  // What has to grow with it, and what is in the way when it isn't enough.
-  along?: string[];
-  stuck?: string;
 }
 
 const number = (value: number) => value.toLocaleString("en");
@@ -20,27 +17,14 @@ export const isEnough = (remedy: Remedy) =>
   (remedy.kind === "machine" ? remedy.size : remedy.kind === "copies" ? remedy.count : remedy.hits) !== null;
 
 // What a choice is called, and what it does or why it isn't enough.
-export function remedyText(remedy: Remedy, about: About): { label: string; says: string } {
-  const { along = [], stuck, node, alone, nameOf } = about;
-  const { label, says } = textOf(remedy, about);
-  if (isEnough(remedy)) {
-    const others = along.length > 1 ? `${along.length} others grow` : `${along[0]} grows`;
-    return { label, says: along.length ? `${says} ${others} with it.` : says };
-  }
-  // Something else is in the way by then, so its own size says nothing.
-  const next = stuck && stuck !== node.id && !(alone && remedy.kind === "copies");
-  return { label, says: next ? `Not enough by itself. After that, ${nameOf(stuck)} is in the way.` : says };
-}
-
-function textOf(remedy: Remedy, { node, nameOf, hosted, alone, along }: About): { label: string; says: string } {
+export function remedyText(remedy: Remedy, { node, nameOf, hosted, alone }: About): { label: string; says: string } {
   if (remedy.kind === "machine") {
     const { key, size } = remedy;
     const label = hosted ? "A higher limit" : "A bigger machine";
     if (size === null) return { label, says: "Not enough, whatever its size." };
     const [now, was] = [number(size), number(node[key])];
     const does = key === "atOnce" ? `Takes ${now} at once, was ${was}.` : `Handles ${now}/s, was ${was}/s.`;
-    const rest = hosted ? " You ask the provider for it." : along?.length ? "" : " Nothing else has to change.";
-    return { label, says: does + rest };
+    return { label, says: `${does} ${hosted ? "You ask the provider for it." : "Nothing else has to change."}` };
   }
   if (remedy.kind === "copies") {
     const { count, writes } = remedy;

@@ -26,7 +26,7 @@ function browser({ full = false } = {}) {
   };
 }
 
-const run = { profile: STEADY, outages: [], goal: { percent: 99, ms: 300 } };
+const run = { profile: STEADY, outages: [] };
 const nodes = [...sample.nodes];
 const work = { nodes, edges: sample.edges, run };
 

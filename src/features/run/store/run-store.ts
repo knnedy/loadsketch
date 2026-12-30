@@ -7,7 +7,6 @@ import {
   STEADY,
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
-import type { Goal } from "@/lib/simulation/goal";
 import type { Climb } from "@/lib/simulation/limits";
 import { emptyRun, type Run } from "@/lib/simulation/recording";
 import {
@@ -61,7 +60,6 @@ export interface RunState extends Subject {
   // Saved with the project.
   load: LoadProfile;
   outages: Outage[];
-  goal: Goal | null;
 
   run: Run;
   // The run on screen is not from the current diagram and settings yet.
@@ -108,8 +106,6 @@ export interface RunState extends Subject {
   tryOut: (load: LoadProfile, down: string | null) => void;
   bringBack: (id: string) => void;
   changeOutage: (outage: Outage) => void;
-  // Asks nothing new of the engine: the run on screen already has the answer.
-  setGoal: (goal: Goal | null) => void;
   loadSettings: (settings: RunSettings) => void;
   setMessage: (message: Message | null) => void;
   setFixing: (id: string | null) => void;
@@ -173,11 +169,9 @@ export const isEarly = (state: RunState) =>
 export const settingsOf = ({
   load,
   outages,
-  goal,
-}: Pick<RunState, "load" | "outages" | "goal">): RunSettings => ({
+}: Pick<RunState, "load" | "outages">): RunSettings => ({
   profile: load,
   outages,
-  ...(goal && { goal }),
 });
 
 export function createRunStore(
@@ -190,7 +184,6 @@ export function createRunStore(
     readiness: analyzeReadiness([], []),
     load: settings.profile,
     outages: settings.outages,
-    goal: settings.goal ?? null,
     run: emptyRun(EMPTY),
     pending: true,
     findings: findingsOf(emptyRun(EMPTY), new Map()),
@@ -355,9 +348,8 @@ export function createRunStore(
           outage.id === next.id ? next : outage,
         ),
       }),
-    setGoal: (goal) => set({ goal, message: null }),
-    loadSettings: ({ profile, outages, goal = null }) =>
-      set({ load: profile, outages, goal, climbing: false, second: startOf(profile) }),
+    loadSettings: ({ profile, outages }) =>
+      set({ load: profile, outages, climbing: false, second: startOf(profile) }),
     setMessage: (message) =>
       set({ message, ...(message?.says && { coming: { kind: "fix", says: message.says } }) }),
     endMoment: () => set({ moment: null }),

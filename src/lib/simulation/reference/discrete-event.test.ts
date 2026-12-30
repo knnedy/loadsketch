@@ -5,10 +5,9 @@ import { recordRun } from "../recording";
 import type { Outage } from "../run-settings";
 import { createState, step } from "../step";
 import { summarizeRun } from "../summary";
-import type { Frame, SimGraph } from "../types";
+import type { Frame } from "../types";
 import { loadFactorAt, STEADY, TICKS_PER_SECOND, type LoadProfile } from "../load-profile";
-import { checkGoal } from "../goal";
-import { simulateRequests, type ReferenceResult } from "./discrete-event";
+import { simulateRequests } from "./discrete-event";
 
 const SECONDS = 300;
 const WARMUP = 30;
@@ -26,15 +25,7 @@ const tidy = ({ successRate, p50, p95, p99 }: Result, times: boolean): Result =>
   successRate: digits(successRate, 4),
   ...(times && { p50: digits(p50!, 1), p95: digits(p95!, 1), p99: digits(p99!, 1) }),
 });
-type Within = (ms: number) => number;
-// The part of all requests that has its answer in time.
-const inTime = (runs: ReferenceResult[]): Within => (ms) =>
-  runs.reduce((sum, { took, generated }) => sum + took.filter((time) => time <= ms).length / generated, 0) / runs.length;
-const compared: { about: string; name: string; frames: Frame[]; graph: SimGraph; each: Within }[] = [];
-const goals = { tried: 0, close: 0 };
-
-function saw(about: string, name: string, ours: Result, each: Result, frames: Frame[], graph: SimGraph, runs: ReferenceResult[]) {
-  if (!seen.has(`${about}: ${name}`)) compared.push({ about, name, frames, graph, each: inTime(runs) });
+function saw(about: string, name: string, ours: Result, each: Result) {
   const times = !!ours.p50 && !!each.p50;
   seen.set(`${about}: ${name}`, { about, name, ours: tidy(ours, times), each: tidy(each, times) });
 }
@@ -82,7 +73,7 @@ function flow(input: GraphInput) {
   }
   const summary = summarizeRun(frames, graph);
   if (!summary) throw new Error("The run produced no summary.");
-  return { successRate: summary.successRate, latency: summary.latency, frames, graph, ...summary.latency };
+  return { successRate: summary.successRate, latency: summary.latency, ...summary.latency };
 }
 
 const within = (actual: number, expected: number, share: number) =>
@@ -121,7 +112,7 @@ describe("the average-flow engine agrees with the reference", () => {
     ["a retry storm", single(120, { latencyMs: 100, buffer: 20 }, { retries: 3 })],
   ])("on success rate: %s", (name, input) => {
     const [ours, each] = [flow(input), requests(input)];
-    saw("load", name, ours, each, ours.frames, ours.graph, [each]);
+    saw("load", name, ours, each);
     const difference = ours.successRate - each.successRate;
     expect(Math.abs(difference)).toBeLessThan(0.02);
   });
@@ -151,7 +142,7 @@ describe("the average-flow engine agrees with the reference", () => {
     const ours = flow(input);
     const estimate = ours.latency!;
     const measured = requests(input);
-    saw("load", name, ours, measured, ours.frames, ours.graph, [measured]);
+    saw("load", name, ours, measured);
     within(estimate.p50, measured.p50, share);
     within(estimate.p95, measured.p95, share);
   });
@@ -211,7 +202,7 @@ describe("slow calls keep a server busy, and callers give up", () => {
   ])("the engine agrees: %s", (name, input) => {
     const estimate = flow(input);
     const measured = requests(input);
-    saw("calls", name, estimate, measured, estimate.frames, estimate.graph, [measured]);
+    saw("calls", name, estimate, measured);
     expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.025);
     if (measured.succeeded === 0) return;
     within(estimate.latency!.p50, measured.p50, 0.15);
@@ -253,7 +244,7 @@ describe("a server can't have more calls waiting than it has places", () => {
   ])("the engine agrees: %s", (name, input) => {
     const estimate = flow(input);
     const measured = simulateRequests(resolveGraph(input), { seconds: 90, warmupSeconds: WARMUP, seed: 7 });
-    saw("full", name, estimate, measured, estimate.frames, estimate.graph, [measured]);
+    saw("full", name, estimate, measured);
     expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.02);
     within(estimate.latency!.p50, measured.p50, 0.1);
     within(estimate.latency!.p95, measured.p95, 0.1);
@@ -313,7 +304,7 @@ describe("some requests are much faster than others", () => {
     const ours = flow(input);
     const estimate = ours.latency!;
     const measured = requests(input);
-    saw("groups", name, ours, measured, ours.frames, ours.graph, [measured]);
+    saw("groups", name, ours, measured);
     within(estimate.p50, measured.p50, 0.1);
     within(estimate.p95, measured.p95, 0.1);
     within(estimate.p99, measured.p99, 0.1);
@@ -343,12 +334,12 @@ describe("a load balancer stops using a server that is down", () => {
     ["nobody takes over", servers(500, 15, 15, false)],
   ])("the engine agrees when %s", (name, input) => {
     const graph = resolveGraph(input);
-    const { frames, summary } = recordRun(graph, { kind: "constant" }, outages);
+    const { summary } = recordRun(graph, { kind: "constant" }, outages);
     const runs = Array.from({ length: 16 }, (_, seed) =>
       simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
     );
     const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
-    saw("balancer", name, { successRate: summary!.successRate }, { successRate: measured }, frames, graph, runs);
+    saw("balancer", name, { successRate: summary!.successRate }, { successRate: measured });
     expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.01);
   });
 });
@@ -377,12 +368,12 @@ describe("a cache goes down and comes back empty", () => {
     ["callers try again and make it worse", shop({}, { capacity: 100 }, { retries: 2 })],
   ])("the engine agrees when %s", (name, input) => {
     const graph = resolveGraph(input);
-    const { frames, summary } = recordRun(graph, { kind: "constant" }, outages);
+    const { summary } = recordRun(graph, { kind: "constant" }, outages);
     const runs = Array.from({ length: 3 }, (_, seed) =>
       simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
     );
     const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
-    saw("cache", name, { successRate: summary!.successRate }, { successRate: measured }, frames, graph, runs);
+    saw("cache", name, { successRate: summary!.successRate }, { successRate: measured });
     expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.02);
   });
 });
@@ -392,12 +383,12 @@ const loadOf = (load: LoadProfile) => (second: number) => loadFactorAt(load, Mat
 // The average of several runs, because it depends on when the checks happen to come.
 function agree(about: string, name: string, input: GraphInput, outages: Outage[] = [], runs = 6, most = 0.02, load = STEADY) {
   const graph = resolveGraph(input);
-  const { frames, summary } = recordRun(graph, load, outages);
+  const { summary } = recordRun(graph, load, outages);
   const measured = Array.from({ length: runs }, (_, seed) =>
     simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages, loadAt: loadOf(load) }),
   );
   const rate = measured.reduce((sum, run) => sum + run.successRate, 0) / runs;
-  saw(about, name, { successRate: summary!.successRate }, { successRate: rate }, frames, graph, measured);
+  saw(about, name, { successRate: summary!.successRate }, { successRate: rate });
   expect(Math.abs(summary!.successRate - rate)).toBeLessThan(most);
 }
 
@@ -500,29 +491,6 @@ describe("copies are added when traffic grows", () => {
 });
 
 // The same five minutes both ways, second by second.
-// Goals people could set for each of those designs. What is said about them has to
-// be right, and where that isn't sure it has to say so.
-describe("goals", () => {
-  const PERCENT = [80, 90, 95, 99, 99.5, 99.9];
-  const MS = [20, 50, 75, 100, 150, 200, 300, 400, 500, 700, 1000, 1500, 2000, 3000, 5000, 10_000];
-
-  it("are never called met or missed when they aren't", () => {
-    for (const { about, name, frames, graph, each } of compared) {
-      for (const ms of MS) {
-        const inTime = each(ms);
-        for (const percent of PERCENT) {
-          const { verdict } = checkGoal(frames, graph, { percent, ms })!;
-          goals.tried += 1;
-          if (verdict === "close") goals.close += 1;
-          else expect(verdict, `${about}: ${name}, ${percent}% within ${ms} ms`).toBe(inTime >= percent / 100 ? "met" : "missed");
-        }
-      }
-    }
-    // Saying "too close" to everything would never be wrong either.
-    expect(goals.close / goals.tried).toBeLessThan(0.2);
-  });
-});
-
 describe("the page about the numbers", () => {
   const client = (rps: number) => ({ id: "client", preset: "client" as const, overrides: { rps } });
   const api = (overrides: NodeOverrides, id = "api") => ({ id, preset: "compute" as const, overrides: { capacity: 200, buffer: 100, latencyMs: 20, ...overrides } });
@@ -582,7 +550,7 @@ describe("the page about the numbers", () => {
     const lines = (items: object[]) => items.map((item) => `    ${JSON.stringify(item)}`).join(",\n");
     // After a change to the engine: pnpm vitest run discrete-event -u
     await expect(
-      `{\n  "designs": [\n${lines([...seen.values()])}\n  ],\n  "runs": [\n${lines(played)}\n  ],\n  "goals": ${JSON.stringify(goals)},\n  "bursts": ${JSON.stringify(bursts)}\n}\n`,
+      `{\n  "designs": [\n${lines([...seen.values()])}\n  ],\n  "runs": [\n${lines(played)}\n  ],\n  "bursts": ${JSON.stringify(bursts)}\n}\n`,
     ).toMatchFileSnapshot("./agreement.json");
   });
 });

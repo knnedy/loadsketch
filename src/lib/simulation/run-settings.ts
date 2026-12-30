@@ -1,5 +1,4 @@
 import { MAX_ID_LENGTH, MAX_NODES } from "@/lib/topology/limits";
-import { goalOf, type Goal } from "./goal";
 import { STEADY, normalizeProfile, type LoadProfile } from "./load-profile";
 
 // How long a run lasts.
@@ -21,8 +20,6 @@ export interface Outage {
 export interface RunSettings {
   profile: LoadProfile;
   outages: Outage[];
-  // What the design has to do, once somebody said so.
-  goal?: Goal;
 }
 
 const MOST_LOST = 10_000;
@@ -72,6 +69,5 @@ export function sanitizeRunSettings(
     if (!outage || outages.has(outage.id)) continue;
     if (!nodeIds || nodeIds.has(outage.id)) outages.set(outage.id, outage);
   }
-  const goal = goalOf(settings.goal);
-  return { profile, outages: [...outages.values()], ...(goal && { goal }) };
+  return { profile, outages: [...outages.values()] };
 }
