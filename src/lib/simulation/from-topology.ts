@@ -52,6 +52,7 @@ function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
         startupS: data.startupS,
         quietS: data.quietS,
       }),
+      ...(preset === "cache" && { passesOn: data.passesOn, items: data.items }),
       ...(preset === "loadBalancer" && {
         takesOver: data.takesOver,
         noticeS: data.noticeS,

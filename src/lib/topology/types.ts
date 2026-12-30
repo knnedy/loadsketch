@@ -38,6 +38,8 @@ export interface TopologyNodeData extends Record<string, unknown> {
   takesOver?: boolean;
   noticeS?: number;
   returnS?: number;
+  passesOn?: boolean;
+  items?: number;
 }
 
 export interface TopologyGroupData extends Record<string, unknown> {

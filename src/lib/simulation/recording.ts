@@ -159,7 +159,7 @@ export function* searchSize(
 ): Work<number | null> {
   const ordered = orderGraph(graph);
   if (!ordered.ok) return null;
-  const part = relevantTo(watch, graph);
+  const part = relevantTo(watch, graph, outages.map((outage) => outage.id));
   const inPart = new Set(part.nodes.map((node) => node.id));
   const order = ordered.order.filter((each) => inPart.has(each));
   const inbound = part.edges.filter((edge) => edge.target === watch);

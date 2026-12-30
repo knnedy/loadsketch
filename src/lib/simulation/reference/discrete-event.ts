@@ -164,6 +164,16 @@ export function simulateRequests(
     }
   }
 
+  // Which items a cache has, for those that go down. They are asked for equally often.
+  const kept = new Map<string, Uint8Array>();
+  for (const { id, from } of outages) {
+    const node = stations.get(id)!.node;
+    if (node.hitRatio === 0 || node.items === 0) continue;
+    const items = new Uint8Array(node.items).fill(1);
+    kept.set(id, items);
+    agenda.add(from, () => items.fill(0));
+  }
+
   function call(edge: SimEdge, attempt: number, done: Done) {
     // Whoever gives up doesn't stop the work it asked for.
     let over = false;
@@ -222,7 +232,10 @@ export function simulateRequests(
     const place = stations.get(id)!;
     const { node } = place;
     const queue = node.role === "queue";
-    if (isDown(id)) return done(false);
+    if (isDown(id)) {
+      const goesOn = outgoing.get(id)?.some((edge) => !isAsyncEdge(edge, node));
+      return node.passesOn && goesOn ? callAll(node, done) : done(false);
+    }
 
     const start = () => {
       place.busy += 1;
@@ -236,8 +249,14 @@ export function simulateRequests(
           startNext(place);
           if (!queue) done(ok && !failed);
         };
-        if (random() < node.hitRatio) reply(true);
-        else callAll(node, reply);
+        const items = kept.get(id);
+        const item = items ? Math.floor(random() * items.length) : 0;
+        const known = random() < node.hitRatio;
+        if (known && (!items || items[item])) return reply(true);
+        callAll(node, (ok) => {
+          if (known && ok && items && !isDown(id)) items[item] = 1;
+          reply(ok);
+        });
       });
     };
 

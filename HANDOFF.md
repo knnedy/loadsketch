@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** stage 2 below, step 14 of the plan: caches that fail and refill. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** stage 2 below, step 15 of the plan: copies that behave like real ones. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -201,7 +201,7 @@ Every issue found goes in the stage that will fix it. Details are in
 - [x] A slow database doesn't slow the service that calls it, and callers never give up (ADR 2)
 - [x] Four templates had a line that kept growing. A test now watches for that
 - [x] A load balancer keeps sending to a server that is down, so half of the requests fail
-- [ ] With its cache down a service answers nothing, and the cache comes back full
+- [x] With its cache down a service answers nothing, and the cache comes back full
 - [x] A cache shows a longer slowest 1% than the database behind it. Fast and slow answers are
   now followed separately (ADR 2)
 - [x] Three calls at the same time showed 75 ms where they take 163

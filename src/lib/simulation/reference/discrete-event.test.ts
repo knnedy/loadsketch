@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orderGraph } from "../graph";
-import { resolveGraph, type EdgeInput, type GraphInput } from "../presets";
+import { resolveGraph, type EdgeInput, type GraphInput, type NodeOverrides } from "../presets";
 import { recordRun } from "../recording";
 import { createState, step } from "../step";
 import { summarizeRun } from "../summary";
@@ -272,5 +272,38 @@ describe("a load balancer stops using a server that is down", () => {
     );
     const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
     expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.01);
+  });
+});
+
+describe("a cache goes down and comes back empty", () => {
+  const shop = (cache: NodeOverrides, db: NodeOverrides, link: Partial<EdgeInput> = {}): GraphInput => ({
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps: 200 } },
+      { id: "api", preset: "compute", overrides: { capacity: 2000, buffer: 500 } },
+      { id: "cache", preset: "cache", overrides: { hitRatio: 0.9, items: 4000, ...cache } },
+      { id: "db", preset: "database", overrides: { capacity: 1000, buffer: 100, latencyMs: 20, ...db } },
+    ],
+    edges: [
+      { id: "in", source: "client", target: "api", mode: "sync", ...link },
+      { id: "look", source: "api", target: "cache", mode: "sync" },
+      { id: "miss", source: "cache", target: "db", mode: "sync" },
+    ],
+  });
+  const outages = [{ id: "cache", from: 60, until: 120 }];
+
+  it.each([
+    ["the database can take it", shop({}, {})],
+    ["requests fail without it", shop({ passesOn: false }, {})],
+    ["the database is too small until it is full again", shop({}, { capacity: 100 })],
+    ["filling is slow, because the database fails most of it", shop({ items: 8000 }, { capacity: 50 })],
+    ["callers try again and make it worse", shop({}, { capacity: 100 }, { retries: 2 })],
+  ])("the engine agrees when %s", (_, input) => {
+    const graph = resolveGraph(input);
+    const { summary } = recordRun(graph, { kind: "constant" }, outages);
+    const runs = Array.from({ length: 3 }, (_, seed) =>
+      simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
+    );
+    const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
+    expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.02);
   });
 });

@@ -34,6 +34,8 @@ export type TemplateConfig = Partial<
     | "takesOver"
     | "noticeS"
     | "returnS"
+    | "passesOn"
+    | "items"
   >
 >;
 

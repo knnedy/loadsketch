@@ -48,6 +48,8 @@ const parts: Row<SimNode>[] = [
   { name: "new copy ready after", of: (n) => seconds(n.startupS), matters: scales },
   { name: "removes extras after", of: (n) => seconds(n.quietS), matters: scales },
   { name: "answers itself", of: (n) => share(n.hitRatio) },
+  { name: "requests while it is down", of: (n) => (n.passesOn ? "go on" : "fail"), matters: (n) => n.hitRatio > 0 },
+  { name: "items to fill it with", of: (n) => or("none", number)(n.items), matters: (n) => n.hitRatio > 0 },
   { name: "can keep waiting", of: (n) => or("none", number)(n.buffer) },
   { name: "waits in line at most", of: (n) => or("no limit", time)(n.timeoutMs) },
   { name: "holds at once", of: (n) => or("no limit", number)(n.atOnce), follows: (a, b) => !a.chosen && !b.chosen },

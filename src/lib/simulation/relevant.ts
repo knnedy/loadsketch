@@ -1,10 +1,12 @@
+import { emptied } from "./cache";
 import { isAsyncEdge } from "./graph";
 import { placesOf } from "./hold";
 import type { SimEdge, SimGraph } from "./types";
 
 // The part of a design that decides what happens at one component. Running only
 // that part gives the same numbers there, and in a large design far sooner.
-export function relevantTo(id: string, graph: SimGraph): SimGraph {
+// `broken` is what is down for a while.
+export function relevantTo(id: string, graph: SimGraph, broken: string[] = []): SimGraph {
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const incoming = new Map<string, SimEdge[]>();
   const outgoing = new Map<string, SimEdge[]>();
@@ -33,7 +35,11 @@ export function relevantTo(id: string, graph: SimGraph): SimGraph {
       if (isAsyncEdge(edge, node)) continue;
       // A place is taken until the calls have answered.
       const waits = node !== undefined && Number.isFinite(placesOf(node, 1));
-      if (edge.retries > 0 || edge.breakerThreshold > 0 || waits || answers.has(each)) {
+      // An empty cache only fills when it gets answers, and one that is down may let
+      // requests go on.
+      const fills =
+        node !== undefined && broken.includes(each) && (node.passesOn || emptied(node) === 0);
+      if (edge.retries > 0 || edge.breakerThreshold > 0 || waits || fills || answers.has(each)) {
         answers.add(edge.target);
       }
     }

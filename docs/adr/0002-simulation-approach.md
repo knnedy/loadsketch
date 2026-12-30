@@ -196,3 +196,22 @@ A load balancer used to keep sending to a server that was down, for the whole ou
 
 Tests hold four such designs within 1 point of the reference on success, over 16 runs with
 checks at different moments.
+
+## Caches fail and refill, December 2026
+
+A cache that was down used to fail every request, and came back with everything in it.
+
+- **Go on without it** (`passesOn`). While a cache is down its requests go to what is behind
+  it, at no extra time. On for caches in front of a database, off for CDNs, because visitors
+  reach the servers through them. With nothing behind it, requests fail.
+- **Items to fetch again** (`items`, `src/lib/simulation/cache.ts`). It comes back empty. A
+  request for a missing item goes on, and brings the item back if that works. So a busy
+  cache fills quickly, and one with a failing database behind it hardly fills at all.
+- A run starts with everything in the cache.
+- **Left out:** every item is asked for equally often. In real systems a few are asked for
+  most, so the first part comes back sooner and the last part later. 10,000 items is our estimate.
+- A cache drawn beside a database instead of in front of it has nothing behind it. Its
+  settings say so.
+
+Tests hold five such designs within 2 points of the reference on success. They are 0.6 apart
+at most. One has a database so small that the cache is still filling when the run ends.

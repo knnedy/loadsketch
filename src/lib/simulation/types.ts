@@ -40,6 +40,10 @@ export interface SimNode {
   takesOver: boolean;
   noticeS: number;
   returnS: number;
+  // While it is down, requests go on to what is behind it instead of failing.
+  passesOn: boolean;
+  // How many things a cache keeps. 0 means it comes back with all of them.
+  items: number;
 }
 
 export interface SimEdge {
@@ -122,6 +126,8 @@ export interface SimState {
   // keep their place, so new ones are turned away first.
   extra: Record<string, number>;
   fleets: Record<string, Fleet>;
+  // The part of its items that each cache has, while that isn't all of them.
+  filled: Record<string, number>;
   // By link, while there is something to notice.
   checks: Record<string, Check>;
   // Requests in hand, for components that can run out of places.
@@ -168,6 +174,8 @@ export interface NodeFrame {
   // The same requests in groups, when some are clearly faster than others.
   latencyGroups?: Group[];
   ownLatencyMs: number;
+  // The part of the requests a cache answers itself, while it is down or filling.
+  hits?: number;
   // Requests in hand and the most there can be, where that can run out.
   held?: number;
   places?: number;

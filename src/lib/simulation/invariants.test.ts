@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { orderGraph } from "./graph";
+import { isAsyncEdge, orderGraph } from "./graph";
 import {
   resolveGraph,
   type EdgeInput,
@@ -50,6 +50,8 @@ const nodeArb = fc.record({
   rateBurst: fc.constantFrom(0, 0, 50, 500),
   atOnce: fc.constantFrom(0, 0, 1, 10, 200),
   latencyMs: fc.constantFrom(0, 5, 50, 800, 5000),
+  passesOn: fc.boolean(),
+  items: fc.constantFrom(0, 100, 10_000),
 });
 
 const edgeArb = fc.record({
@@ -95,6 +97,8 @@ const scenarioArb = fc
           rateBurst: node.rateBurst,
           atOnce: node.atOnce,
           latencyMs: node.latencyMs,
+          passesOn: node.passesOn,
+          items: node.items,
         },
       })),
     ];
@@ -432,7 +436,7 @@ describe("engine invariants", () => {
     });
   });
 
-  it("10. a killed node refuses everything it receives, serves and emits nothing, and a client ignores the fault", () => {
+  it("10. a killed node refuses everything, serves and emits nothing, unless requests go on past it, and a client ignores the fault", () => {
     check((graph, frames, outage) => {
       const roles = new Map(graph.nodes.map((node) => [node.id, node.role]));
       const sources = new Map(
@@ -440,6 +444,13 @@ describe("engine invariants", () => {
       );
       const ordered = orderGraph(graph);
       const looped = new Set(ordered.ok ? ordered.looped : []);
+      const configs = new Map(graph.nodes.map((node) => [node.id, node]));
+      const passing = new Set(
+        graph.edges
+          .filter((edge) => edge.share > 0 && configs.get(edge.source)?.passesOn)
+          .filter((edge) => !isAsyncEdge(edge, configs.get(edge.source)))
+          .map((edge) => edge.source),
+      );
 
       frames.forEach((frame, index) => {
         const tick = index + 1;
@@ -455,6 +466,12 @@ describe("engine invariants", () => {
             expect(node.unavailable).toBe(0);
             continue;
           }
+          if (passing.has(id)) {
+            expectClose(node.served, node.offered);
+            expect(node.unavailable).toBe(0);
+            expect(node.dropped).toBe(0);
+            continue;
+          }
           expectClose(node.admitted, 0);
           expectClose(node.served, 0);
           expectClose(node.utilization, 0);
@@ -467,7 +484,7 @@ describe("engine invariants", () => {
 
         for (const [id, edge] of Object.entries(frame.edges)) {
           const source = frame.nodes[sources.get(id) ?? ""];
-          if (!source?.down) continue;
+          if (!source?.down || passing.has(sources.get(id)!)) continue;
           // Work sent round a loop just before the outage still arrives.
           if (looped.has(id) && tick === outage.from) continue;
           expectClose(edge.flow, 0);
@@ -580,7 +597,7 @@ describe("the part of a design that matters to one component", () => {
       fc.property(scenarioArb, fc.nat(100), ({ input, loads, outage }, pick) => {
         const { graph, frames } = simulate(input, loads, outage);
         const { id } = graph.nodes[pick % graph.nodes.length];
-        const part = relevantTo(id, graph);
+        const part = relevantTo(id, graph, outage.ids);
         const ordered = orderGraph(graph);
         if (!ordered.ok) throw new Error(ordered.error);
         const kept = new Set(part.nodes.map((node) => node.id));

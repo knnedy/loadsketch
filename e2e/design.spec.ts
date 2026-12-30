@@ -56,6 +56,22 @@ test("a load balancer leaves out a server that is down", async ({ page }) => {
   );
 });
 
+test("a cache that goes down sends everything to the database, and comes back empty", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await cards(page).filter({ hasText: "Redis" }).click();
+  await expect(page.getByText("PostgreSQL gets all of its requests.")).toBeVisible();
+  await page.getByRole("button", { name: "Take Redis down for a minute" }).click();
+  await expect(page.getByText("PostgreSQL gets everything now")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Results" })).toContainText(
+    "Redis is down, so its requests come here too.",
+  );
+  await expect(page.getByText(/^Filling up again\. Answers \d+%$/)).toBeVisible({ timeout: 25_000 });
+
+  await page.getByRole("switch", { name: "Go on without it when it's down" }).click();
+  await expect(page.getByText("Its requests fail.", { exact: true })).toBeVisible();
+});
+
 test("a run leaves the design where it is, and the results open on request", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   const view = () => page.locator(".react-flow__viewport").evaluate((el) => getComputedStyle(el).transform);

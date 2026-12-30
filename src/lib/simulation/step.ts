@@ -8,6 +8,7 @@ import {
   type Moments,
 } from "./latency-estimate";
 import { copiesIn, freshFleet, review, scales, wake } from "./autoscale";
+import { answering, emptied, fill } from "./cache";
 import { isAsyncEdge, isLooped } from "./graph";
 import { messagesIn, planHandover } from "./handover";
 import { check, sharedAmong, watchedIn } from "./health";
@@ -79,6 +80,9 @@ interface Pass {
   limited: number;
   unavailable: number;
   down: boolean;
+  // The part it answers itself, and the part it fails by itself, right now.
+  hits: number;
+  failRate: number;
   timedOut: number;
   timeoutShare: number;
   queue: number;
@@ -108,6 +112,7 @@ export function createState(): SimState {
     behind: {},
     extra: {},
     fleets: {},
+    filled: {},
     checks: {},
     held: {},
     holds: {},
@@ -219,6 +224,8 @@ interface Plan {
   breakable: SimEdge[];
   retryDelaysMs: Map<string, number[]>;
   scaled: SimNode[];
+  // Requests get past these while they are down.
+  passing: Set<string>;
   // Components that can run out of places, and links whose times matter.
   limited: Set<string>;
   timed: SimEdge[];
@@ -254,6 +261,7 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     breakable: [],
     retryDelaysMs: new Map(),
     scaled: graph.nodes.filter(scales),
+    passing: new Set(),
     limited: new Set(),
     timed: [],
     readers: new Map(),
@@ -296,6 +304,11 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     }
   }
 
+  for (const node of graph.nodes) {
+    const goesOn = outgoing.get(node.id)!.some(({ id, share }) => share > 0 && !plan.async.has(id));
+    if (node.passesOn && goesOn) plan.passing.add(node.id);
+  }
+
   // Its own work never needs more places than capacity x latency.
   for (const node of graph.nodes) {
     if (!Number.isFinite(placesOf(node, 1))) continue;
@@ -326,9 +339,11 @@ function successes(
   portionOf: (edge: SimEdge) => number,
   callTimes: Record<string, CallTimes>,
   all: boolean,
-): Map<string, number> {
+) {
   const { order, nodes, outgoing } = plan;
   const ok = new Map<string, number>();
+  // The same for everything it calls.
+  const fetched = new Map<string, number>();
   const callOver = (edge: SimEdge) => {
     if (plan.async.has(edge.id)) return 1;
     const inTime = callTimes[edge.id]?.good ?? 1;
@@ -348,11 +363,12 @@ function successes(
       if (splits) calls += portionOf(edge) * callOver(edge);
       else if (node.fanout === "all") calls *= 1 - edge.share * (1 - callOver(edge));
     }
-    const handled = node.hitRatio + (1 - node.hitRatio) * calls;
-    const share = pass.admission * (1 - pass.timeoutShare) * (1 - node.failRate) * handled;
+    fetched.set(id, Math.min(1, Math.max(0, calls)));
+    const handled = pass.hits + (1 - pass.hits) * calls;
+    const share = pass.admission * (1 - pass.timeoutShare) * (1 - pass.failRate) * handled;
     ok.set(id, Math.min(1, Math.max(0, share)));
   }
-  return ok;
+  return { ok, fetched };
 }
 
 // How a request to each node ends and how long that takes, and the mean delay
@@ -441,15 +457,15 @@ function endings(
             lineMs > forWorker.mean ? constant(lineMs) : forWorker,
           );
     owns.set(id, own.mean);
-    holds.set(id, (node.latencyMs + (1 - node.hitRatio) * latencyOf(calls).mean) / 1000);
+    holds.set(id, (node.latencyMs + (1 - pass.hits) * latencyOf(calls).mean) / 1000);
 
     // Refused at once, given up in the line, or handled. What is handled can
     // still fail, here or in the calls it makes.
     const handled = after(
       own,
       oneOf([
-        { weight: node.hitRatio, outcome: DONE },
-        { weight: 1 - node.hitRatio, outcome: calls },
+        { weight: pass.hits, outcome: DONE },
+        { weight: 1 - pass.hits, outcome: calls },
       ]),
     );
     const gaveUpMs = pass.timeoutShare > 0 ? pass.maxWait * 1000 : 0;
@@ -462,9 +478,9 @@ function endings(
           weight: pass.admission * pass.timeoutShare,
           outcome: { ok: 0, good: ZERO, bad: constant(gaveUpMs) },
         },
-        { weight: inTime * (1 - node.failRate), outcome: handled },
+        { weight: inTime * (1 - pass.failRate), outcome: handled },
         {
-          weight: inTime * node.failRate,
+          weight: inTime * pass.failRate,
           outcome: { ok: 0, good: ZERO, bad: latencyOf(handled) },
         },
       ]),
@@ -505,6 +521,8 @@ function advance(
     return node !== undefined && node.role !== "source" && faults.has(id);
   };
   const isAsync = (edge: SimEdge) => plan.async.has(edge.id);
+  // Down, but its callers go on without it.
+  const isPassing = (id: string) => plan.passing.has(id) && isDown(id);
 
   // How many copies are ready is settled before the tick starts.
   const fleets = new Map<string, Fleet>();
@@ -597,7 +615,7 @@ function advance(
   for (const edge of plan.retried) {
     const due: RetryEntry[] = [];
     const rest: RetryEntry[] = [];
-    for (const entry of isDown(edge.source) ? [] : (state.retries[edge.id] ?? [])) {
+    for (const entry of isDown(edge.source) && !isPassing(edge.source) ? [] : (state.retries[edge.id] ?? [])) {
       if (entry.due <= nextTick) due.push(entry);
       else rest.push({ ...entry });
     }
@@ -651,6 +669,7 @@ function advance(
     if (!node) continue;
 
     const down = isDown(id);
+    const passing = isPassing(id);
     const generated = node.role === "source" ? node.rps * factor * DT : 0;
     const direct = generated + (inflow.get(id) ?? 0);
     const capacity = capacityOf(node);
@@ -702,7 +721,8 @@ function advance(
       tokensNext[id] = available - allowed;
     }
     const entering = down ? 0 : arrivals - limited;
-    const unavailable = down ? arrivals : 0;
+    const unavailable = down && !passing ? arrivals : 0;
+    const past = passing ? arrivals : 0;
 
     const serve: Serve =
       handover?.serve ??
@@ -733,12 +753,14 @@ function advance(
       generated,
       arrivals,
       read,
-      admitted: entering - settled.overflow,
-      served: settled.served,
+      admitted: entering - settled.overflow + past,
+      served: settled.served + past,
       dropped: unavailable + limited + settled.overflow + settled.evicted,
       limited,
       unavailable,
       down,
+      hits: down ? 0 : answering(node, state.filled[id] ?? 1),
+      failRate: passing ? 0 : node.failRate,
       timedOut: settled.expired,
       timeoutShare,
       queue: settled.queue,
@@ -749,7 +771,7 @@ function advance(
       // What a killed component was working on is gone.
       held: limits && !down ? heldAfter(state.held[id] ?? 0, settled.served, holdS, DT) : 0,
       admission: down
-        ? 0
+        ? Number(passing)
         : arrivals > 0
           ? (entering - settled.overflow) / arrivals
           : 1,
@@ -769,7 +791,8 @@ function advance(
     }
 
     const edges = outgoing.get(id) ?? [];
-    const emitted = settled.served * (1 - node.hitRatio);
+    const { served, hits } = passes.get(id)!;
+    const emitted = served * (1 - hits);
 
     for (const edge of edges) {
       const flow = emitted * portionOf(edge);
@@ -805,7 +828,18 @@ function advance(
   }
   const measures =
     nextTick % MEASURE_TICKS === 0 && (plan.limited.size > 0 || plan.timed.length > 0);
-  const ok = successes(plan, passes, gateOf, portionOf, state.calls, seen);
+  const filling = Object.keys(state.filled).length > 0;
+  const { ok, fetched } = successes(plan, passes, gateOf, portionOf, state.calls, seen || filling);
+  const filled: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(state.filled), ...faults])) {
+    const node = nodes.get(id);
+    const pass = passes.get(id);
+    if (!node || !pass) continue;
+    const full = pass.down
+      ? emptied(node)
+      : fill(node, state.filled[id] ?? 1, pass.served, fetched.get(id) ?? 1);
+    if (full < 1) filled[id] = full;
+  }
   const successOf = (id: string) => ok.get(id) ?? 1;
   const times = seen || measures ? endings(plan, passes, gateOf, portionOf, state.calls) : null;
   // How often one attempt over a link works, for whoever made it.
@@ -896,6 +930,7 @@ function advance(
     behind: behindNext,
     extra,
     fleets: fleetsNext,
+    filled,
     checks: checksNext,
     held: heldNext,
     holds: holdsNext,
@@ -997,6 +1032,7 @@ function frameOf(
       nodeFrames[id].held = pass.held;
       nodeFrames[id].places = pass.places;
     }
+    if (pass.hits < node.hitRatio) nodeFrames[id].hits = pass.hits;
     const fleet = fleets.get(id);
     if (fleet) Object.assign(nodeFrames[id], copiesIn(fleet));
     const back = returned.get(id);
@@ -1033,12 +1069,10 @@ function frameOf(
     const attempts = (original + retry) * open;
     const flow = attempts / DT;
     const blocked = ((original + retry) * (1 - open)) / DT;
-    const target = nodes.get(edge.target);
     const pass = passes.get(edge.target);
-    const accepted =
-      target && pass
-        ? pass.admission * (1 - target.failRate) * (1 - pass.timeoutShare)
-        : 1;
+    const accepted = pass
+      ? pass.admission * (1 - pass.failRate) * (1 - pass.timeoutShare)
+      : 1;
     const targetFail = 1 - workedOf(edge);
     const late = flow * (successOf(edge.target) - workedOf(edge));
     const again = plan.async.has(edge.id) && plan.readers.has(edge.source);

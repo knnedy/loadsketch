@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { NodeToolbar, Position, useInternalNode, useViewportStore } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 import { formatRateCompact } from "@/lib/simulation/capacity";
+import { cacheAt } from "@/lib/simulation/cache";
 import { captionAt } from "@/lib/simulation/growth";
 import type { SimNode } from "@/lib/simulation/types";
 import { useRun } from "../run-provider";
@@ -73,6 +74,28 @@ export function CopiesCaption({ config, ...place }: Place & { config: SimNode })
   );
   return (
     <Caption {...place} hot={tone === "hot"} above={blocks}>
+      {text}
+    </Caption>
+  );
+}
+
+// Where the requests of a cache go while it can't answer them.
+export function CacheCaption({ config, ...place }: Place & { config: SimNode }) {
+  const { id } = place;
+  const text = useRun((s) => {
+    const frame = s.run.frames[s.second - 1];
+    const doing = cacheAt(config, frame);
+    if (!doing || (s.moment?.kind === "fix" && s.moment.says.has(id))) return null;
+    if (doing === "filling") {
+      return `Filling up again. Answers ${Math.round(frame.nodes[id].hits! * 100)}%`;
+    }
+    const behind = s.graph.edges.filter(({ source, share }) => source === id && share > 0);
+    const who = behind.length === 1 ? s.names.get(behind[0].target) : "What's behind it";
+    return `${who} gets everything now`;
+  });
+  if (!text) return null;
+  return (
+    <Caption {...place} hot={false}>
       {text}
     </Caption>
   );

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Power, PowerOff } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { NodeConfigPatch } from "@/features/diagram/store/types";
@@ -42,7 +43,8 @@ export type Key =
   | "startupS"
   | "quietS"
   | "noticeS"
-  | "returnS";
+  | "returnS"
+  | "items";
 
 const MANY = 1_000_000_000;
 
@@ -62,6 +64,7 @@ export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   quietS: { label: "Removes extras after", hint: "How long it has to be quiet first.", unit: "s", min: 0, max: 300, step: 15, limit: 3600 },
   noticeS: { label: "Notices after", hint: "Until then its requests fail.", unit: "s", min: 0, max: 120, step: 0.5, limit: 600 },
   returnS: { label: "Uses it again after", hint: "Once it's back.", unit: "s", min: 0, max: 180, step: 0.5, limit: 600 },
+  items: { label: "Items to fetch again", hint: "It comes back empty, and each is fetched once before it can answer.", scale: "double", min: 0, max: 1_000_000, limit: MANY, off: "None", start: 10_000 },
   latencyMs: { label: "Time per request", hint: "When it isn't busy.", unit: "ms", min: 0, max: 500, limit: 600000 },
   failRate: { label: "Fails anyway", hint: "Requests that fail however busy it is.", unit: "%", min: 0, max: 100, step: 0.5, factor: 100 },
 };
@@ -200,6 +203,48 @@ function Checks({
           )}
         </>
       )}
+    </Section>
+  );
+}
+
+// What happens to the requests of a cache that is down, and once it is back.
+function Refilling({
+  id,
+  fields,
+  on,
+  onChange,
+}: {
+  id: string;
+  fields: (keys: Key[]) => ReactNode;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const behind = useTopologyStore(
+    useShallow((s) =>
+      s.edges.filter((edge) => edge.source === id && edge.data?.style !== "async").map((edge) => edge.target),
+    ),
+  );
+  const names = useRun((s) => s.names);
+  if (behind.length === 0) {
+    return (
+      <Section>
+        <p className="text-xs leading-4.5 text-pretty text-muted-foreground">
+          Nothing is behind it, so its requests fail while it is down. Link it to a database to
+          let them go there.
+        </p>
+      </Section>
+    );
+  }
+  const who = behind.length === 1 ? names.get(behind[0]) : "What's behind it";
+  return (
+    <Section>
+      <Toggle
+        label="Go on without it when it's down"
+        hint={on ? `${who} gets all of its requests.` : "Its requests fail."}
+        on={on}
+        onChange={onChange}
+      />
+      {fields(["items"])}
     </Section>
   );
 }
@@ -362,6 +407,16 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
           least={data.instances ?? base.instances}
           automatic={!!data.maxInstances}
           onChange={(patch) => set("maxInstances", patch)}
+        />
+      )}
+      {preset === "cache" && (data.hitRatio ?? base.hitRatio) > 0 && (
+        <Refilling
+          id={id}
+          fields={fields}
+          on={data.passesOn ?? base.passesOn}
+          onChange={(on) =>
+            edit(`${id}:passesOn`, () => update(id, { passesOn: on === base.passesOn ? undefined : on }))
+          }
         />
       )}
       {checking && (

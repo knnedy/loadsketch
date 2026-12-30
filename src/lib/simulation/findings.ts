@@ -1,3 +1,4 @@
+import { cacheAt, missingCache } from "./cache";
 import { byPlaces } from "./hold";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
@@ -248,13 +249,19 @@ function explain(
     ],
   }[cause];
   const grows = cause === "full" || cause === "timeout";
+  const cache = grows ? missingCache(node.id, run.graph, run.frames[second - 1]) : null;
+  const because = !cache
+    ? ""
+    : cache.doing === "passing"
+      ? `${nameOf(cache.id)} is down, so its requests come here too. `
+      : `${nameOf(cache.id)} came back empty and is still filling, so more requests come here. `;
   const kind = cause === "down" ? "revive" : grows ? "grow" : null;
   return {
     id: node.id,
     second,
     cause,
     title: say[0],
-    why: say[1],
+    why: because + say[1],
     fix: kind && { kind, id: node.id },
     ...(cause === "full" &&
       node.isQueue &&
@@ -332,6 +339,13 @@ const shortly: Record<Cause, (node: NodeSummary) => string> = {
   late: () => "Answered too late",
   errors: (node) => `Failed ${count(node.refused)}`,
 };
+
+// When a cache that was down had everything again.
+function refilled(config: SimNode, frames: Frame[]) {
+  const last = frames.findLastIndex((frame) => cacheAt(config, frame) === "filling");
+  if (last < 0) return "";
+  return last === frames.length - 1 ? ", and still filling at the end" : `, full again at ${clock(last + 2)}`;
+}
 
 // Turns a finished run into what a person needs to know, worst first.
 export function findingsOf(run: Run, names: Map<string, string>): Findings {
@@ -437,7 +451,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   for (const node of summary.nodes) {
     if (failed.has(node.id)) continue;
     if (node.downSeconds > 0) {
-      warm(node.id, node.firstDownAt ?? 1, shortly.down(node));
+      warm(node.id, node.firstDownAt ?? 1, `${shortly.down(node)}${refilled(configOf.get(node.id)!, frames)}`);
     } else if (node.timedOut >= WORTH_NOTING) {
       warm(
         node.id,

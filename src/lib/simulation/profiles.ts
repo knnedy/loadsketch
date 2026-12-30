@@ -112,8 +112,8 @@ const KINDS: Kind[] = [
   },
   {
     preset: "cache",
-    defaults: { capacity: 100_000, latencyMs: 10, hitRatio: 0.9 },
-    estimate: "nine in ten requests answered near the visitor.",
+    defaults: { capacity: 100_000, latencyMs: 10, hitRatio: 0.9, passesOn: false },
+    estimate: "nine in ten requests answered near the visitor, from 10,000 different things. Visitors reach your servers through it, so nothing gets past it while it is down.",
     ids: ["cdn", "cloudflare-cdn", "aws-cloudfront", "fastly", "akamai"],
   },
 
@@ -282,19 +282,19 @@ const KINDS: Kind[] = [
   {
     preset: "cache",
     defaults: { capacity: 100_000, latencyMs: 1, hitRatio: 0.8, buffer: LINE },
-    estimate: "one server in the same network, with 8 in 10 lookups found.",
+    estimate: "one server in the same network, with 8 in 10 lookups found among 10,000 different things.",
     ids: ["cache", "redis", "memcached", "valkey", "aws-elasticache"],
   },
   {
     preset: "cache",
     defaults: { capacity: 10_000, latencyMs: 5, hitRatio: 0.8 },
-    estimate: "5 ms over the internet, with 8 in 10 lookups found.",
+    estimate: "5 ms over the internet, with 8 in 10 lookups found among 10,000 different things.",
     ids: ["upstash-redis"],
   },
   {
     preset: "cache",
     defaults: { capacity: 100_000, latencyMs: 10, hitRatio: 0.8 },
-    estimate: "10 ms from a nearby location, with 8 in 10 lookups found.",
+    estimate: "10 ms from a nearby location, with 8 in 10 lookups found among 10,000 different things.",
     ids: ["cloudflare-kv"],
   },
 

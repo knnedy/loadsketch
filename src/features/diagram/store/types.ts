@@ -44,6 +44,8 @@ export type NodeConfigPatch = Partial<
     | "takesOver"
     | "noticeS"
     | "returnS"
+    | "passesOn"
+    | "items"
   >
 >;
 

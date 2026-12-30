@@ -90,7 +90,7 @@ describe("what the template notes promise", () => {
     ["ai-assistant", ["Claude", null]],
     ["url-shortener", ["PostgreSQL", null]],
     ["chat-app", ["WebSocket server", null, null]],
-    ["social-feed", ["Posts", "Timelines"]],
+    ["social-feed", ["Posts", null]],
     ["video-streaming", ["Catalog API", null]],
     ["mpesa-checkout", ["Callback API", "M-Pesa (Daraja)"]],
     // Stripe fails some calls whatever happens, and no order is lost.
@@ -246,12 +246,13 @@ describe("what the template notes promise", () => {
     expect(more.at("Delivery worker", 100).utilization).toBe(1);
   });
 
-  it("social: posting fails in a spike, reading without the timelines", () => {
+  it("social: posting fails in a spike, and the older posts cover for the timelines", () => {
     const spike = run("social-feed", SPIKE);
     expect(spike.peak("Timelines", refused)).toBe(0);
     expect(spike.peak("Older posts", refused)).toBe(0);
     const down = run("social-feed", STEADY, { down: "Timelines" });
-    expect(down.answered(100)).toBeCloseTo(0.1, 2);
+    expect(down.answered(100)).toBeCloseTo(1, 2);
+    expect(down.at("Older posts", 100).offered).toBeGreaterThan(down.at("Older posts", 50).offered * 15);
   });
 
   it("video: the CDN copes, and shields the files", () => {

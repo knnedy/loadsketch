@@ -69,6 +69,7 @@ const RANGES = {
   quietS: { min: 0, max: 3600 },
   noticeS: { min: 0, max: 600 },
   returnS: { min: 0, max: 600 },
+  items: { min: 0, max: MAX_RATE },
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
   backoffMs: { min: 0, max: 5000 },
@@ -97,6 +98,7 @@ const NUMERIC_KEYS = [
   "quietS",
   "noticeS",
   "returnS",
+  "items",
 ] as const;
 
 export const EDGE_DEFAULTS = {
@@ -123,6 +125,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   cache: {
     role: "service",
@@ -137,6 +141,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: true,
+    items: 10_000,
   },
   loadBalancer: {
     role: "service",
@@ -152,6 +158,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   gateway: {
     role: "service",
@@ -166,6 +174,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   compute: {
     role: "service",
@@ -180,6 +190,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   database: {
     role: "service",
@@ -194,6 +206,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   queue: {
     role: "queue",
@@ -208,6 +222,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   external: {
     role: "service",
@@ -222,6 +238,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
 };
 
@@ -239,13 +257,14 @@ export function sanitizeOverrides(raw: Record<string, unknown>): NodeOverrides {
   for (const key of NUMERIC_KEYS) {
     const value = bounded(raw[key], RANGES[key]);
     if (value === undefined) continue;
-    const whole = key === "instances" || key === "maxInstances" || key === "atOnce";
+    const whole = key === "instances" || key === "maxInstances" || key === "atOnce" || key === "items";
     clean[key] = whole ? Math.round(value) : value;
   }
 
   if (raw.fanout === "all" || raw.fanout === "split") {
     clean.fanout = raw.fanout as Fanout;
   }
+  if (typeof raw.passesOn === "boolean") clean.passesOn = raw.passesOn;
   if (typeof raw.takesOver === "boolean") clean.takesOver = raw.takesOver;
 
   return clean;
