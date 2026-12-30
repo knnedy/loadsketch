@@ -103,7 +103,7 @@ export default function NumbersPage() {
               not the code that runs in it. Each dot is one small design.
             </p>
             <Closeness groups={groups} />
-            <h3 className="mt-12 text-xl font-semibold tracking-tight sm:mt-16">Does it reach a goal?</h3>
+            <h3 className="mt-12 text-xl font-semibold tracking-tight sm:mt-16">Is it fast enough?</h3>
             <p className="mt-2 max-w-160 text-base leading-6 text-pretty text-muted-foreground">
               We asked every design {goals.each} questions like “do 99% get an answer
               within 300 ms?”. Each yes and each no was right. {goals.close}% were too close to

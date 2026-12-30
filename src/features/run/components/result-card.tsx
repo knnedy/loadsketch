@@ -1,34 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Undo2, X } from "lucide-react";
+import { Tabs } from "@base-ui/react/tabs";
+import { Undo2, X } from "lucide-react";
 import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useClimb, useComparison, useGoal, useRun } from "../run-provider";
 import { Answer } from "./answer";
-import { Details } from "./details";
-import { GoalPart, SetGoal } from "./goal";
+import { EveryRequest, Method } from "./counts";
+import { GoalPart, WholeRun } from "./goal";
 import { Headline } from "./headline";
 import { Limits } from "./limits";
-import { useNearby } from "./nearby";
-import { Story } from "./story";
+import { Moments, useMoments } from "./moments";
+import { Speed } from "./speed";
 import { Totals } from "./totals";
 
 const SHOWN = 3;
 const footer =
-  "flex h-10 shrink-0 items-center justify-center gap-1.5 border-t font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground";
-
-// Opened under everything else, so it may be out of sight.
-function showDetails(details: HTMLElement | null) {
-  const view = details?.closest(".scroll-view");
-  if (!details || !view) return;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  view.scrollBy({
-    top: details.getBoundingClientRect().top - view.getBoundingClientRect().top,
-    behavior: calm ? "auto" : "smooth",
-  });
-}
+  "flex h-11 shrink-0 items-center justify-center gap-1.5 border-t font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground";
 
 // What someone changed, above what came of it.
 function Changes() {
@@ -38,7 +28,7 @@ function Changes() {
   const { changes } = comparison;
   const more = changes.length - SHOWN;
   return (
-    <div className="shrink-0 border-t px-4 pt-3">
+    <div className="px-4 pt-4">
       <h3 className="font-medium">You changed</h3>
       <Scroll className="mt-1 max-h-36">
         <ul className="space-y-1 leading-5">
@@ -58,25 +48,65 @@ function Changes() {
   );
 }
 
+const tab =
+  "press relative flex h-8 flex-auto items-center justify-center gap-1.5 rounded-lg px-2 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground data-active:text-foreground";
+
+// What came of it, how fast it was and how it went. One at a time, under the
+// same answer.
+function Views() {
+  const goal = useGoal();
+  const growth = useRun((s) => s.findings.growth);
+  const { moments, loose } = useMoments();
+  // Adding copies is only understood in the order it happens.
+  const [view, setView] = useState(growth && !goal ? "happened" : "result");
+  const count = moments.filter(({ tone }) => tone === "hot" || tone === "warm").length + loose.length;
+  return (
+    <Tabs.Root value={view} onValueChange={setView} className="flex min-h-0 flex-1 flex-col">
+      <Tabs.List activateOnFocus aria-label="Results" className="relative mx-3 mb-2 flex shrink-0 rounded-lg bg-(--slot) p-0.5">
+        <Tabs.Indicator className="absolute top-0.5 left-0 h-8 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-lg bg-(--slot-on) shadow-knob transition-[translate,width] duration-(--quick) ease-(--out) motion-reduce:transition-none" />
+        <Tabs.Tab value="result" className={tab}>Result</Tabs.Tab>
+        <Tabs.Tab value="speed" className={tab}>Speed</Tabs.Tab>
+        <Tabs.Tab value="happened" className={tab}>
+          What happened
+          {count > 0 && <span className="text-xs font-normal text-muted-foreground">{count}</span>}
+        </Tabs.Tab>
+      </Tabs.List>
+      <Scroll key={view} className="flex-1">
+        <Tabs.Panel value="result" className="outline-none">
+          {goal ? <GoalPart /> : <WholeRun />}
+          <Changes />
+          <Totals />
+          <div className="mt-4">
+            <EveryRequest />
+            <Method />
+          </div>
+        </Tabs.Panel>
+        <Tabs.Panel value="speed" className="outline-none">
+          <Speed />
+        </Tabs.Panel>
+        <Tabs.Panel value="happened" className="outline-none">
+          <Moments />
+        </Tabs.Panel>
+      </Scroll>
+    </Tabs.Root>
+  );
+}
+
 // What happened, in one line until someone wants all of it.
 export function ResultCard() {
   const running = useTopologyStore((s) => s.running);
   const showRun = useTopologyStore((s) => s.showRun);
   const done = useRun((s) => s.run.summary !== null);
   const { toggleResults } = useDiagram();
-  const [more, setMore] = useState(false);
-  const { count } = useNearby();
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
-  const goal = useGoal();
-  const comparison = useComparison();
   if (!running) return null;
   if (!showRun) return <Headline />;
   return (
     <section
       aria-label="Results"
-      className="panel absolute top-3 left-3 z-20 flex max-h-[calc(100%-6.5rem)] w-88 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-sm">
-      <div className="shrink-0 p-4">
+      className="panel absolute top-3 left-3 z-20 flex max-h-[calc(100%-6.5rem)] w-88 max-sm:max-h-[calc(100%-13rem)] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-sm">
+      <div className="shrink-0 px-4 pt-4 pb-3.5">
         <Answer />
       </div>
       <button
@@ -98,33 +128,7 @@ export function ResultCard() {
           </button>
         </>
       )}
-      {done && !climb && (
-        <>
-          <Scroll className="flex-1">
-            <GoalPart />
-            <Story />
-            <Changes />
-            {(!goal || comparison) && <Totals />}
-            {!goal && <SetGoal />}
-            {more && (
-              <div ref={showDetails}>
-                <Details />
-              </div>
-            )}
-          </Scroll>
-          <button
-            type="button"
-            aria-expanded={more}
-            onClick={() => setMore(!more)}
-            className={footer}>
-            {more ? "Less" : "More"}
-            {!more && count > 0 && (
-              <span className="font-normal">· {count} {count === 1 ? "thing" : "things"} to look at</span>
-            )}
-            <ChevronDown className={`size-3.5 ${more ? "rotate-180" : ""}`} />
-          </button>
-        </>
-      )}
+      {done && !climb && <Views />}
     </section>
   );
 }

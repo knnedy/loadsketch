@@ -9,7 +9,6 @@ import { reached, roomToTry, type Limit } from "@/lib/simulation/limits";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { clock } from "@/lib/simulation/recording";
 import { isPart } from "@/lib/topology/kinds";
-import { USUAL_GOAL } from "@/lib/simulation/goal";
 import { goalTime, partsOf } from "@/lib/simulation/goal-text";
 import { blameFor } from "@/lib/simulation/reach";
 import { slownessOf } from "@/lib/simulation/slowness";
@@ -146,7 +145,7 @@ export function useAnswer(): Reply {
   const load = useRun((s) => s.tested.profile);
   // Opened, the results hold nothing back.
   const showRun = useTopologyStore((s) => s.showRun);
-  const { undo, letTrafficIn, toggleResults } = useDiagram();
+  const { undo, letTrafficIn } = useDiagram();
   const goTo = useGoTo();
   const makeRoom = useMakeRoom();
   const { climb, rising } = useClimb();
@@ -160,7 +159,6 @@ export function useAnswer(): Reply {
   const names = useRun((s) => s.names);
   const findLimit = useRun((s) => s.findLimit);
   const verdict = useVerdict();
-  const setGoal = useRun((s) => s.setGoal);
   if ((!summary && pending) || (climb && !climbing)) {
     return {
       tone: "busy",
@@ -256,16 +254,6 @@ export function useAnswer(): Reply {
       label: climbing ? "Finding its limit" : "Find its limit",
       run: findLimit,
       busy: climbing,
-    };
-  }
-  // Nothing broke, so the next question is whether that is good enough.
-  if (!verdict && !problem && !showRun && summary.generated > 0) {
-    other = {
-      label: "Set a goal",
-      run: () => {
-        setGoal(USUAL_GOAL);
-        toggleResults();
-      },
     };
   }
   if (verdict && verdict.title !== verdicts.met.title) {

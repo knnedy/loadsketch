@@ -58,9 +58,12 @@ and **Stop** goes back to the design.
 
 - **The run** says what broke first, when and why, then what came close. Each one is a
   click from its place and moment. Settings and the answer are in view together.
-- **More** opens with what else is worth a look, then how long an answer takes. The slowest
-  step has the colour, and says whether it works or waits, because only waiting is helped by
-  more room. The full counts and the method stay closed until someone wants them.
+- **The open results have three views** under one answer that stays in place. "Result" has
+  the figures and what a change did. The full counts and the method stay closed there until someone wants them.
+- **"Speed"** has each step start where the one before it ends. The slowest has the colour, and says
+  whether it works or waits, because only waiting is helped by more room.
+- **"What happened"** is one line from cause to effect: the traffic, what broke, what came close and what
+  added copies. It follows the player, and each step goes to its moment. It opens first when copies were added.
 - **Lost** is every request without an answer, plus messages lost after a hand-off. When
   trying again saved every request, nothing is red.
 - "Find the right size" (for a database "Ways to fix it", and past a limit "Make room
@@ -81,11 +84,9 @@ and **Stop** goes back to the design.
 - **When everything keeps up,** the next question is how much more it can take. "Find its
   limit" plays traffic climbing until something is full, stops there, and only then gives
   the answer. The list says what would run out next, and how much traffic reaches it.
-- **A goal is a sentence,** "99% answered within 300 ms", and its two numbers are the controls. The
-  choices say what each one feels like and what this run would make of it. With a goal the headline
-  answers it, and one figure takes the place of answered and lost, so the bar doesn't grow.
-- **A missed goal names what is in the way,** and "Ways to reach it" only offers what the engine tried
-  and found to be enough. When more room moves the trouble elsewhere, it says where.
+- **A goal belongs to a challenge.** "Set a goal" was tried in the normal results and taken out. On the
+  examples it blamed the same component as the results do, and hid what broke behind "Misses your goal".
+  With a goal, one figure takes the place of answered and lost, and the fixes offered are enough for it.
 - **How the numbers are made** is a page of its own (`/numbers`). It leads with evidence: the same run
   worked out both ways, drawn over each other. What is off and what is left out is said as plainly.
 - **"Break it"** is a word on the card's bar, not a sign, because breaking things is what a run is for. It

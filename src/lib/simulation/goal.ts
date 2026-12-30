@@ -8,7 +8,6 @@ export interface Goal {
   ms: number;
 }
 
-export const USUAL_GOAL: Goal = { percent: 99, ms: 300 };
 export const LEAST_PERCENT = 80;
 // Averages can't promise that nothing is ever late.
 export const MOST_PERCENT = 99.9;

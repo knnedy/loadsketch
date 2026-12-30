@@ -119,44 +119,17 @@ test("more room for a full database is a choice", async ({ page }) => {
   await expect(results).toContainText("Handles up to 1K requests a second", WORKING_OUT);
 });
 
-test("a goal is set, changed and reached", async ({ page }) => {
-  await openExample(page, "url-shortener", 8);
-  await page.getByRole("button", { name: "Run", exact: true }).click();
-  const results = page.getByRole("region", { name: "Results" });
-  await results.getByRole("button", { name: "Set a goal" }).click();
-  await expect(results).toContainText("Meets your goal");
-
-  await shape(page).click();
-  await page.getByText("Spike", { exact: true }).click();
-  await expect(results).toContainText("Misses your goal", { timeout: 15_000 });
-  await results.getByRole("button", { name: "How many, now 99%" }).click();
-  // Each choice already says what this run would make of it.
-  await expect(page.getByRole("button", { name: /^90%/ })).toContainText("Met");
-  await page.getByRole("textbox", { name: "How many" }).fill("98");
-  await page.keyboard.press("Enter");
-  await expect(results.getByRole("button", { name: "How many, now 98%" })).toBeFocused();
-
-  await results.getByRole("button", { name: "Ways to reach it" }).click();
-  const ways = page.getByRole("dialog");
-  await expect(ways).toContainText("enough for your goal", WORKING_OUT);
-  await ways.getByRole("button", { name: /^A bigger machine/ }).click();
-  await expect(results).toContainText("Meets your goal", WORKING_OUT);
-
-  await expect(page.getByText("Saved in this browser")).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(results).toContainText("Meets your goal");
-  await page.getByRole("button", { name: "Open the results" }).click();
-  await results.getByRole("button", { name: "Remove" }).click();
-  await expect(results).toContainText("Everything keeps up");
-});
-
 test("the results say how the numbers are made", async ({ page, context }) => {
   await openExample(page, "three-tier-web-app", 7);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await page.getByRole("button", { name: "Open the results" }).click();
   const results = page.getByRole("region", { name: "Results" });
-  await results.getByRole("button", { name: /^More/ }).click();
+  // One view at a time, under the same answer.
+  await results.getByRole("tab", { name: "Speed" }).click();
+  await expect(results).toContainText("99% within");
+  await results.getByRole("tab", { name: "What happened" }).click();
+  await expect(results).toContainText("Nothing broke or came close");
+  await results.getByRole("tab", { name: "Result", exact: true }).click();
   await results.getByRole("button", { name: "How this is worked out" }).click();
   const opened = context.waitForEvent("page");
   await results.getByRole("link", { name: "How the numbers are made" }).click();
