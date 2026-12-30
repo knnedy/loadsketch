@@ -31,6 +31,7 @@ import { useClipboard } from "../hooks/use-clipboard";
 import { useSettingsView } from "../hooks/use-settings-view";
 import { useShortcuts } from "../hooks/use-shortcuts";
 import { HistoryDialog } from "../panels/history-dialog";
+import { LinkShare } from "../panels/link-share";
 import { NeedsAccount } from "../panels/needs-account";
 import { SaveTemplateDialog } from "../panels/save-template-dialog";
 import { ShareDialog } from "../panels/share-dialog";
@@ -131,7 +132,10 @@ function Workspace(
           <SaveTemplateDialog projectName={name} />
         </>
       ) : (
-        <NeedsAccount />
+        <>
+          <LinkShare name={name} />
+          <NeedsAccount />
+        </>
       )}
     </div>
   );

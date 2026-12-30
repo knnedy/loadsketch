@@ -8,7 +8,6 @@ import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useDesignPicture } from "./use-design-picture";
 
 const REASONS = {
-  share: ["Share", "A link has to work on other computers, so it needs an account."],
   history: ["Version history", "Earlier versions are kept in an account, so it needs one."],
   "save-template": ["Save as a template", "Your templates are kept in an account, so it needs one."],
 } as const;

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, Copy, ExternalLink, Link2, LoaderCircle } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { Check, Copy, Link2, LoaderCircle } from "lucide-react";
 import { primary, secondary } from "@/components/buttons";
 import { Picture, Problem, Window } from "@/components/window";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
@@ -11,9 +11,8 @@ import {
   regenerateShareLink,
   type ShareActionError,
 } from "../actions/share-actions";
+import { LinkField, NOT_COPIED, useCopyLink } from "./link-field";
 import { useDesignPicture } from "./use-design-picture";
-
-const COPIED_MS = 2000;
 
 const PROBLEMS: Record<ShareActionError, string> = {
   unauthorized: "You were signed out. Sign in again in another tab, then try again.",
@@ -44,15 +43,9 @@ function Share({
   const picture = useDesignPicture();
   const first = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, write } = useCopyLink();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   const attempt = (
     action: () => Promise<{ ok: true; token?: string } | { ok: false; error: ShareActionError }>,
@@ -67,15 +60,11 @@ function Share({
       if (result.token) await then?.(result.token);
     });
 
-  const write = async (made: string) => {
-    await navigator.clipboard.writeText(linkOf(made));
-    setCopied(true);
-  };
   // Not allowed this long after the click in every browser. The button is there.
-  const create = () => attempt(() => enableSharing(projectId), (made) => write(made).catch(() => {}));
+  const create = () => attempt(() => enableSharing(projectId), (made) => write(linkOf(made)).catch(() => {}));
   const copy = () => {
     setError(null);
-    write(token!).catch(() => setError("The browser didn't allow copying. Select the link and copy it."));
+    write(linkOf(token!)).catch(() => setError(NOT_COPIED));
   };
 
   return (
@@ -93,25 +82,7 @@ function Share({
               ? "They see your latest changes, and can run it or make a copy. They can't change yours."
               : "With a link, anyone can look at it, run it and make a copy, without an account. They can't change yours."}
           </p>
-          {token && (
-            <div className="mt-4 flex items-center rounded-lg border border-(--field) bg-(--well)">
-              <input
-                readOnly
-                value={linkOf(token)}
-                aria-label="Share link"
-                onFocus={(event) => event.currentTarget.select()}
-                className="h-10 min-w-0 flex-1 truncate rounded-lg bg-transparent px-3"
-              />
-              <a
-                href={linkOf(token)}
-                target="_blank"
-                rel="noreferrer"
-                className="press mr-1 flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground hover:bg-(--hover) hover:text-foreground">
-                Open
-                <ExternalLink className="size-3.5" />
-              </a>
-            </div>
-          )}
+          {token && <LinkField link={linkOf(token)} />}
           <button
             ref={first}
             type="button"

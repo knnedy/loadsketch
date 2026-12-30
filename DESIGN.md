@@ -194,7 +194,10 @@ and **Stop** goes back to the design.
 ## Without an account
 
 - **Start designing opens the canvas,** not a form. Everything works except what has to live
-  in an account: links, earlier versions and own templates. Those say why and offer one.
+  in an account: earlier versions and own templates. Those say why and offer one.
+- **Sharing without an account** puts the whole design in the link, after the "#", so no server ever
+  sees it. The window says what that means: later changes aren't in it, and it can't be taken back.
+  An account gives a short link that does both. A link too long for some chat apps says so.
 - The status says "Saved in this browser", so nobody thinks it is anywhere else.
 - **One design at a time.** Starting another shows the one it would erase, with keeping it as
   the main button. An example nobody changed is replaced without asking.
