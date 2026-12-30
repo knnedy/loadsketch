@@ -100,7 +100,8 @@ export interface RunState extends Subject {
   // Forgets the run, not the traffic and outages it was for.
   clearRun: () => void;
   setLoad: (load: LoadProfile) => void;
-  takeDown: (id: string) => void;
+  // All of it, or only so many of its copies.
+  takeDown: (id: string, copies?: number) => void;
   // Plays this from where it starts to matter, with nothing else going on.
   tryOut: (load: LoadProfile, down: string | null) => void;
   bringBack: (id: string) => void;
@@ -303,7 +304,7 @@ export function createRunStore(
       };
       set({ load, message: null, climbing: false, ...replay });
     },
-    takeDown: (id) => {
+    takeDown: (id, copies) => {
       const { outages, second } = get();
       // The second on screen is the first one down, so it shows at once.
       const from = Math.min(second - 1, SECONDS - OUTAGE_SECONDS);
@@ -313,7 +314,7 @@ export function createRunStore(
         climbing: false,
         outages: [
           ...outages.filter((outage) => outage.id !== id),
-          { id, from, until: from + OUTAGE_SECONDS },
+          { id, from, until: from + OUTAGE_SECONDS, ...(copies && { copies }) },
         ],
       });
     },

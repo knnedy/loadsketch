@@ -72,6 +72,25 @@ test("a cache that goes down sends everything to the database, and comes back em
   await expect(page.getByText("Its requests fail.", { exact: true })).toBeVisible();
 });
 
+test("one copy can go down while the others go on", async ({ page }) => {
+  await openExample(page, "url-shortener", 8);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await cards(page).filter({ hasText: "Redirect API" }).click();
+  await page.getByRole("button", { name: "Take one copy down for a minute" }).click();
+  await expect(page.getByText("1 of 3 copies down. Nobody has noticed yet")).toBeVisible();
+  await expect(page.getByText("1 of 3 copies down. The other 2 take over")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Results" })).toContainText("Redirect API loses a copy");
+});
+
+test("copies of a database only share the reading", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await cards(page).filter({ hasText: "PostgreSQL" }).click();
+  await page.getByRole("button", { name: "Copies, one more" }).click();
+  await expect(page.getByText(/Every copy has to do each write, and that is \d+% of its requests/)).toBeVisible();
+  await page.getByRole("button", { name: "Change that" }).click();
+  await expect(page.getByText("Only reading", { exact: true })).toBeVisible();
+});
+
 test("a run leaves the design where it is, and the results open on request", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   const view = () => page.locator(".react-flow__viewport").evaluate((el) => getComputedStyle(el).transform);

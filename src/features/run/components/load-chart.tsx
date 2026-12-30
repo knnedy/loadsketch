@@ -49,7 +49,10 @@ export const LoadChart = memo(function LoadChart({
   const { id } = config;
   const queue = config.role === "queue";
   const limit = queue ? config.buffer : limitOf(config);
-  const grows = scales(config);
+  // Copies that come and go, or that share only the reading, make it move.
+  const grows =
+    scales(config) ||
+    (!queue && frames.some(({ nodes }) => nodes[id]?.lost || nodes[id]?.limit !== undefined));
   const { line, limitY, limits } = useMemo(() => {
     const values = peaksOf(frames, (frame) => {
       const node = frame.nodes[id];

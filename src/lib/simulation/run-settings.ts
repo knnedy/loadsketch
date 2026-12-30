@@ -9,6 +9,8 @@ export interface Outage {
   id: string;
   from: number;
   until: number;
+  // How many copies, when it isn't all of them.
+  copies?: number;
 }
 
 // How a diagram is run, saved with the project and shown on its share link.
@@ -17,6 +19,7 @@ export interface RunSettings {
   outages: Outage[];
 }
 
+const MOST_LOST = 10_000;
 const KINDS = new Set(["constant", "spike", "step", "ramp"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -30,10 +33,16 @@ const second = (value: unknown, min: number, fallback: number) =>
 
 // Older projects only stored which components were down, for the whole run.
 function outageOf(raw: unknown): Outage | null {
-  const { id, from, until } = isRecord(raw) ? raw : { id: raw };
+  const { id, from, until, copies } = isRecord(raw) ? raw : ({ id: raw } as Record<string, unknown>);
   if (typeof id !== "string" || !id || id.length > MAX_ID_LENGTH) return null;
   const start = Math.min(SECONDS - 1, second(from, 0, 0));
-  return { id, from: start, until: second(until, start + 1, SECONDS) };
+  const some = typeof copies === "number" && copies >= 1 && copies <= MOST_LOST;
+  return {
+    id,
+    from: start,
+    until: second(until, start + 1, SECONDS),
+    ...(some && { copies: Math.round(copies) }),
+  };
 }
 
 // Treats input as untrusted: anything unusable falls back to a steady load

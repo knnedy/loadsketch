@@ -10,7 +10,7 @@ import {
 import { Clock, PowerOff } from "lucide-react";
 import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { CacheCaption, CopiesCaption, FixCaption, LimitCaption } from "@/features/run/components/captions";
+import { CacheCaption, CopiesCaption, FixCaption, IdleCaption, LimitCaption, LossCaption } from "@/features/run/components/captions";
 import { LoadChart } from "@/features/run/components/load-chart";
 import { useNow, useRun } from "@/features/run/run-provider";
 import {
@@ -109,9 +109,9 @@ export const ComponentNode = memo(function ComponentNode({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-name leading-4 font-semibold">
                 <span title={data.label} className="truncate">{data.label}</span>
-                {(copies > 1 || starting > 0) && (
+                {(copies > 1 || starting > 0 || !!now?.lost) && (
                   <span
-                    title={`${copies} ${copies === 1 ? "copy" : "copies"}${starting ? `, and ${starting} starting` : ""}`}
+                    title={`${copies}${now?.lost ? ` of ${copies + now.lost}` : ""} ${copies === 1 && !now?.lost ? "copy" : "copies"}${now?.lost ? " up" : ""}${starting ? `, and ${starting} starting` : ""}`}
                     className="ml-auto rounded-sm bg-(--track) px-1 text-tiny leading-4 font-medium whitespace-nowrap">
                     ×{copies}
                     {starting > 0 && <span className="text-muted-foreground"> +{starting}</span>}
@@ -155,7 +155,9 @@ export const ComponentNode = memo(function ComponentNode({
           )}
         </>
       )}
-      {running && config && <CopiesCaption id={id} config={config} raised={selected} />}
+      {running && config && (!now?.lost || starting > 0) && <CopiesCaption id={id} config={config} raised={selected} />}
+      {running && !!now?.lost && <LossCaption id={id} raised={selected} />}
+      {running && preset === "compute" && copies > 1 && <IdleCaption id={id} raised={selected} />}
       {running && preset === "cache" && config && <CacheCaption id={id} config={config} raised={selected} />}
       {running && <FixCaption id={id} raised={selected} />}
       {running && <LimitCaption id={id} raised={selected} />}

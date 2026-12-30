@@ -44,6 +44,15 @@ export interface SimNode {
   passesOn: boolean;
   // How many things a cache keeps. 0 means it comes back with all of them.
   items: number;
+  // Copies of a database: one does the writing, and all of them read.
+  oneWriter: boolean;
+  // The part of the requests that only read. A client sets it, and for the rest it is
+  // what usually gets there.
+  reading: number;
+  // How many copies of each reader a queue can hand messages to. 0 means any number.
+  partitions: number;
+  // The most of its copies that can get work, because of those partitions.
+  useful: number;
 }
 
 export interface SimEdge {
@@ -103,6 +112,14 @@ export interface Check {
   ticks: number;
 }
 
+// Copies of a component that are down. `left` is how many of them its callers leave
+// out, and `ticks` how long that has been wrong.
+export interface Loss {
+  gone: number;
+  left: number;
+  ticks: number;
+}
+
 export interface SimGraph {
   nodes: SimNode[];
   edges: SimEdge[];
@@ -128,6 +145,10 @@ export interface SimState {
   fleets: Record<string, Fleet>;
   // The part of its items that each cache has, while that isn't all of them.
   filled: Record<string, number>;
+  // While some of its copies are down, or nobody uses them yet.
+  losses: Record<string, Loss>;
+  // What part of the last requests only read, for databases with copies.
+  reading: Record<string, number>;
   // By link, while there is something to notice.
   checks: Record<string, Check>;
   // Requests in hand, for components that can run out of places.
@@ -181,8 +202,13 @@ export interface NodeFrame {
   places?: number;
   // Messages put back in this queue because their job failed, a second.
   returned?: number;
-  // Only for components that add copies by themselves.
+  // How many are up, when that changes during a run, and how many are down.
   copies?: number;
+  lost?: number;
+  // What it can take a second, when that isn't simply all its copies together.
+  limit?: number;
+  // The part that only reads, for databases with copies.
+  reading?: number;
   starting?: number;
 }
 

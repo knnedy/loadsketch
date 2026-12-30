@@ -46,9 +46,10 @@ describe("behaviour profiles", () => {
   it("stay inside the limits a setting can have", () => {
     for (const { profile } of all) {
       // No capacity of its own, for what is limited by how many it runs at once.
-      const { capacity, ...rest } = profile.defaults;
-      const defaults = capacity === Infinity ? rest : profile.defaults;
-      expect(sanitizeOverrides({ ...profile.defaults })).toEqual(defaults);
+      const { capacity, ...others } = profile.defaults;
+      const { oneWriter, ...rest } = capacity === Infinity ? others : profile.defaults;
+      expect(oneWriter ?? true).toBe(true);
+      expect(sanitizeOverrides({ ...profile.defaults })).toEqual(rest);
     }
   });
 

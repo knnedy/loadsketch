@@ -27,14 +27,14 @@ function numberOrUndefined(value: unknown): number | undefined {
 }
 
 function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
-  const { preset, defaults } = profileFor(data.componentId, data.category);
+  const { preset, defaults, alone } = profileFor(data.componentId, data.category);
   return {
     id,
     preset,
     defaults,
     overrides: {
       capacity: data.capacity,
-      instances: data.instances,
+      instances: alone ? undefined : data.instances,
       buffer: data.buffer,
       hitRatio: data.hitRatio,
       fanout: data.fanout,
@@ -52,6 +52,8 @@ function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
         startupS: data.startupS,
         quietS: data.quietS,
       }),
+      ...(preset === "client" && { reading: data.reading }),
+      ...(defaults.partitions && { partitions: data.partitions }),
       ...(preset === "cache" && { passesOn: data.passesOn, items: data.items }),
       ...(preset === "loadBalancer" && {
         takesOver: data.takesOver,

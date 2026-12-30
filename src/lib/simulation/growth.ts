@@ -65,7 +65,7 @@ function stepsOf(node: SimNode, most: number, line: NodeFrame[]): GrowthStep[] {
   }
   const added = asked < 0 ? ready(line[joined]) - node.instances : line[asked].starting!;
   const wait = asked < 0 ? "" : ` ${added === 1 ? "It needs" : "They need"} ${node.startupS} seconds to start.`;
-  const why = early ? "It notices and adds" : "It is getting busy, so it adds";
+  const why = asked >= 0 && line[asked].lost ? "Some of its copies are down, so it adds" : early ? "It notices and adds" : "It is getting busy, so it adds";
   add(start, "plain", `${why} ${added} more ${added === 1 ? "copy" : "copies"}.${wait}`);
 
   // Traffic that went away by itself is not the same as keeping up with it.
@@ -117,6 +117,7 @@ export function captionAt(node: SimNode, id: string, frames: Frame[], second: nu
   for (let i = second - 1; i > 0 && i > second - 1 - NEWS_S; i--) {
     const change = ready(at(i)) - ready(at(i - 1));
     if (change > 0) return say("ok", `${running(copies)}. It keeps up`);
+    if (change < 0 && now.lost) return null;
     if (change < 0) return say("plain", `Quiet again. Back to ${copies}`);
   }
   return null;

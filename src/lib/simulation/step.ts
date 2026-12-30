@@ -7,8 +7,9 @@ import {
   within,
   type Moments,
 } from "./latency-estimate";
-import { copiesIn, freshFleet, review, scales, wake } from "./autoscale";
+import { copiesIn, freshFleet, rejoin, review, scales, wake } from "./autoscale";
 import { answering, emptied, fill } from "./cache";
+import { lose, missedPart, noticingOf, readersOf, readingAfter, sharesReads, without, worthOf } from "./copies";
 import { isAsyncEdge, isLooped } from "./graph";
 import { messagesIn, planHandover } from "./handover";
 import { check, sharedAmong, watchedIn } from "./health";
@@ -31,6 +32,7 @@ import type {
   EdgeFrame,
   Fleet,
   Frame,
+  Loss,
   NodeFrame,
   RetryEntry,
   SimEdge,
@@ -63,6 +65,7 @@ export const HALF_OPEN_TICKS = 10;
 export const PROBE_SHARE = 0.1;
 
 const NO_FAULTS: ReadonlySet<string> = new Set();
+const NO_LOSSES: ReadonlyMap<string, number> = new Map();
 
 export interface StepResult {
   state: SimState;
@@ -80,6 +83,8 @@ interface Pass {
   limited: number;
   unavailable: number;
   down: boolean;
+  // What it handled itself, without what went past it.
+  own: number;
   // The part it answers itself, and the part it fails by itself, right now.
   hits: number;
   failRate: number;
@@ -113,6 +118,8 @@ export function createState(): SimState {
     extra: {},
     fleets: {},
     filled: {},
+    losses: {},
+    reading: {},
     checks: {},
     held: {},
     holds: {},
@@ -224,6 +231,10 @@ interface Plan {
   breakable: SimEdge[];
   retryDelaysMs: Map<string, number[]>;
   scaled: SimNode[];
+  // How fast a copy that is down gets noticed, for each component.
+  noticing: Map<string, Pick<SimNode, "noticeS" | "returnS">>;
+  // Databases with copies, which make it matter what a request does.
+  sharing: Set<string>;
   // Requests get past these while they are down.
   passing: Set<string>;
   // Components that can run out of places, and links whose times matter.
@@ -261,6 +272,8 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     breakable: [],
     retryDelaysMs: new Map(),
     scaled: graph.nodes.filter(scales),
+    noticing: new Map(),
+    sharing: new Set(graph.nodes.filter(sharesReads).map(({ id }) => id)),
     passing: new Set(),
     limited: new Set(),
     timed: [],
@@ -304,7 +317,13 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     }
   }
 
+  const callers = new Map<string, SimNode[]>();
+  for (const { source, target, share } of graph.edges) {
+    const caller = nodes.get(source);
+    if (caller && share > 0) callers.set(target, [...(callers.get(target) ?? []), caller]);
+  }
   for (const node of graph.nodes) {
+    plan.noticing.set(node.id, noticingOf(node, callers.get(node.id) ?? []));
     const goesOn = outgoing.get(node.id)!.some(({ id, share }) => share > 0 && !plan.async.has(id));
     if (node.passesOn && goesOn) plan.passing.add(node.id);
   }
@@ -497,6 +516,8 @@ type Tick = [
   // The ids of killed nodes. A client cannot be killed: a demand outage is a
   // load factor of 0.
   faults?: ReadonlySet<string>,
+  // How many copies are down, where some of them still work.
+  losses?: ReadonlyMap<string, number>,
 ];
 
 export const step = (...tick: Tick): StepResult => {
@@ -508,13 +529,47 @@ export const step = (...tick: Tick): StepResult => {
 export const skip = (...tick: Tick): SimState => advance(tick, false).state;
 
 function advance(
-  [graph, order, state, loadFactor, faults = NO_FAULTS]: Tick,
+  [graph, order, state, loadFactor, killed = NO_FAULTS, losses = NO_LOSSES]: Tick,
   seen: boolean,
 ): { state: SimState; frame: Frame | null } {
   const factor = Math.max(0, loadFactor);
   const nextTick = state.tick + 1;
   const plan = planFor(graph, order);
   const { nodes, outgoing } = plan;
+
+  // How many copies are ready is settled before the tick starts.
+  const fleets = new Map<string, Fleet>();
+  for (const node of plan.scaled) {
+    fleets.set(node.id, wake(state.fleets[node.id] ?? freshFleet(node), nextTick));
+  }
+  // Losing the last copy is the same as being down.
+  const faults = losses.size > 0 ? new Set(killed) : killed;
+  const lossNow = new Map<string, Loss>();
+  // The part of a cache's items that just moved to a copy that doesn't have them.
+  const emptier = new Map<string, number>();
+  // What a copy was working on is gone when it goes down.
+  const heldNow = { ...state.held };
+  for (const id of new Set([...Object.keys(state.losses), ...losses.keys()])) {
+    const node = nodes.get(id);
+    if (!node || node.role === "source") continue;
+    const before = state.losses[id];
+    const was = before?.gone ?? 0;
+    const gone = losses.get(id) ?? 0;
+    const fleet = fleets.get(id);
+    const all = fleet ? fleet.ready + was : node.instances;
+    if (gone >= all) {
+      (faults as Set<string>).add(id);
+      if (before) lossNow.set(id, before);
+      continue;
+    }
+    if (gone > was && heldNow[id]) heldNow[id] *= (all - gone) / (all - was);
+    if (fleet && gone > was) fleets.set(id, without(fleet, gone - was));
+    if (fleet && gone < was) fleets.set(id, rejoin(node, fleet, was - gone));
+    const loss = lose(before, gone, plan.noticing.get(id)!, DT);
+    if (loss) lossNow.set(id, loss);
+    const moved = Math.abs((loss?.left ?? 0) - (before?.left ?? 0));
+    if (moved > 0) emptier.set(id, Math.min(1, moved / all));
+  }
 
   const isDown = (id: string) => {
     const node = nodes.get(id);
@@ -524,20 +579,28 @@ function advance(
   // Down, but its callers go on without it.
   const isPassing = (id: string) => plan.passing.has(id) && isDown(id);
 
-  // How many copies are ready is settled before the tick starts.
-  const fleets = new Map<string, Fleet>();
-  for (const node of plan.scaled) {
-    fleets.set(node.id, wake(state.fleets[node.id] ?? freshFleet(node), nextTick));
-  }
-  const copiesOf = (node: SimNode) => fleets.get(node.id)?.ready ?? node.instances;
-  const capacityOf = (node: SimNode) => node.capacity * copiesOf(node);
+  // Those that are up, and those of them that get requests.
+  const upOf = (node: SimNode) =>
+    fleets.get(node.id)?.ready ?? node.instances - (lossNow.get(node.id)?.gone ?? 0);
+  const copiesOf = (node: SimNode) => {
+    const loss = lossNow.get(node.id);
+    const used = loss ? Math.max(1, upOf(node) - Math.max(0, loss.left - loss.gone)) : upOf(node);
+    return Math.min(used, node.useful);
+  };
+  const readingNow = new Map<string, number>();
+  const readingOf = (node: SimNode) =>
+    readingNow.get(node.id) ?? state.reading[node.id] ?? node.reading;
+  const capacityOf = (node: SimNode) =>
+    node.capacity * worthOf(copiesOf(node), node, readingOf(node));
   const holdOf = (node: SimNode) => state.holds[node.id] ?? node.latencyMs / 1000;
-  // The most it can start on this tick.
-  const workOf = (node: SimNode) => {
+  // The most it can start on this tick, with all its copies or with so many.
+  const workOf = (node: SimNode, most = Infinity): number => {
+    const copies = copiesOf(node);
+    if (most < copies) return (workOf(node) * most) / copies;
     const work = capacityOf(node) * DT;
     if (!plan.limited.has(node.id)) return work;
-    const held = state.held[node.id] ?? 0;
-    return Math.min(work, mostToStart(held, placesOf(node, copiesOf(node)), holdOf(node), DT));
+    const held = heldNow[node.id] ?? 0;
+    return Math.min(work, mostToStart(held, placesOf(node, copies), holdOf(node), DT));
   };
 
   // Each breaker is a gate on its edge: closed passes everything, open
@@ -584,6 +647,13 @@ function advance(
   const portionOf = ({ id }: SimEdge) => moved.get(id) ?? plan.portions.get(id) ?? 0;
 
   const inflow = new Map<string, number>();
+  // How much of what arrives only reads. Trying again doesn't change that part.
+  const kinds = new Map<string, { volume: number; reads: number }>();
+  const addKind = (id: string, volume: number, reading: number) => {
+    if (plan.sharing.size === 0) return;
+    const { volume: all, reads } = kinds.get(id) ?? { volume: 0, reads: 0 };
+    kinds.set(id, { volume: all + volume, reads: reads + volume * reading });
+  };
   const asyncInflow = new Map<string, number>();
   const edgeFlow = new Map<string, number>();
   const retryFlow = new Map<string, number>();
@@ -636,6 +706,7 @@ function advance(
     edgeFlow.set(edge.id, volume);
     inflow.set(edge.target, (inflow.get(edge.target) ?? 0) + volume);
     asyncInflow.set(edge.target, (asyncInflow.get(edge.target) ?? 0) + volume);
+    addKind(edge.target, volume, 0);
   }
 
   // What a rate limiter can let through next.
@@ -661,7 +732,10 @@ function advance(
     const tokens = tokensOf(target, past ? tokensNext : state.tokens);
     const room =
       Math.min(space - held, tokens) - (inflow.get(target.id) ?? 0);
-    return Math.max(0, room - (handed.get(edge.id) ?? 0));
+    // One copy reads each partition, so the rest get nothing from this queue.
+    const most = target.role === "queue" ? Infinity : readersOf(nodes.get(edge.source));
+    const own = most < copiesOf(target) ? Math.min(room, workOf(target, most)) : room;
+    return Math.max(0, own - (handed.get(edge.id) ?? 0));
   };
 
   for (const id of order) {
@@ -672,6 +746,10 @@ function advance(
     const passing = isPassing(id);
     const generated = node.role === "source" ? node.rps * factor * DT : 0;
     const direct = generated + (inflow.get(id) ?? 0);
+    if (plan.sharing.size > 0) {
+      const all = kinds.get(id);
+      readingNow.set(id, all && all.volume > 0 ? all.reads / all.volume : readingOf(node));
+    }
     const capacity = capacityOf(node);
     const budget = down ? 0 : workOf(node);
     const readers = plan.readers.get(id);
@@ -700,6 +778,7 @@ function advance(
         const waitingHere = handed.get(edge.id) ?? 0;
         const taken = offered > 0 ? waitingHere * (read / offered) : 0;
         edgeFlow.set(edge.id, taken);
+        addKind(id, taken, 0);
         handed.set(edge.id, waitingHere - taken);
       }
       asyncInflow.set(id, (asyncInflow.get(id) ?? 0) + read);
@@ -712,17 +791,23 @@ function advance(
     // once. Those requests use no capacity and never join the line. A killed
     // node refuses everything before it gets that far.
     let limited = 0;
+    // Callers still send to a copy that is down. Queues only give to those that ask.
+    const loss = lossNow.get(id);
+    const missed =
+      loss && !down ? direct * missedPart(loss, upOf(node) + loss.gone, node, readingOf(node)) : 0;
+    const around = missed > 0 && plan.passing.has(id);
+    const reaching = arrivals - missed;
     if (down) {
       if (state.tokens[id] !== undefined) tokensNext[id] = state.tokens[id];
     } else if (node.role !== "source" && node.rateLimit > 0) {
       const available = tokensOf(node, state.tokens);
-      const allowed = Math.min(arrivals, available);
-      limited = arrivals - allowed;
+      const allowed = Math.min(reaching, available);
+      limited = reaching - allowed;
       tokensNext[id] = available - allowed;
     }
-    const entering = down ? 0 : arrivals - limited;
-    const unavailable = down && !passing ? arrivals : 0;
-    const past = passing ? arrivals : 0;
+    const entering = down ? 0 : reaching - limited;
+    const unavailable = passing || around ? 0 : down ? arrivals : missed;
+    const past = passing ? arrivals : around ? missed : 0;
 
     const serve: Serve =
       handover?.serve ??
@@ -749,6 +834,8 @@ function advance(
     const places = limits ? placesOf(node, copiesOf(node)) : Infinity;
     const holdS = limits ? holdOf(node) : 0;
 
+    const ownPart = past > 0 ? settled.served / (settled.served + past) : 1;
+
     passes.set(id, {
       generated,
       arrivals,
@@ -759,8 +846,9 @@ function advance(
       limited,
       unavailable,
       down,
-      hits: down ? 0 : answering(node, state.filled[id] ?? 1),
-      failRate: passing ? 0 : node.failRate,
+      own: settled.served,
+      hits: down ? 0 : ownPart * answering(node, state.filled[id] ?? 1),
+      failRate: down ? 0 : ownPart * node.failRate,
       timedOut: settled.expired,
       timeoutShare,
       queue: settled.queue,
@@ -769,11 +857,11 @@ function advance(
       holdS,
       places,
       // What a killed component was working on is gone.
-      held: limits && !down ? heldAfter(state.held[id] ?? 0, settled.served, holdS, DT) : 0,
+      held: limits && !down ? heldAfter(heldNow[id] ?? 0, settled.served, holdS, DT) : 0,
       admission: down
         ? Number(passing)
         : arrivals > 0
-          ? (entering - settled.overflow) / arrivals
+          ? (entering - settled.overflow + past) / arrivals
           : 1,
       utilization: entering / DT / capacity,
       load: entering / DT,
@@ -801,6 +889,9 @@ function advance(
         continue;
       }
       const reaching = flow * gateOf(edge);
+      if (plan.sharing.size > 0) {
+        addKind(edge.target, reaching, isAsync(edge) ? 0 : readingAfter(readingOf(node), hits));
+      }
       edgeFlow.set(edge.id, (edgeFlow.get(edge.id) ?? 0) + flow);
       inflow.set(edge.target, (inflow.get(edge.target) ?? 0) + reaching);
       if (isAsync(edge)) {
@@ -820,26 +911,31 @@ function advance(
     if (plan.limited.has(id)) heldNext[id] = now.held;
     const fleet = fleets.get(id);
     if (!fleet) continue;
+    const node = nodes.get(id)!;
+    // Copies without a partition count as idle.
     const busy = Math.min(1, now.served / (now.capacity * DT));
     // Nothing measures a component that is down.
     fleetsNext[id] = now.down
       ? fleet
-      : review(nodes.get(id)!, fleet, nextTick, busy, Math.round(1 / DT));
+      : review(node, fleet, nextTick, busy * Math.min(1, node.useful / fleet.ready), Math.round(1 / DT));
   }
   const measures =
     nextTick % MEASURE_TICKS === 0 && (plan.limited.size > 0 || plan.timed.length > 0);
   const filling = Object.keys(state.filled).length > 0;
   const { ok, fetched } = successes(plan, passes, gateOf, portionOf, state.calls, seen || filling);
   const filled: Record<string, number> = {};
-  for (const id of new Set([...Object.keys(state.filled), ...faults])) {
+  for (const id of new Set([...Object.keys(state.filled), ...faults, ...emptier.keys()])) {
     const node = nodes.get(id);
     const pass = passes.get(id);
     if (!node || !pass) continue;
     const full = pass.down
       ? emptied(node)
-      : fill(node, state.filled[id] ?? 1, pass.served, fetched.get(id) ?? 1);
+      : fill(node, state.filled[id] ?? 1, pass.own, fetched.get(id) ?? 1) *
+        (emptied(node) === 0 ? 1 - (emptier.get(id) ?? 0) : 1);
     if (full < 1) filled[id] = full;
   }
+  const readingNext: Record<string, number> = {};
+  for (const id of plan.sharing) readingNext[id] = readingOf(nodes.get(id)!);
   const successOf = (id: string) => ok.get(id) ?? 1;
   const times = seen || measures ? endings(plan, passes, gateOf, portionOf, state.calls) : null;
   // How often one attempt over a link works, for whoever made it.
@@ -931,6 +1027,8 @@ function advance(
     extra,
     fleets: fleetsNext,
     filled,
+    losses: Object.fromEntries(lossNow),
+    reading: readingNext,
     checks: checksNext,
     held: heldNext,
     holds: holdsNext,
@@ -946,6 +1044,8 @@ function advance(
     successOf,
     workedOf,
     fleets,
+    lossNow,
+    reading: readingNext,
     returned,
     asyncInflow,
     edgeFlow,
@@ -969,6 +1069,8 @@ function frameOf(
     successOf,
     workedOf,
     fleets,
+    lossNow,
+    reading,
     returned,
     asyncInflow,
     edgeFlow,
@@ -984,6 +1086,8 @@ function frameOf(
     successOf: (id: string) => number;
     workedOf: (edge: SimEdge) => number;
     fleets: Map<string, Fleet>;
+    lossNow: Map<string, Loss>;
+    reading: Record<string, number>;
     returned: Map<string, number>;
     asyncInflow: Map<string, number>;
     edgeFlow: Map<string, number>;
@@ -1035,6 +1139,12 @@ function frameOf(
     if (pass.hits < node.hitRatio) nodeFrames[id].hits = pass.hits;
     const fleet = fleets.get(id);
     if (fleet) Object.assign(nodeFrames[id], copiesIn(fleet));
+    const gone = pass.down ? 0 : (lossNow.get(id)?.gone ?? 0);
+    if (gone > 0) nodeFrames[id].lost = gone;
+    if (gone > 0 && !fleet) nodeFrames[id].copies = node.instances - gone;
+    if (reading[id] !== undefined) nodeFrames[id].reading = reading[id];
+    const whole = node.capacity * (nodeFrames[id].copies ?? node.instances);
+    if (pass.capacity !== whole) nodeFrames[id].limit = pass.capacity;
     const back = returned.get(id);
     if (back) nodeFrames[id].returned = back / DT;
 

@@ -1,3 +1,4 @@
+import { tooFewPartitions, worthOf } from "./copies";
 import { mostCopies, scales } from "./autoscale";
 import { byPlaces } from "./hold";
 import { STEADY, type LoadProfile } from "./load-profile";
@@ -100,13 +101,14 @@ export function* findLimits(graph: SimGraph): Work<Limit[]> {
         demand,
         share: offered / sent,
       });
-      const copies = copiesOf(node);
+      const copies = Math.min(copiesOf(node), node.useful);
+      const reading = frames.at(-1)!.nodes[node.id].reading ?? node.reading;
       // Its own work takes places, and so does waiting for what it calls.
       const held = Math.max(
         byPlaces(node) ? (offered * node.latencyMs) / 1000 : 0,
         ...frames.map(({ nodes }) => nodes[node.id].held ?? 0),
       );
-      const size = limit("size", node.capacity * copies);
+      const size = limit("size", node.capacity * worthOf(copies, node, reading));
       const places = held > 0 ? limit("places", node.atOnce * copies, held) : size;
       return [
         places.factor <= size.factor ? places : size,
@@ -132,6 +134,13 @@ export function climbOf(limits: Limit[], load: LoadProfile, { frames }: Pick<Run
   return { limits, load, at, stop: Math.min(frames.length, at + AFTER_S) };
 }
 
+// The queues whose partitions have to grow along, for those copies to get work.
+export const alongWith = (graph: SimGraph, id: string, { instances, maxInstances }: Roomier) => {
+  const count = maxInstances ?? instances;
+  if (!count) return [];
+  return tooFewPartitions(id, graph, count).map((queue) => ({ queue, partitions: count }));
+};
+
 export type Roomier = Partial<
   Pick<SimNode, "capacity" | "atOnce" | "instances" | "maxInstances" | "rateLimit">
 >;
@@ -149,7 +158,10 @@ export function roomFor(graph: SimGraph, limits: Limit[], limit: Limit, copies: 
   const needed = factor * limit.demand;
   if (limit.kind === "rate") return { rateLimit: roundUp(needed) };
   const key = limit.kind === "places" ? "atOnce" : "capacity";
-  if (!copies) return { [key]: roundUp(needed / node.instances) };
+  // What it can take now, for each unit of what is set.
+  if (!copies) return { [key]: roundUp((needed * node[key]) / (limit.factor * limit.demand)) };
   const count = Math.min(MOST_COPIES, Math.ceil(needed / node[key]));
-  return scales(node) ? { maxInstances: count } : { instances: count };
+  return scales(node)
+    ? { maxInstances: Math.max(count, mostCopies(node)) }
+    : { instances: Math.max(count, node.instances) };
 }

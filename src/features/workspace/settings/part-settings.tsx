@@ -1,12 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Power, PowerOff } from "lucide-react";
+import { CopyMinus, Power, PowerOff } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { NodeConfigPatch } from "@/features/diagram/store/types";
-import { useRun } from "@/features/run/run-provider";
+import { useNow, useRun } from "@/features/run/run-provider";
+import { sharesReads } from "@/lib/simulation/copies";
 import type { PresetKey } from "@/lib/simulation/presets";
 import { baseOf, profileFor } from "@/lib/simulation/profiles";
 import type { SimNode } from "@/lib/simulation/types";
@@ -44,7 +45,9 @@ export type Key =
   | "quietS"
   | "noticeS"
   | "returnS"
-  | "items";
+  | "items"
+  | "reading"
+  | "partitions";
 
 const MANY = 1_000_000_000;
 
@@ -65,6 +68,8 @@ export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   noticeS: { label: "Notices after", hint: "Until then its requests fail.", unit: "s", min: 0, max: 120, step: 0.5, limit: 600 },
   returnS: { label: "Uses it again after", hint: "Once it's back.", unit: "s", min: 0, max: 180, step: 0.5, limit: 600 },
   items: { label: "Items to fetch again", hint: "It comes back empty, and each is fetched once before it can answer.", scale: "double", min: 0, max: 1_000_000, limit: MANY, off: "None", start: 10_000 },
+  reading: { label: "Only reading", hint: "The rest writes, and every copy of a database has to do that. 95% is our estimate.", unit: "%", min: 0, max: 100, factor: 100 },
+  partitions: { label: "Partitions", hint: "Each one is read by one copy of a worker, so more copies than this do nothing.", min: 1, max: 50, limit: 10000, counts: true },
   latencyMs: { label: "Time per request", hint: "When it isn't busy.", unit: "ms", min: 0, max: 500, limit: 600000 },
   failRate: { label: "Fails anyway", hint: "Requests that fail however busy it is.", unit: "%", min: 0, max: 100, step: 0.5, factor: 100 },
 };
@@ -88,6 +93,7 @@ export const onlyPlaces = (base: SimNode) => base.power === Infinity && base.atO
 
 // A published rate limit is the first thing to know about a service.
 function mainOf(preset: PresetKey, base: SimNode): Key[] {
+  if (base.partitions > 0) return ["partitions", ...main[preset]];
   if (onlyPlaces(base)) return ["atOnce", "latencyMs"];
   return base.rateLimit > 0 && !main[preset].includes("rateLimit")
     ? [...main[preset], "rateLimit"]
@@ -173,10 +179,13 @@ function Autoscaling({
 function Checks({
   data,
   fields,
+  choice,
   on,
   onChange,
 }: {
   data: TopologyNodeData;
+  // With one server there is nobody else to send to, except its own copies.
+  choice: boolean;
   fields: (keys: Key[]) => ReactNode;
   on: boolean;
   onChange: (on: boolean) => void;
@@ -184,12 +193,14 @@ function Checks({
   const { checks } = profileFor(data.componentId, data.category);
   return (
     <Section>
-      <Toggle
-        label="Stop using servers that are down"
-        hint="The others get their requests. Turn it off if each one does a different job."
-        on={on}
-        onChange={onChange}
-      />
+      {choice && (
+        <Toggle
+          label="Stop using servers that are down"
+          hint="The others get their requests. Turn it off if each one does a different job."
+          on={on}
+          onChange={onChange}
+        />
+      )}
       {on && (
         <>
           {fields(["noticeS", "returnS"])}
@@ -279,24 +290,44 @@ function Origin({ data }: { data: TopologyNodeData }) {
 }
 
 function OutageControls({ id, name }: { id: string; name: string }) {
+  const { config, now } = useNow(id);
   const outage = useRun((s) => s.outages.find((item) => item.id === id));
   const takeDown = useRun((s) => s.takeDown);
   const bringBack = useRun((s) => s.bringBack);
   const changeOutage = useRun((s) => s.changeOutage);
+  const copies = config ? Math.max(config.instances, (now?.copies ?? 0) + (now?.lost ?? 0)) : 1;
+  const one = config?.oneWriter ? "read copy" : "copy";
   if (!outage) {
     return (
       <Section title="What if it fails?">
+        {copies > 1 && (
+          <button type="button" onClick={() => takeDown(id, 1)} className={`${secondary} w-full`}>
+            <CopyMinus />
+            Take one {one} down for a minute
+          </button>
+        )}
         <button type="button" onClick={() => takeDown(id)} className={`${secondary} w-full`}>
           <PowerOff />
-          Take {name} down for a minute
+          {copies > 1 ? `Take all ${copies.toLocaleString("en")} copies down` : `Take ${name} down for a minute`}
         </button>
       </Section>
     );
   }
-  const { from, until } = outage;
+  const { from, until, copies: gone } = outage;
   const length = until - from;
   return (
-    <Section title="Taken down" aside={`${clock(from)} to ${clock(until)}`}>
+    <Section title={gone ? "Some copies down" : "Taken down"} aside={`${clock(from)} to ${clock(until)}`}>
+      {gone && copies > 2 && (
+        <Field
+          label="Copies down"
+          hint={config?.oneWriter ? "The one that does the writing stays up." : `Of the ${copies.toLocaleString("en")} there are.`}
+          min={1}
+          max={copies - 1}
+          counts
+          value={gone}
+          onChange={(next) => changeOutage({ ...outage, copies: next })}
+        />
+      )}
       <Field
         label="Goes down at"
         hint={`${clock(from)} into the run.`}
@@ -306,7 +337,7 @@ function OutageControls({ id, name }: { id: string; name: string }) {
         step={5}
         value={from}
         onChange={(next) =>
-          changeOutage({ id, from: next, until: Math.min(SECONDS, next + length) })
+          changeOutage({ ...outage, from: next, until: Math.min(SECONDS, next + length) })
         }
       />
       <Field
@@ -317,7 +348,7 @@ function OutageControls({ id, name }: { id: string; name: string }) {
         max={SECONDS - from}
         step={5}
         value={length}
-        onChange={(next) => changeOutage({ id, from, until: from + next })}
+        onChange={(next) => changeOutage({ ...outage, until: from + next })}
       />
       <button type="button" onClick={() => bringBack(id)} className={`${secondary} w-full`}>
         <Power />
@@ -333,13 +364,20 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const { edit } = useDiagram();
   const { preset, kind } = lookOf(data);
   const base = baseOf(data.componentId, data.category, data);
-  const { single } = profileFor(data.componentId, data.category);
+  const { single, alone } = profileFor(data.componentId, data.category);
+  const fixed = single || alone;
+  const shares = useRun((s) => s.graph.nodes.some(sharesReads));
   const source = preset === "client";
   const choosesLinks = source || preset === "loadBalancer" || preset === "compute" || preset === "gateway";
   const more = moreOf(preset, data, base);
   const servers = useTopologyStore((s) => s.edges.filter((edge) => edge.source === id).length);
+  // One server with copies is checked in the same way, copy by copy.
+  const copied = useRun((s) => {
+    const behind = s.graph.edges.filter((edge) => edge.source === id).map(({ target }) => target);
+    return s.graph.nodes.some((node) => behind.includes(node.id) && node.instances > 1);
+  });
   const checking =
-    preset === "loadBalancer" && servers > 1 && (data.fanout ?? base.fanout) === "split";
+    preset === "loadBalancer" && (servers > 1 || copied) && (data.fanout ?? base.fanout) === "split";
   const changed = more.filter((key) => data[key] !== undefined);
 
   const set = (key: Key, patch: NodeConfigPatch) =>
@@ -347,7 +385,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const fields = (keys: Key[]) =>
     keys.map((key) => {
       const { factor = 1, ...spec } = {
-        ...specOf(key, preset, base, single),
+        ...specOf(key, preset, base, fixed),
         ...(key === "instances" && LEAST),
       };
       const value = Math.round((data[key] ?? base[key]) * factor * 10) / 10;
@@ -387,9 +425,10 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
       <Lead
         id={id}
         kind={kind}
-        single={single && !data.maxInstances && !data.instances}
+        single={alone || (single && !data.maxInstances && !data.instances)}
+        alone={alone}
         copies={
-          data.maxInstances || (single && !data.instances)
+          data.maxInstances || alone || (single && !data.instances)
             ? undefined
             : {
                 value: data.instances ?? base.instances,
@@ -400,7 +439,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
               }
         }
       />
-      <Section>{fields(mainOf(preset, base))}</Section>
+      <Section>{fields([...mainOf(preset, base), ...(source && shares ? (["reading"] as const) : [])])}</Section>
       {preset === "compute" && (!single || !!data.maxInstances) && (
         <Autoscaling
           fields={fields}
@@ -423,6 +462,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
         <Checks
           data={data}
           fields={fields}
+          choice={servers > 1}
           on={data.takesOver ?? base.takesOver}
           onChange={(on) =>
             edit(`${id}:takesOver`, () =>

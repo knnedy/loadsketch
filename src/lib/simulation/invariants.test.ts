@@ -35,6 +35,8 @@ interface Outage {
   ids: string[];
   from: number;
   length: number;
+  // How many copies go down, or all of them.
+  copies: number;
 }
 
 const nodeArb = fc.record({
@@ -52,6 +54,9 @@ const nodeArb = fc.record({
   latencyMs: fc.constantFrom(0, 5, 50, 800, 5000),
   passesOn: fc.boolean(),
   items: fc.constantFrom(0, 100, 10_000),
+  oneWriter: fc.boolean(),
+  partitions: fc.constantFrom(0, 0, 1, 3),
+  most: fc.constantFrom(0, 0, 6),
 });
 
 const edgeArb = fc.record({
@@ -78,13 +83,16 @@ const scenarioArb = fc
     down: fc.array(fc.nat(100), { maxLength: 3 }),
     downFrom: fc.integer({ min: 1, max: 40 }),
     downFor: fc.integer({ min: 1, max: 30 }),
+    copies: fc.constantFrom(0, 0, 1, 2),
+    reading: fc.integer({ min: 0, max: 100 }),
   })
-  .map(({ nodes, edges, rps, loads, down, downFrom, downFor }) => {
+  .map(({ nodes, edges, rps, loads, down, downFrom, downFor, copies, reading }) => {
     const nodeInputs: NodeInput[] = [
-      { id: "n0", preset: "client", overrides: { rps } },
+      { id: "n0", preset: "client", overrides: { rps, reading: reading / 100 } },
       ...nodes.map((node, index) => ({
         id: `n${index + 1}`,
         preset: node.preset,
+        defaults: { oneWriter: node.preset === "database" && node.oneWriter },
         overrides: {
           capacity: node.capacity,
           instances: node.instances,
@@ -99,6 +107,8 @@ const scenarioArb = fc
           latencyMs: node.latencyMs,
           passesOn: node.passesOn,
           items: node.items,
+          partitions: node.preset === "queue" ? node.partitions : 0,
+          maxInstances: node.preset === "compute" ? node.most : 0,
         },
       })),
     ];
@@ -136,6 +146,7 @@ const scenarioArb = fc
       ids: [...new Set(down.map((index) => `n${index % nodeInputs.length}`))],
       from: downFrom,
       length: downFor,
+      copies,
     };
 
     return { input, loads: loads.map((load) => load / 100), outage };
@@ -163,7 +174,8 @@ function play(graph: SimGraph, order: string[], loads: number[], outage: Outage)
       order,
       state,
       load,
-      new Set(active ? outage.ids : []),
+      new Set(active && !outage.copies ? outage.ids : []),
+      new Map(active && outage.copies ? outage.ids.map((id) => [id, outage.copies]) : []),
     );
     state = result.state;
     frames.push(result.frame);
@@ -458,11 +470,17 @@ describe("engine invariants", () => {
           tick >= outage.from && tick < outage.from + outage.length;
 
         for (const [id, node] of Object.entries(frame.nodes)) {
-          const expected =
-            active && outage.ids.includes(id) && roles.get(id) !== "source";
-          expect(node.down).toBe(expected);
+          const hit = active && outage.ids.includes(id) && roles.get(id) !== "source";
+          // Losing some copies only takes it down when there are no others.
+          if (outage.copies && hit && !node.down) {
+            expect(node.lost).toBe(outage.copies);
+            expect(node.unavailable).toBeLessThanOrEqual(node.dropped + tolerance(node.dropped));
+            continue;
+          }
+          expect(node.down).toBe(hit);
 
-          if (!expected) {
+          if (!hit) {
+            if (outage.copies && outage.ids.includes(id)) continue;
             expect(node.unavailable).toBe(0);
             continue;
           }
@@ -546,10 +564,13 @@ describe("places and giving up", () => {
     check((graph, frames) => {
       const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
       for (const frame of frames) {
-        for (const [id, { held, places }] of Object.entries(frame.nodes)) {
+        for (const [id, { held, places, copies, limit }] of Object.entries(frame.nodes)) {
           if (held === undefined || places === undefined) continue;
           expectNonNegative(held);
-          expect(places).toBe(nodes.get(id)!.atOnce * nodes.get(id)!.instances);
+          const { atOnce, instances } = nodes.get(id)!;
+          // Copies that are back but not used yet have no places either.
+          if (limit === undefined) expect(places).toBe(atOnce * (copies ?? instances));
+          else expect(places).toBeLessThanOrEqual(atOnce * (copies ?? instances));
           expect(held).toBeLessThanOrEqual(places + tolerance(places));
         }
         for (const edge of graph.edges) {

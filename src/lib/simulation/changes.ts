@@ -44,6 +44,8 @@ const parts: Row<SimNode>[] = [
   { name: "can pass on", of: (n) => rate(n.capacity), matters: (n) => n.role === "queue" },
   { name: "can handle", of: (n) => rate(n.power), matters: (n) => n.role === "service" && Number.isFinite(n.power) },
   { name: "copies", of: (n) => (scales(n) ? `${number(n.instances)} to ${number(mostCopies(n))}` : number(n.instances)) },
+  { name: "partitions", of: (n) => number(n.partitions), matters: (n) => n.partitions > 0 },
+  { name: "only reads", of: (n) => share(n.reading), matters: (n) => n.role === "source" },
   { name: "keeps copies busy", of: (n) => share(n.targetBusy), matters: scales },
   { name: "new copy ready after", of: (n) => seconds(n.startupS), matters: scales },
   { name: "removes extras after", of: (n) => seconds(n.quietS), matters: scales },
@@ -99,8 +101,9 @@ function trafficChange(before: LoadProfile, now: LoadProfile): Change[] {
   return [];
 }
 
+const lostText = ({ copies }: Outage) => (copies ? `${copies === 1 ? "1 copy" : `${copies} copies`} ` : "");
 const down = (outage?: Outage) =>
-  outage ? `down ${clock(outage.from)} to ${clock(outage.until)}` : "";
+  outage ? `${lostText(outage)}down ${clock(outage.from)} to ${clock(outage.until)}` : "";
 
 // What makes the second run different from the first. The traffic and outages
 // come first, because they can make a design look better than it is.
@@ -114,7 +117,7 @@ export function changesBetween(before: Tested, now: Tested): Change[] {
     if (!old.has(id)) continue;
     const [from, to] = [before, now].map(({ outages }) => down(outages.find((o) => o.id === id)));
     if (from === to) continue;
-    const text = !from ? `taken ${to}` : !to ? "brought back" : `${from} → ${to}`;
+    const text = !from ? `${now.outages.find((o) => o.id === id)!.copies ? "" : "taken "}${to}` : !to ? "brought back" : `${from} → ${to}`;
     changes.push({ kind: "test", subject: nameOf(id), text });
   }
 

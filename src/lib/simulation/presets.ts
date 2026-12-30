@@ -1,4 +1,5 @@
 import { SCALING } from "./autoscale";
+import { COPIES, mostUseful, usualReading } from "./copies";
 import { CHECKS } from "./health";
 import { finishes } from "./hold";
 import type { EdgeMode, Fanout, SimEdge, SimGraph, SimNode } from "./types";
@@ -15,7 +16,7 @@ export type PresetKey =
 
 type Behaviour = Omit<
   SimNode,
-  "id" | "atOnce" | "power" | "chosen" | keyof typeof SCALING | keyof typeof CHECKS
+  "id" | "atOnce" | "power" | "chosen" | keyof typeof SCALING | keyof typeof CHECKS | keyof typeof COPIES
 > &
   Partial<typeof CHECKS>;
 
@@ -70,6 +71,8 @@ const RANGES = {
   noticeS: { min: 0, max: 600 },
   returnS: { min: 0, max: 600 },
   items: { min: 0, max: MAX_RATE },
+  reading: { min: 0, max: 1 },
+  partitions: { min: 0, max: MAX_INSTANCES },
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
   backoffMs: { min: 0, max: 5000 },
@@ -99,7 +102,11 @@ const NUMERIC_KEYS = [
   "noticeS",
   "returnS",
   "items",
+  "reading",
+  "partitions",
 ] as const;
+
+const WHOLE = new Set<string>(["instances", "maxInstances", "atOnce", "items", "partitions"]);
 
 export const EDGE_DEFAULTS = {
   share: 1,
@@ -257,8 +264,7 @@ export function sanitizeOverrides(raw: Record<string, unknown>): NodeOverrides {
   for (const key of NUMERIC_KEYS) {
     const value = bounded(raw[key], RANGES[key]);
     if (value === undefined) continue;
-    const whole = key === "instances" || key === "maxInstances" || key === "atOnce" || key === "items";
-    clean[key] = whole ? Math.round(value) : value;
+    clean[key] = WHOLE.has(key) ? Math.round(value) : value;
   }
 
   if (raw.fanout === "all" || raw.fanout === "split") {
@@ -296,7 +302,7 @@ export function sanitizeBreakerCooldown(value: unknown): number | undefined {
 }
 
 export function resolveNode(input: NodeInput): SimNode {
-  const base = { ...SCALING, ...CHECKS, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
+  const base = { ...SCALING, ...CHECKS, ...COPIES, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
   const overrides = sanitizeOverrides(input.overrides ?? {});
   const node = { ...base, ...overrides, id: input.id };
   // Only what it runs at once limits it, so a speed set beside that is left out.
@@ -337,8 +343,13 @@ export function resolveEdge(input: EdgeInput): SimEdge {
 }
 
 export function resolveGraph(input: GraphInput): SimGraph {
-  return {
-    nodes: input.nodes.map(resolveNode),
-    edges: input.edges.map(resolveEdge),
-  };
+  const graph = { nodes: input.nodes.map(resolveNode), edges: input.edges.map(resolveEdge) };
+  const reading = usualReading(graph);
+  const split = new Set(graph.nodes.filter(({ partitions }) => partitions > 0).map(({ id }) => id));
+  const queued = new Set(graph.edges.filter(({ source }) => split.has(source)).map(({ target }) => target));
+  return { ...graph, nodes: graph.nodes.map((node) => ({
+      ...node,
+      reading: reading.get(node.id)!,
+      useful: queued.has(node.id) ? mostUseful(node.id, graph) : Infinity,
+    })) };
 }

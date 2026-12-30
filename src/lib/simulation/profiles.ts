@@ -16,6 +16,8 @@ export interface Profile {
   estimate: string;
   // One limit for the whole account, so more copies is not a thing.
   single?: boolean;
+  // One file on one machine, so it can't have copies.
+  alone?: boolean;
   source?: Source;
   // How a load balancer finds out that a server is down.
   checks?: Omit<Source, "basis">;
@@ -26,6 +28,7 @@ interface Kind {
   defaults: NodeOverrides;
   estimate: string;
   single?: boolean;
+  alone?: boolean;
   ids: string[];
 }
 
@@ -201,13 +204,13 @@ const KINDS: Kind[] = [
   // Databases
   {
     preset: "database",
-    defaults: { capacity: 2000, latencyMs: 5, buffer: 200, atOnce: 100 },
+    defaults: { capacity: 2000, latencyMs: 5, buffer: 200, atOnce: 100, oneWriter: true },
     estimate: `${SMALL_SERVER}. It works on 10 simple queries at a time, and holds up to 100 when they are slow.`,
     ids: ["sql-database", "postgresql", "mysql", "mariadb", "supabase", "neon", "aws-rds", "planetscale", "timescale"],
   },
   {
     preset: "database",
-    defaults: { capacity: 5000, latencyMs: 5, buffer: 500, atOnce: MANY },
+    defaults: { capacity: 5000, latencyMs: 5, buffer: 500, atOnce: MANY, oneWriter: true },
     estimate: "a mid-sized machine. It works on 25 simple queries at a time, and holds up to 1,000 when they are slow.",
     ids: ["aws-aurora", "sql-server", "oracle", "mongodb", "nosql-database"],
   },
@@ -221,7 +224,14 @@ const KINDS: Kind[] = [
     preset: "database",
     defaults: runs(1, 2, 200),
     estimate: "one write at a time, 2 ms each.",
-    ids: ["sqlite", "sqlite-turso"],
+    alone: true,
+    ids: ["sqlite"],
+  },
+  {
+    preset: "database",
+    defaults: { ...runs(1, 2, 200), oneWriter: true },
+    estimate: "one write at a time, 2 ms each.",
+    ids: ["sqlite-turso"],
   },
   {
     preset: "database",
@@ -249,7 +259,7 @@ const KINDS: Kind[] = [
   },
   {
     preset: "database",
-    defaults: { capacity: 1000, latencyMs: 10, buffer: 200 },
+    defaults: { capacity: 1000, latencyMs: 10, buffer: 200, oneWriter: true },
     estimate: `${SMALL_SERVER} following a few links in each query.`,
     ids: ["neo4j"],
   },
@@ -307,9 +317,15 @@ const KINDS: Kind[] = [
   },
   {
     preset: "queue",
+    defaults: { capacity: 200_000, buffer: 10_000_000, partitions: 12 },
+    estimate: "about 10 GB of 1 KB messages kept on one server, in 12 partitions. Kafka itself starts with 1.",
+    ids: ["kafka", "aws-msk"],
+  },
+  {
+    preset: "queue",
     defaults: { capacity: 200_000, buffer: 10_000_000 },
     estimate: "about 10 GB of 1 KB messages kept on one server.",
-    ids: ["kafka", "aws-msk", "pulsar"],
+    ids: ["pulsar"],
   },
   {
     preset: "queue",
@@ -581,7 +597,7 @@ const CHECKED: Record<string, Checks> = {
 };
 
 const profiles = new Map<string, Profile>();
-for (const { ids, preset, defaults, estimate, single } of KINDS) {
+for (const { ids, preset, defaults, estimate, single, alone } of KINDS) {
   for (const id of ids) {
     const published = PUBLISHED[id];
     const checks = preset === "loadBalancer" ? (CHECKED[id] ?? GOOGLE) : undefined;
@@ -590,6 +606,7 @@ for (const { ids, preset, defaults, estimate, single } of KINDS) {
       defaults: { ...defaults, ...published?.[3], ...checks?.[0] },
       estimate,
       single,
+      alone,
       checks: checks && { says: checks[1], url: checks[2] },
       source: published && {
         basis: published[0],

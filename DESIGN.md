@@ -69,6 +69,8 @@ and **Stop** goes back to the design.
 - **While running, a card shows its whole run:** traffic against its limit as a dashed
   line, red above it. A queue shows how much is waiting. The future is dimmed. The time of
   the slowest 1% takes the place of the type, in the words the results use, and is never cut.
+- **A component that loses copies** shows one red outline among its blocks, and says whether anyone
+  has noticed. A worker with more copies than partitions says how many have nothing to do.
 - **A component that adds copies** says so above its card as the run plays, with one block per
   copy, at a size that can be read at any zoom. The results tell the same story as timed
   steps that follow the player. A small +2 on the card was tried first, and nobody saw it.

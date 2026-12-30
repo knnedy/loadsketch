@@ -56,6 +56,14 @@ function remove(fleet: Fleet, amount: number): Fleet {
   return { ...fleet, starting, ready: fleet.ready - left };
 }
 
+// Copies that were down are back. Others may have taken their place, and it never has
+// more than its most.
+export function rejoin(node: SimNode, fleet: Fleet, count: number): Fleet {
+  const joined = { ...fleet, ready: fleet.ready + count };
+  const over = joined.ready + startingIn(joined) - mostCopies(node);
+  return over > 0 ? remove(joined, over) : joined;
+}
+
 // Called at the end of each tick with how busy the ready copies were, from 0
 // to 1. Every 15 seconds it decides how many copies there should be.
 export function review(
@@ -84,7 +92,8 @@ export function review(
   ];
   const checked = { ...next, busy: 0, wanted };
 
-  if (copies > current && next.busy > node.targetBusy) {
+  // Fewer than the least means that some of them went down.
+  if (copies > current && (next.busy > node.targetBusy || current < node.instances)) {
     const added = Math.min(copies - current, Math.max(current, MOST_ADDED));
     const due = tick + 1 + Math.round(node.startupS * ticksPerSecond);
     return { ...checked, starting: [...fleet.starting, { due, count: added }] };

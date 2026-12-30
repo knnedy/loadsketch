@@ -6,6 +6,7 @@ import { NodeToolbar, Position, useInternalNode, useViewportStore } from "@xyflo
 import { useShallow } from "zustand/react/shallow";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { cacheAt } from "@/lib/simulation/cache";
+import { idleCopies, partLeft } from "@/lib/simulation/copies";
 import { captionAt } from "@/lib/simulation/growth";
 import type { SimNode } from "@/lib/simulation/types";
 import { useRun } from "../run-provider";
@@ -79,13 +80,59 @@ export function CopiesCaption({ config, ...place }: Place & { config: SimNode })
   );
 }
 
+// Some of its copies are down. Their requests fail until somebody notices.
+export function LossCaption(place: Place) {
+  const { id } = place;
+  const now = useRun((s) => s.run.frames[s.second - 1]?.nodes[id]);
+  const left = partLeft(now);
+  if (!now || !left || now.starting) return null;
+  const { up, all } = left;
+  const failing = now.unavailable >= 0.5;
+  const blocks = all <= BLOCKS && (
+    <div aria-hidden className="mb-1.5 flex gap-1">
+      {Array.from({ length: all }, (_, i) => (
+        <span key={i} data-gone={i >= up || undefined} className="copy-block" />
+      ))}
+    </div>
+  );
+  return (
+    <Caption {...place} hot={failing} above={blocks}>
+      {all - up} of {all} copies down
+      {failing ? ". Nobody has noticed yet" : up === 1 ? ". The other takes over" : `. The other ${up} take over`}
+    </Caption>
+  );
+}
+
+// Copies of a worker that get nothing, while messages wait.
+export function IdleCaption(place: Place) {
+  const { id } = place;
+  const text = useRun((s) => {
+    const frame = s.run.frames[s.second - 1];
+    const now = frame?.nodes[id];
+    const config = s.configs.get(id);
+    if (!now || !config || now.down || now.lost) return null;
+    const { useful } = config;
+    const idle = idleCopies(config, now);
+    const waiting = s.run.graph.edges.some(({ source, target }) => target === id && frame.nodes[source].queue >= 1);
+    return idle > 0 && waiting
+      ? `${useful} ${useful === 1 ? "partition" : "partitions"}, so ${idle} ${idle === 1 ? "copy has" : "copies have"} nothing to do`
+      : null;
+  });
+  if (!text) return null;
+  return (
+    <Caption {...place} hot={false}>
+      {text}
+    </Caption>
+  );
+}
+
 // Where the requests of a cache go while it can't answer them.
 export function CacheCaption({ config, ...place }: Place & { config: SimNode }) {
   const { id } = place;
   const text = useRun((s) => {
     const frame = s.run.frames[s.second - 1];
     const doing = cacheAt(config, frame);
-    if (!doing || (s.moment?.kind === "fix" && s.moment.says.has(id))) return null;
+    if (!doing || doing === "partly" || (s.moment?.kind === "fix" && s.moment.says.has(id))) return null;
     if (doing === "filling") {
       return `Filling up again. Answers ${Math.round(frame.nodes[id].hits! * 100)}%`;
     }

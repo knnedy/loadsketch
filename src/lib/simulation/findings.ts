@@ -1,4 +1,5 @@
 import { cacheAt, missingCache } from "./cache";
+import { idleCopies, partLeft } from "./copies";
 import { byPlaces } from "./hold";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
@@ -63,8 +64,8 @@ export function causeOf(now: NodeFrame): Cause {
   return now.dropped >= VISIBLE_RATE ? "full" : "errors";
 }
 
-function whyFull(config: SimNode, offered: number[], failedAt: number) {
-  const limit = limitOf(config);
+function whyFull(config: SimNode, offered: number[], failedAt: number, now?: NodeFrame) {
+  const limit = limitOf(config, now);
   const peak = Math.max(...offered);
   if (peak <= limit) return "";
   const start = offered.findIndex((value) => value > limit);
@@ -75,7 +76,9 @@ function whyFull(config: SimNode, offered: number[], failedAt: number) {
   const why = byPlaces(config)
     ? `, because it takes ${count(config.atOnce)} at once${config.instances > 1 ? " per copy" : ""}, ${formatLatency(config.latencyMs)} each`
     : "";
-  return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}${why}.${line}`;
+  const writes = Math.round((1 - (now?.reading ?? 1)) * 100);
+  const shared = writes > 0 ? ` Every copy has to do each write, and ${writes}% of these are writes.` : "";
+  return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}${why}.${shared}${line}`;
 }
 
 const copiesText = (value: number) => (value === 1 ? "1 copy" : `${count(value)} copies`);
@@ -149,6 +152,9 @@ function whatFails(id: string, { nodes, edges }: SimGraph, frame: Frame): string
   return [...seen].at(-1)!;
 }
 
+const partitionsText = ({ partitions }: SimNode, copies: number) =>
+  `It has ${partitions === 1 ? "1 partition" : `${count(partitions)} partitions`}, so only ${count(partitions)} of the ${count(copies)} copies get work.`;
+
 // A queue fills up because of whoever reads from it, unless it gets more
 // than it can move itself.
 function whyQueueFull(
@@ -157,19 +163,21 @@ function whyQueueFull(
   failedAt: number,
   nameOf: (id: string) => string,
 ): Pick<Problem, "why" | "fix"> {
-  const { edges } = run.graph;
+  const { edges, nodes } = run.graph;
+  const configs = new Map(nodes.map((node) => [node.id, node]));
   const frame = run.frames[failedAt - 1];
   const readers = edges
     .filter((edge) => edge.source === config.id && edge.share > 0)
     .map((edge) => ({
       id: edge.target,
+      config: configs.get(edge.target)!,
       node: frame.nodes[edge.target],
       takes: frame.edges[edge.id].flow,
       fails: frame.edges[edge.id].failed / Math.max(frame.edges[edge.id].flow, VISIBLE_RATE),
     }));
   const offered = run.frames.map(({ nodes }) => nodes[config.id].offered);
   const own = {
-    why: whyFull(config, offered, failedAt),
+    why: whyFull(config, offered, failedAt, frame.nodes[config.id]),
     fix: { kind: "grow", id: config.id } as const,
   };
   const busiest = readers.reduce<(typeof readers)[number] | null>(
@@ -178,7 +186,8 @@ function whyQueueFull(
     null,
   );
   const stopped = readers.find(({ node }) => node.down);
-  if (!busiest || (!stopped && busiest.node.utilization < NEAR_LIMIT)) {
+  const idle = readers.find(({ config, node }) => idleCopies(config, node) > 0);
+  if (!busiest || (!stopped && !idle && busiest.node.utilization < NEAR_LIMIT)) {
     return own;
   }
 
@@ -190,6 +199,13 @@ function whyQueueFull(
     return {
       why: `Nothing takes its messages while ${nameOf(stopped.id)} is down. ${filled}`,
       fix: { kind: "revive", id: stopped.id },
+    };
+  }
+  if (idle) {
+    const copies = idle.node.copies ?? idle.config.instances;
+    return {
+      why: `It gets up to ${perSecond(Math.max(...offered))}, but ${nameOf(idle.id)} only takes ${perSecond(idle.takes)}. ${partitionsText(config, copies)} ${filled}`,
+      fix: { kind: "grow", id: idle.id },
     };
   }
   if (busiest.fails >= NOTICEABLE) {
@@ -210,6 +226,23 @@ function whyQueueFull(
   };
 }
 
+// Some of its copies went down, and their part of the requests failed.
+function whyLost(
+  name: string,
+  { id, unavailable }: NodeSummary,
+  { up, all }: { up: number; all: number },
+  { frames }: Run,
+  second: number,
+) {
+  const lost = all - up;
+  const missed = frames.findIndex(({ nodes }, i) => i >= second && nodes[id].unavailable < VISIBLE_RATE);
+  const until = missed < 0 ? "" : ` until that was noticed after ${seconds(missed + 1 - second)}`;
+  return [
+    `${name} loses ${lost === 1 ? "a copy" : `${count(lost)} copies`} at ${clock(second)}`,
+    `${count(lost)} of its ${count(all)} copies went down. Requests that went there failed${until}. That was ${count(unavailable)} of them.`,
+  ];
+}
+
 function explain(
   node: NodeSummary,
   config: SimNode,
@@ -220,8 +253,10 @@ function explain(
   const second = Math.max(1, Math.ceil(node.firstRefusedAt!));
   const cause = causeOf(run.frames[second - 1].nodes[node.id]);
   const offered = run.frames.map((frame) => frame.nodes[node.id].offered);
+  const here = run.frames[second - 1].nodes[node.id];
+  const left = partLeft(here);
   const say = {
-    down: [
+    down: left ? whyLost(name, node, left, run, second) : [
       `${name} is down from ${clock(node.firstDownAt ?? second)}`,
       `You took it down for ${clock(node.downSeconds)}. ${count(node.unavailable)} requests reached it and failed.`,
     ],
@@ -239,7 +274,7 @@ function explain(
         ? whyStuck(config, run, second, nameOf)
         : scales(config)
           ? whyNotEnough(config, run, second)
-          : whyFull(config, offered, second),
+          : whyFull(config, offered, second, here),
     ],
     // Said about the link, in `gaveUp`.
     late: ["", ""],
@@ -250,11 +285,15 @@ function explain(
   }[cause];
   const grows = cause === "full" || cause === "timeout";
   const cache = grows ? missingCache(node.id, run.graph, run.frames[second - 1]) : null;
-  const because = !cache
-    ? ""
-    : cache.doing === "passing"
-      ? `${nameOf(cache.id)} is down, so its requests come here too. `
-      : `${nameOf(cache.id)} came back empty and is still filling, so more requests come here. `;
+  const because = cache
+    ? {
+        passing: `${nameOf(cache.id)} is down, so its requests come here too. `,
+        partly: `${nameOf(cache.id)} lost a part of what it kept, so more requests come here. `,
+        filling: `${nameOf(cache.id)} came back empty and is still filling, so more requests come here. `,
+      }[cache.doing]
+    : grows && left
+      ? `Only ${left.up} of its ${left.all} copies ${left.up === 1 ? "is" : "are"} up. `
+      : "";
   const kind = cause === "down" ? "revive" : grows ? "grow" : null;
   return {
     id: node.id,
@@ -332,7 +371,8 @@ function takeoversIn({ graph, frames }: Run, nameOf: (id: string) => string): Ta
 }
 
 const shortly: Record<Cause, (node: NodeSummary) => string> = {
-  down: (node) => `Down for ${clock(node.downSeconds)}`,
+  down: (node) =>
+    node.downSeconds > 0 ? `Down for ${clock(node.downSeconds)}` : `Lost ${count(node.unavailable)} with a copy down`,
   limit: (node) => `Turned away ${count(node.limited)}`,
   timeout: (node) => `${count(node.timedOut)} gave up waiting`,
   full: (node) => `Lost ${count(node.refused)}`,
@@ -416,6 +456,15 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       tone: "warm",
     });
 
+  // Workers without a partition are a reason that nobody sees.
+  const whyWaiting = (id: string, second: number) => {
+    const queue = configOf.get(id)!;
+    const idle = graph.edges
+      .filter(({ source, share }) => source === id && share > 0)
+      .find(({ target }) => idleCopies(configOf.get(target)!, frames[second - 1].nodes[target]) > 0);
+    if (!idle || !queue.partitions) return "";
+    return `. ${name(idle.target)} has more copies than its ${count(queue.partitions)} partitions`;
+  };
   for (const { id, target, from, until } of takeovers) {
     if (target === first?.node.id) continue;
     notes.push({
@@ -462,8 +511,12 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       warm(
         node.id,
         peakSecond(node.id, "queue"),
-        `Up to ${count(node.peakQueue)} waiting`,
+        `Up to ${count(node.peakQueue)} waiting${whyWaiting(node.id, peakSecond(node.id, "queue"))}`,
       );
+    } else {
+      const lostAt = frames.findIndex((frame) => frame.nodes[node.id].lost) + 1;
+      const left = partLeft(frames[lostAt - 1]?.nodes[node.id]);
+      if (left) warm(node.id, lostAt, `${left.all - left.up} of ${left.all} copies down, and nothing failed`);
     }
   }
   const growth = growthOf(graph, frames, first?.node.id);

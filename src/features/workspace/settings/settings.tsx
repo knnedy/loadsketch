@@ -88,7 +88,8 @@ const canSet = {
     canSet.instances(data) && !onlyPlaces(baseOf(data.componentId, data.category)),
   instances: (data: TopologyNodeData) =>
     Number.isFinite(baseOf(data.componentId, data.category).capacity) &&
-    !profileFor(data.componentId, data.category).single,
+    !profileFor(data.componentId, data.category).single &&
+    !profileFor(data.componentId, data.category).alone,
 };
 
 function SeveralSettings({ nodes }: { nodes: AppNode[] }) {

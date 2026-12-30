@@ -57,6 +57,10 @@
   border: 1px dashed var(--line);
   background: transparent;
 }
+.copy[data-gone] {
+  border-color: var(--hot-fill);
+  background: transparent;
+}
 .copy > span {
   position: absolute;
   inset: 0;

@@ -27,7 +27,8 @@ export function cacheAt(node: SimNode, frame: Frame | undefined) {
   const now = frame?.nodes[node.id];
   if (!now || now.hits === undefined || node.hitRatio === 0) return null;
   if (now.down) return now.unavailable > 0 ? null : "passing";
-  return now.hits < node.hitRatio * FULL ? "filling" : null;
+  if (now.hits >= node.hitRatio * FULL) return null;
+  return now.lost ? "partly" : "filling";
 }
 
 // A cache whose requests end up here now, because it is down or still empty.

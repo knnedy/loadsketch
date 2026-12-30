@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { Counter, primary } from "@/components/controls";
 import { LoadChart, showsLimit } from "@/features/run/components/load-chart";
+import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useNow, useRun } from "@/features/run/run-provider";
 import { useFix } from "@/features/run/use-run-actions";
 import { mostCopies } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
+import { idleCopies, partLeft, sharesReads } from "@/lib/simulation/copies";
 import { byPlaces } from "@/lib/simulation/hold";
 import { estimateNodeLatency, formatLatency, latencyTitle } from "@/lib/simulation/latency-display";
 import { healthOf, limitOf, perSecond } from "@/lib/simulation/recording";
@@ -21,7 +23,8 @@ const copiesText = (count: number) => (count === 1 ? "1 copy" : `${count.toLocal
 // A block for each copy. Dashed ones can still be added when it gets busy.
 function CopyBlocks({ config, now, kind }: { config: SimNode; now?: NodeFrame; kind: Kind }) {
   const running = now?.copies ?? config.instances;
-  const most = Math.max(running, mostCopies(config));
+  const lost = now?.lost ?? 0;
+  const most = Math.max(running + lost, mostCopies(config));
   const shown = Math.min(most, MOST_BLOCKS);
   const health = healthOf(now);
   const fill = health === "hot" ? "var(--hot-fill)" : health === "warm" ? "var(--warm-fill)" : "var(--answered)";
@@ -32,7 +35,7 @@ function CopyBlocks({ config, now, kind }: { config: SimNode; now?: NodeFrame; k
       style={{ "--fill": fill } as React.CSSProperties}
       className="flex min-w-0 flex-1 items-center gap-1">
       {Array.from({ length: shown }, (_, i) => (
-        <span key={i} className="copy" data-spare={i >= running || undefined}>
+        <span key={i} className="copy" data-gone={(i >= running && i < running + lost) || undefined} data-spare={i >= running + lost || undefined}>
           {now && !now.down && i < running && (
             <span style={{ transform: `scaleY(${Math.min(1, now.utilization)})` }} />
           )}
@@ -58,15 +61,22 @@ function Size({
   now,
   kind,
   single,
+  alone,
   copies,
 }: {
   config: SimNode;
   now?: NodeFrame;
   kind: Kind;
   single?: boolean;
+  alone?: boolean;
   // Left out when the number follows the traffic by itself.
   copies?: CopiesSetting;
 }) {
+  // Workers only get as many messages at a time as there are partitions.
+  const { useful } = config;
+  const idle = idleCopies(config, now);
+  const client = useRun((s) => s.graph.nodes.find(({ role }) => role === "source")?.id);
+  const { select } = useDiagram();
   const waits = useRun((s) =>
     s.graph.edges.some(({ source, mode, share }) => source === config.id && mode === "sync" && share > 0),
   );
@@ -79,7 +89,15 @@ function Size({
         )}
       </div>
       <p className="mt-1.5 text-xs leading-4.5 text-muted-foreground">
+        {alone && "One file on one machine, so it can't have copies. "}
         {single ? placesText(config, waits) : sizeText(config, waits, now)}
+        {idle > 0 && ` There ${useful === 1 ? "is 1 partition" : `are ${useful} partitions`} to read, so ${copiesText(idle)} ${idle === 1 ? "gets" : "get"} no work.`}
+        {sharesReads(config) && ` ${writesText(config, now)}`}
+        {sharesReads(config) && client && (
+          <button type="button" onClick={() => select([client])} className="ml-1 text-primary hover:underline">
+            Change that
+          </button>
+        )}
         {copies?.changed && (
           <button type="button" aria-label="Reset Copies" onClick={copies.onReset} className="ml-2 text-primary hover:underline">
             Reset
@@ -96,6 +114,13 @@ function placesText({ atOnce, latencyMs, instances }: SimNode, waits: boolean) {
   return `${instances > 1 ? "Each takes" : "It takes"} ${atOnce.toLocaleString("en")} at once, ${formatLatency(latencyMs)} each${longer}.`;
 }
 
+function writesText(config: SimNode, now?: NodeFrame) {
+  const writes = Math.round((1 - (now?.reading ?? config.reading)) * 100);
+  if (writes === 0) return "They share the reading, and nothing here writes.";
+  const part = writes === 100 ? "that is all it gets" : `that is ${writes}% of its requests`;
+  return `Every copy has to do each write, and ${part}.`;
+}
+
 function sizeText(config: SimNode, waits: boolean, now?: NodeFrame) {
   const why = byPlaces(config) ? ` ${placesText(config, waits)}` : "";
   return copiesLine(config, now) + why;
@@ -105,6 +130,8 @@ function copiesLine(config: SimNode, now?: NodeFrame) {
   const running = now?.copies ?? config.instances;
   const each = perSecond(config.capacity);
   const starting = now?.starting ? `, ${now.starting} more starting` : "";
+  const left = partLeft(now);
+  if (left) return `${left.up} of ${left.all} copies up, ${each} each${starting}.`;
   if (config.maxInstances > running) {
     return `${copiesText(running)} of ${each}${starting}. Grows to ${config.maxInstances} when busy.`;
   }
@@ -120,7 +147,7 @@ export const Big = ({ value, rest }: { value: string; rest: string }) => (
 
 // What comes first about a component: what it can take, and once the run is
 // on, how much of that is in use.
-export function Lead({ id, kind, single, copies }: { id: string; kind: Kind; single?: boolean; copies?: CopiesSetting }) {
+export function Lead({ id, kind, single, alone, copies }: { id: string; kind: Kind; single?: boolean; alone?: boolean; copies?: CopiesSetting }) {
   const plan = useRun((s) => s.graph.nodes.find((node) => node.id === id));
   const run = useRun((s) => s.run);
   const firstToBreak = useRun((s) => s.findings.problem?.id === id);
@@ -143,7 +170,7 @@ export function Lead({ id, kind, single, copies }: { id: string; kind: Kind; sin
     return (
       <div className="px-4 pt-1 pb-5">
         <Big value={perSecond(most)} rest={capped ? "at most, by its rate limit" : queue ? "passed on at most" : "at most"} />
-        <Size config={config} kind={kind} single={single} copies={copies} />
+        <Size config={config} kind={kind} single={single} alone={alone} copies={copies} />
       </div>
     );
   }
@@ -197,7 +224,7 @@ export function Lead({ id, kind, single, copies }: { id: string; kind: Kind; sin
         )}
       </div>
       {limited && (
-        <Size config={config} now={now} kind={kind} single={single} copies={copies} />
+        <Size config={config} now={now} kind={kind} single={single} alone={alone} copies={copies} />
       )}
       <LoadChart frames={run.frames} config={config} className="mt-4 h-18" />
       <p className="mt-2 text-xs leading-4.5 text-muted-foreground">

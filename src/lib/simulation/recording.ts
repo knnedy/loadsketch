@@ -11,6 +11,7 @@ import {
   summarizeRun,
   type RunSummary,
 } from "@/lib/simulation/summary";
+import { tooFewPartitions, worthOf } from "@/lib/simulation/copies";
 import { byPlaces, finishes } from "@/lib/simulation/hold";
 import type {
   Frame,
@@ -51,17 +52,15 @@ export function* framesOf(
   for (let second = 0; second < SECONDS; second++) {
     for (let i = 1; i <= TICKS_PER_SECOND; i++) {
       const at = state.tick / TICKS_PER_SECOND;
-      const down = new Set(
-        outages
-          .filter(({ from, until }) => at >= from && at < until)
-          .map(({ id }) => id),
-      );
+      const now = outages.filter(({ from, until }) => at >= from && at < until);
+      const down = new Set(now.filter(({ copies }) => !copies).map(({ id }) => id));
+      const lost = new Map(now.flatMap(({ id, copies }) => (copies ? [[id, copies]] : [])));
       const load = loadFactorAt(profile, state.tick);
       if (i < TICKS_PER_SECOND) {
-        state = skip(graph, order, state, load, down);
+        state = skip(graph, order, state, load, down, lost);
         continue;
       }
-      const result = step(graph, order, state, load, down);
+      const result = step(graph, order, state, load, down, lost);
       state = result.state;
       yield result.frame;
     }
@@ -125,7 +124,7 @@ const SELDOM = 0.01;
 const sized = (node: SimNode, key: SizeKey, value: number): SimNode =>
   key === "atOnce"
     ? { ...node, atOnce: value, capacity: finishes(node.power, { ...node, atOnce: value }) }
-    : { ...node, [key]: value };
+    : { ...node, [key]: value, ...(isCopies(key) && { useful: Math.max(node.useful, value) }) };
 
 // What to try, in order. More room to grow comes first, if it ran out of that.
 // Copies that come too late need more of them from the start.
@@ -164,8 +163,10 @@ export function* searchSize(
   const order = ordered.order.filter((each) => inPart.has(each));
   const inbound = part.edges.filter((edge) => edge.target === watch);
   function* works(value: number): Work<boolean> {
+    // More copies of a worker need as many partitions to read from.
+    const few = isCopies(key) ? new Set(tooFewPartitions(id, graph, value)) : new Set();
     const nodes = part.nodes.map((node) =>
-      node.id === id ? sized(node, key, value) : node,
+      node.id === id ? sized(node, key, value) : few.has(node) ? { ...node, partitions: value } : node,
     );
     // The first refusal settles it, so the rest of that run is skipped.
     for (const frame of framesOf({ ...part, nodes }, order, profile, outages)) {
@@ -181,7 +182,9 @@ export function* searchSize(
     return true;
   }
   const found = graph.nodes.find((node) => node.id === id)!;
-  const start = key === "maxInstances" ? mostCopies(found) : found[key];
+  const now = key === "maxInstances" ? mostCopies(found) : found[key];
+  // Copies without a partition do nothing yet.
+  const start = isCopies(key) ? Math.min(now, found.useful) : now;
   const whole = key !== "capacity";
   const smallest = isCopies(key) ? 1 : Math.max(whole ? 1 : 0, start * 0.02);
   const middleOf = (low: number, high: number) =>
@@ -211,12 +214,13 @@ export function healthOf(now: NodeFrame | undefined): Health {
   if (now?.down) return "hot";
   if (!now || now.offered < 0.5) return "idle";
   if (now.dropped >= 0.5 || now.timedOut >= 0.5) return "hot";
+  if (now.lost) return "warm";
   return now.queue >= 1 || now.utilization >= 0.85 ? "warm" : "fine";
 }
 
 // With the copies there are at that moment, when their number changes.
-export const limitOf = ({ capacity, instances }: SimNode, now?: NodeFrame) =>
-  capacity * (now?.copies ?? instances);
+export const limitOf = (node: SimNode, now?: NodeFrame) =>
+  now?.limit ?? node.capacity * (now?.copies ?? worthOf(node.instances, node, node.reading));
 
 export const perSecond = (value: number) => `${formatRateCompact(value)}/s`;
 

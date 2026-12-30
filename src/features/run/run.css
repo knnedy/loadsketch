@@ -177,6 +177,10 @@
   border-color: var(--hot-fill);
   background: var(--hot-fill);
 }
+.copy-block[data-gone] {
+  border-color: var(--hot-fill);
+  background: transparent;
+}
 .copy-block[data-starting] {
   border-color: var(--muted-foreground);
   border-style: dashed;

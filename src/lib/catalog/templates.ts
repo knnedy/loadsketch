@@ -36,6 +36,8 @@ export type TemplateConfig = Partial<
     | "returnS"
     | "passesOn"
     | "items"
+    | "reading"
+    | "partitions"
   >
 >;
 

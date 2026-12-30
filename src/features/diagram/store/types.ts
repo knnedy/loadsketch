@@ -46,6 +46,8 @@ export type NodeConfigPatch = Partial<
     | "returnS"
     | "passesOn"
     | "items"
+    | "reading"
+    | "partitions"
   >
 >;
 

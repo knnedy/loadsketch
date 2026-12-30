@@ -215,3 +215,30 @@ A cache that was down used to fail every request, and came back with everything 
 
 Tests hold five such designs within 2 points of the reference on success. They are 0.6 apart
 at most. One has a database so small that the cache is still filling when the run ends.
+
+## Copies behave like real ones, December 2026
+
+Copies used to multiply everything, and going down always took all of them.
+
+- **Losing some copies** (`src/lib/simulation/copies.ts`, `Outage.copies`). Their part of the
+  requests fails until callers notice, in the time of the load balancer in front, or 7.5
+  seconds. Then the others get everything. Queues never hand anything to a copy that is down.
+- A cache loses the part of its items that the copy kept. Those requests go on to what is behind
+  it, and the others fill that part again. The same happens once the copy is back.
+- A component that adds copies by itself starts another when it is below its least, or busy.
+- **A database shares only its reading** (`oneWriter`). Every copy has to do each write, so n
+  copies can do `n / (n × writes + reads)` times the work of one. A copy that goes down
+  is one that only reads. Databases that split their data, like Cassandra, still
+  multiply everything. SQLite can't have copies.
+- **How much is reading** is set on the client, 95% unless changed, which is our estimate. A
+  cache answers only reading, so more of what gets past it is writing. What is handed
+  off or comes from a queue counts as writing.
+- **Partitions.** One copy of a worker reads each partition, as Confluent's documentation says
+  (docs.confluent.io/kafka/design/consumer-design.html). More copies get nothing. "Find
+  the right size" and "Make room for more" add partitions along with the copies.
+- **Left out:** the writing copy going down, reading old data from a copy that is behind, and
+  messages that are spread unevenly over the partitions.
+
+Losing copies stays within 2 points of the reference on success. A database that is far too
+small is within 3, because a real one refuses more writes than reads and the engine treats them
+alike. The reference has no queues that wait, so partitions have tests of their own.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { orderGraph } from "../graph";
 import { resolveGraph, type EdgeInput, type GraphInput, type NodeOverrides } from "../presets";
 import { recordRun } from "../recording";
+import type { Outage } from "../run-settings";
 import { createState, step } from "../step";
 import { summarizeRun } from "../summary";
 import type { Frame } from "../types";
@@ -306,4 +307,73 @@ describe("a cache goes down and comes back empty", () => {
     const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
     expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.02);
   });
+});
+
+// The average of several runs, because it depends on when the checks happen to come.
+function agree(input: GraphInput, outages: Outage[] = [], runs = 6, most = 0.02) {
+  const graph = resolveGraph(input);
+  const { summary } = recordRun(graph, { kind: "constant" }, outages);
+  const measured = Array.from({ length: runs }, (_, seed) =>
+    simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
+  );
+  const rate = measured.reduce((sum, run) => sum + run.successRate, 0) / runs;
+  expect(Math.abs(summary!.successRate - rate)).toBeLessThan(most);
+}
+
+describe("some copies go down", () => {
+  const servers = (api: NodeOverrides, lb: NodeOverrides = {}): GraphInput => ({
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps: 150 } },
+      { id: "lb", preset: "loadBalancer", overrides: lb },
+      { id: "api", preset: "compute", overrides: { instances: 3, capacity: 200, buffer: 50, ...api } },
+    ],
+    edges: [
+      { id: "in", source: "client", target: "lb", mode: "sync" },
+      { id: "on", source: "lb", target: "api", mode: "sync" },
+    ],
+  });
+  const cached: GraphInput = {
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps: 200 } },
+      { id: "api", preset: "cache", overrides: { instances: 3, hitRatio: 0.9, items: 4000 } },
+      { id: "db", preset: "database", overrides: { capacity: 60, buffer: 50, latencyMs: 20 } },
+    ],
+    edges: [
+      { id: "in", source: "client", target: "api", mode: "sync" },
+      { id: "miss", source: "api", target: "db", mode: "sync" },
+    ],
+  };
+  const lost = (copies: number) => [{ id: "api", from: 60, until: 160, copies }];
+
+  it.each([
+    ["the others can take it", servers({}), lost(1)],
+    ["it takes long to notice", servers({}, { noticeS: 45, returnS: 135 }), lost(1)],
+    ["the others are overloaded", servers({ capacity: 60, latencyMs: 50 }), lost(1)],
+    ["only one is left", servers({ capacity: 100 }), lost(2)],
+    ["they are copies of a cache", cached, lost(1)],
+  ])("the engine agrees when %s", (_, input, outages) => agree(input, outages));
+});
+
+// One that is far too small refuses more writes than reads. The engine treats them alike.
+describe("copies of a database only share the reading", () => {
+  const replicated = (reading: number, instances: number, rps: number, cache = 0): GraphInput => ({
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps, reading } },
+      { id: "cache", preset: "cache", overrides: { hitRatio: cache, items: 4000 } },
+      { id: "db", preset: "database", defaults: { oneWriter: true }, overrides: { instances, capacity: 100, buffer: 60, latencyMs: 20 } },
+    ],
+    edges: [
+      { id: "in", source: "client", target: "cache", mode: "sync" },
+      { id: "on", source: "cache", target: "db", mode: "sync" },
+    ],
+  });
+
+  it.each([
+    ["nearly everything reads", replicated(0.95, 3, 400), []],
+    ["half of it reads", replicated(0.5, 2, 200), []],
+    ["nothing reads", replicated(0, 3, 150), []],
+    ["a cache already answered most of the reading", replicated(0.9, 3, 900, 0.8), []],
+    ["the cache goes down", replicated(0.9, 3, 350, 0.8), [{ id: "cache", from: 60, until: 120 }]],
+    ["a copy goes down", replicated(0.9, 3, 200), [{ id: "db", from: 60, until: 160, copies: 1 }]],
+  ])("the engine agrees when %s", (_, input, outages) => agree(input, outages, 3, 0.035));
 });
