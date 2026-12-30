@@ -25,9 +25,9 @@ interface Controls {
 function fingerprint({ nodes, edges, run }: Omit<SavedTopology, "version">) {
   const prepared = prepareSave(nodes, edges);
   if (!prepared.ok) return null;
-  const { profile, outages } = sanitizeRunSettings(run);
+  const { profile, outages, goal } = sanitizeRunSettings(run);
   const sorted = [...outages].sort((a, b) => (a.id < b.id ? -1 : 1));
-  return JSON.stringify([prepared.topology, profile, sorted]);
+  return JSON.stringify([prepared.topology, profile, sorted, goal]);
 }
 
 export function useAutosave(place: SavePlace, initialVersion: number) {
@@ -100,7 +100,7 @@ export function useAutosave(place: SavePlace, initialVersion: number) {
     });
 
     const unsubscribeRun = runApi.subscribe((next, previous) => {
-      if (next.load !== previous.load || next.outages !== previous.outages) {
+      if (next.load !== previous.load || next.outages !== previous.outages || next.goal !== previous.goal) {
         autosaver.edited();
       }
     });

@@ -40,6 +40,12 @@ describe("a server that waits for something slow", () => {
     );
   });
 
+  it("waits as long for a busy database, however many it can hold", () => {
+    const meanWith = (atOnce: number) => play({ atOnce }, { capacity: 120, latencyMs: 20 }).run.frames[200].nodes.client.latencyMs;
+    expect(meanWith(0)).toBeGreaterThan(60);
+    expect(meanWith(400)).toBeCloseTo(meanWith(0), 6);
+  });
+
   it("needs enough copies to hold them all", () => {
     const copies = findSize("instances", "api", design(...slow), STEADY)!;
     expect(copies).toBeGreaterThanOrEqual(3);

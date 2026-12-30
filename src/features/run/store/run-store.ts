@@ -7,6 +7,7 @@ import {
   STEADY,
   type LoadProfile,
 } from "@/lib/simulation/load-profile";
+import type { Goal } from "@/lib/simulation/goal";
 import type { Climb } from "@/lib/simulation/limits";
 import { emptyRun, type Run } from "@/lib/simulation/recording";
 import {
@@ -60,6 +61,7 @@ export interface RunState extends Subject {
   // Saved with the project.
   load: LoadProfile;
   outages: Outage[];
+  goal: Goal | null;
 
   run: Run;
   // The run on screen is not from the current diagram and settings yet.
@@ -169,9 +171,11 @@ export const isEarly = (state: RunState) =>
 export const settingsOf = ({
   load,
   outages,
-}: Pick<RunState, "load" | "outages">): RunSettings => ({
+  goal,
+}: Pick<RunState, "load" | "outages" | "goal">): RunSettings => ({
   profile: load,
   outages,
+  ...(goal && { goal }),
 });
 
 export function createRunStore(
@@ -184,6 +188,7 @@ export function createRunStore(
     readiness: analyzeReadiness([], []),
     load: settings.profile,
     outages: settings.outages,
+    goal: settings.goal ?? null,
     run: emptyRun(EMPTY),
     pending: true,
     findings: findingsOf(emptyRun(EMPTY), new Map()),
@@ -348,8 +353,8 @@ export function createRunStore(
           outage.id === next.id ? next : outage,
         ),
       }),
-    loadSettings: ({ profile, outages }) =>
-      set({ load: profile, outages, climbing: false, second: startOf(profile) }),
+    loadSettings: ({ profile, outages, goal = null }) =>
+      set({ load: profile, outages, goal, climbing: false, second: startOf(profile) }),
     setMessage: (message) =>
       set({ message, ...(message?.says && { coming: { kind: "fix", says: message.says } }) }),
     endMoment: () => set({ moment: null }),

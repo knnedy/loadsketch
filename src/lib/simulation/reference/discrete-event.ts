@@ -1,5 +1,5 @@
 import { isAsyncEdge } from "../graph";
-import { sharesReads } from "../copies";
+import { readingIn, sharesReads } from "../copies";
 import { watchedIn } from "../health";
 import type { Outage } from "../run-settings";
 import type { SimEdge, SimGraph, SimNode } from "../types";
@@ -16,6 +16,8 @@ export interface ReferenceResult {
   p99: number;
   // How many got their answer in each second.
   answered: number[];
+  // How long each answer took, in milliseconds, the fastest first.
+  took: number[];
   events: number;
 }
 
@@ -39,6 +41,10 @@ interface Station {
 }
 
 type Done = (ok: boolean) => void;
+
+// How much the last request counts for how many of them only read.
+const RECENT = 0.01;
+const DRAIN_S = 60;
 
 // A small seeded generator, so a run is repeatable.
 function randomFrom(seed: number): () => number {
@@ -99,7 +105,7 @@ class Agenda {
 function station(node: SimNode): Station {
   const alone = { copies: node.instances, gone: 0, left: 0, each: [] };
   if (sharesReads(node)) {
-    const one = { ...node, instances: 1, buffer: Math.round(node.buffer / node.instances) };
+    const one = { ...node, instances: 1 };
     const each = Array.from({ length: node.instances }, () => station(one));
     return { ...each[0], ...alone, node, each };
   }
@@ -144,6 +150,7 @@ export function simulateRequests(
   const random = randomFrom(seed);
   const exponential = (mean: number) => -Math.log(1 - random()) * mean;
   const agenda = new Agenda();
+  const readings = readingIn(graph);
   const stations = new Map(graph.nodes.map((n) => [n.id, station(n)]));
   const outgoing = new Map<string, SimEdge[]>();
   for (const edge of graph.edges) {
@@ -153,6 +160,7 @@ export function simulateRequests(
   let now = 0;
   let generated = 0;
   let succeeded = 0;
+  let open = 0;
   let events = 0;
   const answered = new Array<number>(seconds).fill(0);
   const latencies: number[] = [];
@@ -296,9 +304,13 @@ export function simulateRequests(
     if (each.length === 0) return void enter(whole, id, reads, done);
     // The first copy does the writing, and the others repeat it.
     const up = each.slice(0, copies - Math.max(gone, left));
+    // They keep so many waiting in all, and a write waits at every one of them.
+    const reading = readings.get(id)! * (1 - RECENT) + (reads ? RECENT : 0);
+    readings.set(id, reading);
+    const line = Math.round(node.buffer * (reading / up.length + 1 - reading));
     const load = ({ busy, waiting }: Station) => busy + waiting.length;
-    if (reads) return void enter(up.reduce((a, b) => (load(b) < load(a) ? b : a)), id, reads, done);
-    if (enter(up[0], id, reads, done)) up.slice(1).forEach(repeat);
+    if (reads) return void enter(up.reduce((a, b) => (load(b) < load(a) ? b : a)), id, reads, done, line);
+    if (enter(up[0], id, reads, done, line)) up.slice(1).forEach(repeat);
   }
 
   function repeat(place: Station) {
@@ -314,7 +326,7 @@ export function simulateRequests(
   }
 
   // Says whether there was room for it.
-  function enter(place: Station, id: string, reads: boolean, done: Done): boolean {
+  function enter(place: Station, id: string, reads: boolean, done: Done, most = place.node.buffer): boolean {
     const { node } = place;
     const queue = node.role === "queue";
     if (isDown(id)) {
@@ -351,7 +363,7 @@ export function simulateRequests(
       start();
     } else {
       const line = place.waiting.filter((entry) => !entry.expired).length;
-      if (line >= node.buffer) {
+      if (line >= most) {
         done(false);
         return false;
       }
@@ -373,16 +385,21 @@ export function simulateRequests(
   for (const node of graph.nodes) {
     if (node.role !== "source") continue;
     const next = () => {
+      if (now >= seconds) return;
       const rate = node.rps * loadAt(now);
       if (rate <= 0) return agenda.add(now + 0.1, next);
       const born = now;
       const counted = born >= warmupSeconds;
-      if (counted) generated += 1;
+      if (counted) {
+        generated += 1;
+        open += 1;
+      }
       callAll(node, mixed && random() < node.reading, (ok) => {
         if (!counted) return;
+        open -= 1;
         if (!ok) return;
         succeeded += 1;
-        answered[Math.min(seconds - 1, Math.floor(now))] += 1;
+        if (now < seconds) answered[Math.floor(now)] += 1;
         latencies.push((now - born) * 1000);
       });
       agenda.add(now + exponential(1 / rate), next);
@@ -425,7 +442,8 @@ export function simulateRequests(
   }
 
   for (let event = agenda.next(); event; event = agenda.next()) {
-    if (event.time > seconds) break;
+    // Whatever is still on its way gets its answer, or the longest ones would be missing.
+    if (event.time > seconds && (open === 0 || event.time > seconds + DRAIN_S)) break;
     now = event.time;
     events += 1;
     event.action();
@@ -443,6 +461,7 @@ export function simulateRequests(
     p95: at(0.95),
     p99: at(0.99),
     answered,
+    took: latencies,
     events,
   };
 }

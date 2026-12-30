@@ -63,6 +63,13 @@ export const mostOff = (gaps: Gap[]) => Math.ceil(Math.max(...gaps.map(({ off })
 export const worst = (measure: Measure) => Math.ceil(mostOff(groups.flatMap(({ gaps }) => gaps[measure])));
 export const designs = measured.designs.length;
 
+// Goals like "99% within 300 ms", asked of each of those designs. The tests fail when
+// one is called met or missed and isn't.
+export const goals = {
+  each: measured.goals.tried / designs,
+  close: Math.ceil((measured.goals.close / measured.goals.tried) * 100),
+};
+
 export interface Published {
   id: string;
   label: string;

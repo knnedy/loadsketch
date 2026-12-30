@@ -4,7 +4,7 @@ import { Brand } from "@/components/brand";
 import { primary, secondary } from "@/components/buttons";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeButton } from "@/components/theme-button";
-import { bursts, components, designs, groups, played, published, worst } from "@/features/numbers/agreement";
+import { bursts, components, designs, goals, groups, played, published, worst } from "@/features/numbers/agreement";
 import { Closeness } from "@/features/numbers/components/closeness";
 import { Comparison } from "@/features/numbers/components/comparison";
 import { Sources } from "@/features/numbers/components/sources";
@@ -103,6 +103,12 @@ export default function NumbersPage() {
               not the code that runs in it. Each dot is one small design.
             </p>
             <Closeness groups={groups} />
+            <h3 className="mt-12 text-xl font-semibold tracking-tight sm:mt-16">Does it reach a goal?</h3>
+            <p className="mt-2 max-w-160 text-base leading-6 text-pretty text-muted-foreground">
+              We asked every design {goals.each} questions like “do 99% get an answer
+              within 300 ms?”. Each yes and each no was right. {goals.close}% were too close to
+              call, and then we say so.
+            </p>
           </div>
         </section>
         <section className={`${band} py-16 sm:py-24`}>

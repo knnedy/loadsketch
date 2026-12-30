@@ -53,6 +53,8 @@ const IN_TIME: CallTimes = { good: 1, bad: 1, failMs: 0 };
 
 const MIN_RETRY_VOLUME = 1e-9;
 const MIN_ATTEMPTS = 1e-9;
+// Rounding aside, all it can do is asked of it.
+const FULL = 0.999;
 
 // Loops through components with no capacity limit can multiply forever. This
 // keeps the volume finite, far above any rate a real component accepts.
@@ -103,7 +105,7 @@ interface Pass {
   // What gets past the rate limit, a second.
   load: number;
   maxWait: number;
-  pressed: boolean;
+  pressed: number;
 }
 
 export function createState(): SimState {
@@ -478,19 +480,20 @@ function endings(
     // A node's own delay is its service time plus a wait: for a free worker,
     // or behind the line in its buffer. A killed node refuses at once.
     const lineMs = Math.min(pass.queue / pass.pace, pass.maxWait) * 1000;
+    const full = pass.pressed < Infinity && pass.load >= pass.pace * FULL;
     const slowed = pass.pace < pass.capacity;
     const forWorker = waitForWorker({
       capacity: pass.pace,
       latencyMs: slowed ? pass.holdS * 1000 : node.latencyMs,
       utilization: pass.load / pass.pace,
-      maxWaitMs: Math.min(node.buffer / pass.pace, pass.maxWait) * 1000,
+      maxWaitMs: Math.min(node.buffer / pass.pace, pass.pressed / pass.pace, pass.maxWait) * 1000,
     });
     const own: Moments =
       node.role === "queue" || pass.down
         ? ZERO
         : sum(
             exponential(node.latencyMs),
-            pass.pressed || lineMs > forWorker.mean ? constant(lineMs) : forWorker,
+            full || lineMs > forWorker.mean ? constant(lineMs) : forWorker,
           );
     owns.set(id, own.mean);
     holds.set(id, (node.latencyMs + (1 - pass.hits) * latencyOf(calls).mean) / 1000);
@@ -622,8 +625,9 @@ function advance(
     node.capacity * worthOf(copiesOf(node), node, readingOf(node));
   const pressure = new Map<string, Pressure>();
   const insides = new Map<string, number>();
-  // Where the line is all there is to wait for, because callers can't send more.
-  const pressed = new Set<string>();
+  // The most calls that can wait at something, because callers can't send more.
+  // Once it is full, that line is all there is to wait for.
+  const pressed = new Map<string, number>();
   const holdOf = (node: SimNode) => {
     const hold = state.holds[node.id] ?? node.latencyMs / 1000;
     const { speed } = pressure.get(node.id) ?? { speed: 0 };
@@ -713,7 +717,7 @@ function advance(
     insides.set(id, found.line);
     if (found.refuses) continue;
     pressure.set(id, found);
-    for (const each of found.path) pressed.add(each);
+    for (const each of found.path) pressed.set(each, (pressed.get(each) ?? 0) + found.line);
   }
 
   const inflow = new Map<string, number>();
@@ -936,7 +940,7 @@ function advance(
       utilization: entering / DT / capacity,
       load: entering / DT,
       maxWait: limit > 0 ? limit * DT : Infinity,
-      pressed: pressed.has(id),
+      pressed: pressed.get(id) ?? Infinity,
     });
 
     if (handover) {

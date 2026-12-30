@@ -311,3 +311,28 @@ too, so a change here belongs there as well (`src/app/numbers/page.tsx`).
 A client that isn't linked to anything had all its requests "answered", because nothing could refuse
 them. Now it sends nothing, and a design where no client is linked has no run at all. What no traffic
 can get to is named in the results, because the run says nothing about it.
+
+## Goals, December 2026
+
+A goal is "99% answered within 300 ms", counted over the whole run (`src/lib/simulation/goal.ts`). A
+request that is lost counts against it. It is saved with the run settings, so there was no change
+to the database.
+
+- **Met, missed or too close to call.** An average can be off, so a goal is only met when it still is
+  with every answer 1.3 times slower, and only missed when it still is with every answer 1.3 times faster.
+- What is lost can be off by a tenth, or by half when callers give up, and always by one in 2,000.
+- From 90% busy, bursts decide how long a line gets. Times can be off by 3 there. The part that finds the
+  line full comes from the formula for one line with random arrivals, times 1.5.
+- Nearly full, with callers that give up, one burst can keep a component down. So all
+  that goes through it then counts as unsure.
+
+The margins were chosen by comparing with the reference. On the 62 designs of `/numbers`, 96 goals each, no verdict is
+wrong and 18% are too close. On 480 designs made at random, most of them nearly full or past it, none of 23,040 is wrong
+and 20% are too close. The last 120 of those were made after the margins were set. `goals.test.ts` makes 14 more.
+
+The random designs also found a fault. A server with a limit on requests at once made the wait for a
+busy component behind it disappear, so its slowest 5% showed 204 ms where the reference has 437. The line there was
+taken for everything there is to wait for, also when it wasn't full (`pressed` in `step.ts`).
+
+The reference changed too. Requests that are on their way when the run ends still get their answer, and copies
+of a database share one line, because "Can keep waiting" is meant for all of them together.
