@@ -1,7 +1,7 @@
 import type { LatencyHop, LatencySummary } from "./summary";
 
 // With less than this share spent waiting, more room makes no real difference.
-const SOME_WAITING = 0.2;
+export const SOME_WAITING = 0.2;
 const MOSTLY_WAITING = 0.5;
 
 export interface Slowness {

@@ -5,7 +5,8 @@ import { useLayoutEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { primary, secondary } from "@/components/buttons";
 import { useDiagram } from "@/features/diagram/diagram-actions";
-import { useClimb, useRun } from "../run-provider";
+import { goalTime } from "@/lib/simulation/goal-text";
+import { useClimb, useGoal, useRun } from "../run-provider";
 import { NextStep, Sign, useAnswer } from "./answer";
 import { useFigures } from "./totals";
 
@@ -17,14 +18,19 @@ const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 // The results in one line above the design: what broke, what it cost and what
 // to do. All of it opens the rest, except its buttons.
 export function Headline() {
-  const { early, tone, title, why, next, other } = useAnswer();
+  const { early, tone, title, figure, why, next, other } = useAnswer();
   const { toggleResults } = useDiagram();
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
   const done = useRun((s) => s.run.summary !== null);
   // Without results there is only this to do, so a phone shows it too.
   const stuck = useRun((s) => !s.readiness.canRun);
-  const figures = useFigures().slice(0, 2);
+  const goal = useGoal()?.goal;
+  const all = useFigures();
+  // With a goal there is one figure that counts, which takes the place of two.
+  const figures = goal
+    ? all.slice(0, 1).map((each) => ({ ...each, name: `within ${goalTime(goal.ms)}, goal ${goal.percent}%` }))
+    : all.slice(0, 2);
   const bar = useRef<HTMLElement>(null);
   const adjusting = useRun((s) => s.adjusting);
   // While traffic is dragged it only ever gets wider, so nothing jumps about.
@@ -49,6 +55,7 @@ export function Headline() {
         <div className="min-w-0 @2xl:max-w-88">
           <h2 aria-live="polite" className="truncate text-sm font-semibold">
             {adjusting ? title.replace(/ at \d+:\d\d$/, "") : title}
+            {figure && <span className="@4xl:hidden">: {figure}</span>}
           </h2>
           <p role="status" title={why} className="truncate text-xs text-muted-foreground @max-lg:sr-only">
             {firstSentence(why)}

@@ -81,6 +81,11 @@ and **Stop** goes back to the design.
 - **When everything keeps up,** the next question is how much more it can take. "Find its
   limit" plays traffic climbing until something is full, stops there, and only then gives
   the answer. The list says what would run out next, and how much traffic reaches it.
+- **A goal is a sentence,** "99% answered within 300 ms", and its two numbers are the controls. The
+  choices say what each one feels like and what this run would make of it. With a goal the headline
+  answers it, and one figure takes the place of answered and lost, so the bar doesn't grow.
+- **A missed goal names what is in the way,** and "Ways to reach it" only offers what the engine tried
+  and found to be enough. When more room moves the trouble elsewhere, it says where.
 - **How the numbers are made** is a page of its own (`/numbers`). It leads with evidence: the same run
   worked out both ways, drawn over each other. What is off and what is left out is said as plainly.
 - **"Break it"** is a word on the card's bar, not a sign, because breaking things is what a run is for. It

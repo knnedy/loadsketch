@@ -8,8 +8,11 @@ import {
 } from "@/features/diagram/store/topology-provider";
 import type { TopologyStore } from "@/features/diagram/store/topology-store";
 import { fromTopology } from "@/lib/simulation/from-topology";
+import { checkGoal, type Goal, type GoalResult } from "@/lib/simulation/goal";
 import { resolveGraph } from "@/lib/simulation/presets";
 import { SECONDS, type RunSettings } from "@/lib/simulation/run-settings";
+import type { Run as EngineRun } from "@/lib/simulation/recording";
+import type { Frame } from "@/lib/simulation/types";
 import { roundDown, sentBy } from "@/lib/simulation/traffic";
 import { isPart } from "@/lib/topology/kinds";
 import { analyzeReadiness } from "@/lib/topology/readiness";
@@ -240,6 +243,27 @@ export function useComparison() {
     () => (run.summary && !climb ? comparisonOf({ before, run, names, tested }) : null),
     [before, run, names, tested, climb],
   );
+}
+
+// Working it out takes a moment, and several parts of the screen ask the same.
+const results = new WeakMap<Frame[], Map<string, GoalResult | null>>();
+export function resultOf({ frames, graph }: Pick<EngineRun, "frames" | "graph">, goal: Goal) {
+  const known = results.get(frames) ?? new Map<string, GoalResult | null>();
+  results.set(frames, known);
+  const key = `${goal.percent} ${goal.ms}`;
+  if (!known.has(key)) known.set(key, checkGoal(frames, graph, goal));
+  return known.get(key)!;
+}
+
+// The goal, and how the run on screen does. Null without one, and while looking for
+// the limit, which is another question.
+export function useGoal() {
+  const goal = useRun((s) => s.goal);
+  const run = useRun((s) => s.run);
+  const climb = useRun((s) => s.climb);
+  if (!goal || climb || !run.summary) return null;
+  const result = resultOf(run, goal);
+  return result && { goal, result };
 }
 
 // The climb to the limit, once it is on screen. Until the limit is reached the

@@ -5,9 +5,10 @@ import { ChevronDown, Undo2, X } from "lucide-react";
 import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { useClimb, useComparison, useRun } from "../run-provider";
+import { useClimb, useComparison, useGoal, useRun } from "../run-provider";
 import { Answer } from "./answer";
 import { Details } from "./details";
+import { GoalPart, SetGoal } from "./goal";
 import { Headline } from "./headline";
 import { Limits } from "./limits";
 import { useNearby } from "./nearby";
@@ -67,6 +68,8 @@ export function ResultCard() {
   const { count } = useNearby();
   const { climb } = useClimb();
   const leaveLimit = useRun((s) => s.leaveLimit);
+  const goal = useGoal();
+  const comparison = useComparison();
   if (!running) return null;
   if (!showRun) return <Headline />;
   return (
@@ -98,9 +101,11 @@ export function ResultCard() {
       {done && !climb && (
         <>
           <Scroll className="flex-1">
+            <GoalPart />
             <Story />
             <Changes />
-            <Totals />
+            {(!goal || comparison) && <Totals />}
+            {!goal && <SetGoal />}
             {more && (
               <div ref={showDetails}>
                 <Details />

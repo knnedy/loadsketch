@@ -108,6 +108,8 @@ export interface RunState extends Subject {
   tryOut: (load: LoadProfile, down: string | null) => void;
   bringBack: (id: string) => void;
   changeOutage: (outage: Outage) => void;
+  // Asks nothing new of the engine: the run on screen already has the answer.
+  setGoal: (goal: Goal | null) => void;
   loadSettings: (settings: RunSettings) => void;
   setMessage: (message: Message | null) => void;
   setFixing: (id: string | null) => void;
@@ -353,6 +355,7 @@ export function createRunStore(
           outage.id === next.id ? next : outage,
         ),
       }),
+    setGoal: (goal) => set({ goal, message: null }),
     loadSettings: ({ profile, outages, goal = null }) =>
       set({ load: profile, outages, goal, climbing: false, second: startOf(profile) }),
     setMessage: (message) =>

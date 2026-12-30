@@ -29,6 +29,15 @@ describe("what the choices for a full database say", () => {
     expect(says(remedy).says).toBe(text);
   });
 
+  it("says what grows along, and what is in the way after that", () => {
+    const bigger: Remedy = { kind: "machine", key: "capacity", size: 1500 };
+    expect(says(bigger, { along: ["API"] }).says).toBe("Handles 1,500/s, was 300/s. API grows with it.");
+    expect(says(bigger, { along: ["API", "Queue"] }).says).toBe("Handles 1,500/s, was 300/s. 2 others grow with it.");
+    const never: Remedy = { ...bigger, size: null };
+    expect(says(never, { stuck: "x", nameOf: () => "Stripe" }).says).toBe("Not enough by itself. After that, Stripe is in the way.");
+    expect(says(never, { stuck: "db" }).says).toBe("Not enough, whatever its size.");
+  });
+
   it("knows what can't have copies or a machine of its own", () => {
     expect(says({ kind: "copies", count: null, writes: 1 }, { alone: true }).says).toContain("one file on one machine");
     expect(says({ kind: "machine", key: "capacity", size: 900 }, { hosted: true })).toEqual({

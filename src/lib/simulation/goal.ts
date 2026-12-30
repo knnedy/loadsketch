@@ -8,6 +8,7 @@ export interface Goal {
   ms: number;
 }
 
+export const USUAL_GOAL: Goal = { percent: 99, ms: 300 };
 export const LEAST_PERCENT = 80;
 // Averages can't promise that nothing is ever late.
 export const MOST_PERCENT = 99.9;
@@ -33,6 +34,8 @@ export interface GoalResult {
   inTime: number;
   late: number;
   lost: number;
+  // What a short burst could fill up, when that is more than what goes wrong here.
+  tight: string | null;
 }
 
 // How far a run can be off, from the comparison with every request followed:
@@ -87,7 +90,8 @@ export function checkGoal(frames: Frame[], graph: SimGraph, { percent, ms }: Goa
     );
   };
   const done = { early: 0, inTime: 0, latest: 0 };
-  let burst = 0;
+  const bursts = new Map<string, number>();
+  const unsure = (id: string, amount: number) => bursts.set(id, (bursts.get(id) ?? 0) + amount);
   for (const { nodes, totals } of frames) {
     sent += totals.generated;
     if (!(totals.goodput > 0)) continue;
@@ -103,15 +107,17 @@ export function checkGoal(frames: Frame[], graph: SimGraph, { percent, ms }: Goa
     );
     // The part of the requests that goes through something nearly full.
     let busy = 0;
-    let tips = 0;
+    let tips = { id: "", part: 0 };
     for (const node of waits) {
       const { offered = 0, utilization = 0 } = nodes[node.id] ?? {};
       const part = Math.min(1, offered / totals.generated);
       if (utilization >= NEARLY_FULL) busy = Math.max(busy, part);
-      if (utilization >= NEARLY_FULL && utilization < FULL && givesUp(node, nodes[node.id])) tips = Math.max(tips, part);
-      burst += totals.goodput * part * spilled(node, utilization) * SPILLED_OFF;
+      if (utilization >= NEARLY_FULL && utilization < FULL && givesUp(node, nodes[node.id]) && part > tips.part) {
+        tips = { id: node.id, part };
+      }
+      unsure(node.id, totals.goodput * part * spilled(node, utilization) * SPILLED_OFF);
     }
-    burst += totals.goodput * tips;
+    if (tips.part > 0) unsure(tips.id, totals.goodput * tips.part);
     const within = (factor: number, busyFactor: number) =>
       (1 - busy) * shareWithin(times, ms * factor) + (busy > 0 ? busy * shareWithin(times, ms * busyFactor) : 0);
     done.early += totals.goodput * within(1 / TIMES_OFF, 1 / BUSY_TIMES_OFF);
@@ -122,9 +128,13 @@ export function checkGoal(frames: Frame[], graph: SimGraph, { percent, ms }: Goa
   const lost = Math.max(0, 1 - answered / sent);
   const inTime = Math.min(done.inTime / sent, 1 - lost);
   const lostOff = graph.edges.some(({ timeoutMs }) => timeoutMs > 0) ? GIVEN_UP_OFF : LOST_OFF;
-  const off = LEAST_OFF + lostOff * lost + burst / sent;
+  const off = LEAST_OFF + lostOff * lost;
+  // Bursts only ever lose more than an average does.
+  const [tightest] = [...bursts].sort((a, b) => b[1] - a[1]);
+  const burst = [...bursts.values()].reduce((sum, amount) => sum + amount, 0) / sent;
   const needed = percent / 100;
   const verdict =
-    done.early / sent - off >= needed ? "met" : done.latest / sent + off < needed ? "missed" : "close";
-  return { verdict, inTime, late: Math.max(0, 1 - lost - inTime), lost };
+    done.early / sent - off - burst >= needed ? "met" : done.latest / sent + off < needed ? "missed" : "close";
+  const tight = tightest && burst > 1 - inTime ? tightest[0] : null;
+  return { verdict, inTime, late: Math.max(0, 1 - lost - inTime), lost, tight };
 }

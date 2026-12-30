@@ -178,6 +178,54 @@ export function* keepsUp(
   return !isBehind(lines.at(-1)!, lines.at(-11)!, outages.length > 0);
 }
 
+// The same design with another size for one component. More copies of a worker need
+// as many partitions to read from.
+export function withSize(graph: SimGraph, all: SimGraph, id: string, key: SizeKey, value: number): SimGraph {
+  const few = isCopies(key) ? new Set(tooFewPartitions(id, all, value)) : new Set();
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) =>
+      node.id === id ? sized(node, key, value) : few.has(node) ? { ...node, partitions: value } : node,
+    ),
+  };
+}
+
+// The smallest size that works, or null when none does. `fine` is how close it gets,
+// as a part of the size there is now.
+export function* searchSmallest(
+  key: SizeKey,
+  found: SimNode,
+  works: (value: number) => Work<boolean>,
+  most = Infinity,
+  fine = 0.02,
+): Work<number | null> {
+  const now = key === "maxInstances" ? mostCopies(found) : found[key];
+  // Copies without a partition do nothing yet.
+  const start = isCopies(key) ? Math.min(now, found.useful) : now;
+  const whole = key !== "capacity";
+  const smallest = isCopies(key) ? 1 : Math.max(whole ? 1 : 0, start * fine);
+  const middleOf = (low: number, high: number) =>
+    whole ? Math.floor((low + high) / 2) : (low + high) / 2;
+  if (start >= most) return null;
+  let low = start;
+  let high = Math.min(start * 2, most);
+  while (!(yield* works(high))) {
+    if (high >= most) return null;
+    low = high;
+    high = Math.min(high * 2, most);
+    if (high >= start * LARGEST) return null;
+  }
+  while (high - low > smallest) {
+    const middle = middleOf(low, high);
+    if (yield* works(middle)) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
+// A size people would type, and no smaller.
+export const sizeUp = (key: SizeKey, value: number) => (isCopies(key) || value < 10 ? Math.ceil(value) : roundUp(value));
+
 // The capacity or number of copies at which a component stops losing requests
 // or answering too late, found by running the engine again. Null when no size does it.
 export function* searchSize(
@@ -195,38 +243,11 @@ export function* searchSize(
   const part = relevantTo(watch, graph, outages.map((outage) => outage.id));
   const inPart = new Set(part.nodes.map((node) => node.id));
   const order = ordered.order.filter((each) => inPart.has(each));
-  function* works(value: number): Work<boolean> {
-    // More copies of a worker need as many partitions to read from.
-    const few = isCopies(key) ? new Set(tooFewPartitions(id, graph, value)) : new Set();
-    const nodes = part.nodes.map((node) =>
-      node.id === id ? sized(node, key, value) : few.has(node) ? { ...node, partitions: value } : node,
-    );
-    return yield* keepsUp({ ...part, nodes }, order, [watch], profile, outages);
-  }
+  const works = (value: number) =>
+    keepsUp(withSize(part, graph, id, key, value), order, [watch], profile, outages);
   const found = graph.nodes.find((node) => node.id === id)!;
-  const now = key === "maxInstances" ? mostCopies(found) : found[key];
-  // Copies without a partition do nothing yet.
-  const start = isCopies(key) ? Math.min(now, found.useful) : now;
-  const whole = key !== "capacity";
-  const smallest = isCopies(key) ? 1 : Math.max(whole ? 1 : 0, start * 0.02);
-  const middleOf = (low: number, high: number) =>
-    whole ? Math.floor((low + high) / 2) : (low + high) / 2;
-  if (start >= most) return null;
-  let low = start;
-  let high = Math.min(start * 2, most);
-  while (!(yield* works(high))) {
-    if (high >= most) return null;
-    low = high;
-    high = Math.min(high * 2, most);
-    if (high >= start * LARGEST) return null;
-  }
-  while (high - low > smallest) {
-    const middle = middleOf(low, high);
-    if (yield* works(middle)) high = middle;
-    else low = middle;
-  }
-  const roomy = high * ROOM_TO_SPARE;
-  return Math.min(most, isCopies(key) || roomy < 10 ? Math.ceil(roomy) : roundUp(roomy));
+  const high = yield* searchSmallest(key, found, works, most);
+  return high === null ? null : Math.min(most, sizeUp(key, high * ROOM_TO_SPARE));
 }
 
 export const findSize = (...args: Parameters<typeof searchSize>) =>

@@ -111,7 +111,7 @@ export function partitionsFor(graph: SimGraph, id: string, patch: Roomier, nameO
   }));
 }
 
-function roomText(name: string, config: SimNode, patch: Roomier) {
+export function roomText(name: string, config: SimNode, patch: Roomier) {
   const [[key, size]] = Object.entries(patch) as [keyof Roomier, number][];
   // It already has the copies, and only its queue has to change.
   if (size === config[key]) return { text: "", short: "" };

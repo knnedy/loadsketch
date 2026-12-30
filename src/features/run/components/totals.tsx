@@ -2,21 +2,42 @@
 
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
-import { useComparison, useRun } from "../run-provider";
+import { partsOf } from "@/lib/simulation/goal-text";
+import { resultOf, useComparison, useGoal, useRun } from "../run-provider";
 
 const percent = (share: number) =>
   `${share < 1 ? Math.min(99.9, Math.floor(share * 1000) / 10) : 100}%`;
 
 const whole = (value: number) => formatRateCompact(Math.round(value));
 
+interface Figure {
+  name: string;
+  sign?: string;
+  now: string;
+  was?: string;
+  hot?: boolean;
+}
+
 // The whole run in three figures. The first two also name the colours. After a
 // change there are the same figures from before it.
-export function useFigures() {
+export function useFigures(): Figure[] {
   const { answered, lost } = useRun((s) => s.findings);
   const summary = useRun((s) => s.run.summary);
   const before = useComparison()?.before;
+  const goal = useGoal();
   // Without any requests there is nothing to count.
   if (!summary?.generated) return [];
+  if (goal) {
+    const now = partsOf(goal.result);
+    const then = before && resultOf(before.run, goal.goal);
+    const was = then ? partsOf(then) : undefined;
+    const { verdict } = goal.result;
+    return [
+      { name: "in time", sign: "var(--answered)", now: now.inTime, was: was?.inTime, hot: verdict === "missed" },
+      { name: "too late", sign: "var(--warm-fill)", now: now.late, was: was?.late },
+      { name: "lost", sign: "var(--hot-fill)", now: now.lost, was: was?.lost },
+    ];
+  }
   const slowest = (latency?: { p99: number } | null) => (latency ? formatLatency(latency.p99) : "–");
   return [
     { name: "answered", sign: "var(--answered)", now: percent(answered), was: before && percent(before.answered) },

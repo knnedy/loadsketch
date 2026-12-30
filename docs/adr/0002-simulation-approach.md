@@ -323,12 +323,14 @@ to the database.
 - What is lost can be off by a tenth, or by half when callers give up, and always by one in 2,000.
 - From 90% busy, bursts decide how long a line gets. Times can be off by 3 there. The part that finds the
   line full comes from the formula for one line with random arrivals, times 1.5.
+- What bursts could fill up only counts against "met". An average can't be missed because of them, and the
+  result names the component (`tight`), so the screen can say where there is little room to spare.
 - Nearly full, with callers that give up, one burst can keep a component down. So all
   that goes through it then counts as unsure.
 
 The margins were chosen by comparing with the reference. On the 62 designs of `/numbers`, 96 goals each, no verdict is
-wrong and 18% are too close. On 480 designs made at random, most of them nearly full or past it, none of 23,040 is wrong
-and 20% are too close. The last 120 of those were made after the margins were set. `goals.test.ts` makes 14 more.
+wrong and 15% are too close. On 480 designs made at random, most of them nearly full or past it, none of 23,040 is wrong
+and 17% are too close. The last 120 of those were made after the margins were set. `goals.test.ts` makes 14 more.
 
 The random designs also found a fault. A server with a limit on requests at once made the wait for a
 busy component behind it disappear, so its slowest 5% showed 204 ms where the reference has 437. The line there was
