@@ -4,6 +4,9 @@ import { cards, expect, openExample, test } from "./test";
 // Small screens have a button of their own for it.
 const shape = (page: Page) => page.getByTitle("What happens to traffic").filter({ visible: true });
 
+// About a second, but several browsers at once share the processor.
+const WORKING_OUT = { timeout: 30_000 };
+
 test("a design is built and kept without an account", async ({ page }) => {
   await page.goto("/design");
   await expect(page.getByText("What are you designing?")).toBeVisible();
@@ -37,7 +40,7 @@ test("a spike shows what breaks first", async ({ page }) => {
   await page.getByRole("button", { name: "Find the right size" }).click();
   // Most of what gets there writes, so only one of the three is a way out.
   const ways = page.getByRole("dialog");
-  await expect(ways).toContainText("Only one of these is enough for PostgreSQL");
+  await expect(ways).toContainText("Only one of these is enough for PostgreSQL", WORKING_OUT);
   await expect(ways).toContainText("63% of what it gets writes");
   await expect(ways.getByRole("button")).toHaveCount(1);
   await ways.getByRole("button", { name: /^A bigger machine/ }).click();
@@ -53,7 +56,7 @@ test("a cache can be put in front of a full database, and taken away again", asy
   const results = page.getByRole("region", { name: "Results" });
   await expect(results).toContainText("Supabase runs out of room", { timeout: 15_000 });
   await results.getByRole("button", { name: "Find the right size" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Any of these is enough for Supabase");
+  await expect(page.getByRole("dialog")).toContainText("Any of these is enough for Supabase", WORKING_OUT);
   await page.getByRole("button", { name: /^A cache in front of it/ }).click();
   await expect(cards(page)).toHaveCount(7);
   await expect(results).toContainText("Everything keeps up");
@@ -61,6 +64,27 @@ test("a cache can be put in front of a full database, and taken away again", asy
   await results.getByRole("button", { name: "Undo" }).click();
   await expect(cards(page)).toHaveCount(6);
   await expect(results).toContainText("Supabase runs out of room");
+});
+
+test("the results say how the numbers are made", async ({ page, context }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: "Open the results" }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  await results.getByRole("button", { name: /^More/ }).click();
+  await results.getByRole("button", { name: "How this is worked out" }).click();
+  const opened = context.waitForEvent("page");
+  await results.getByRole("link", { name: "How the numbers are made" }).click();
+  const numbers = await opened;
+  // The run goes on where it was.
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  const same = numbers.getByRole("region", { name: "The same run, worked out both ways" });
+  await expect(same).toContainText("3× the traffic");
+  await same.getByText("The cache fails").click();
+  await expect(same).toContainText("The cache is down");
+  await expect(same.getByRole("listitem")).toHaveCount(4);
+  await numbers.getByRole("button", { name: /^Show all/ }).click();
+  await expect(numbers.getByRole("link", { name: /^Slack/ })).toHaveAttribute("href", /^https:/);
 });
 
 test("a load balancer leaves out a server that is down", async ({ page }) => {
@@ -232,7 +256,7 @@ test("traffic is dragged in the run bar, and one undo takes it back", async ({ p
 
   // More room for the database moves the breaking point.
   await page.getByRole("button", { name: "Find the right size" }).click();
-  await page.getByRole("button", { name: /^A bigger machine/ }).click();
+  await page.getByRole("button", { name: /^A bigger machine/ }).click(WORKING_OUT);
   await expect(amount).not.toHaveAccessibleDescription("It can take 3.7K/s.");
 });
 

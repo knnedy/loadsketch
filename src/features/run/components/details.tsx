@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import { Disclosure, Figures } from "@/components/controls";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { formatLatency } from "@/lib/simulation/latency-display";
@@ -147,14 +148,20 @@ export function Details() {
       <Numbers />
       <Disclosure title="How this is worked out">
         <p className="text-sm leading-4.5 text-pretty text-muted-foreground">
-          The run is simulated in steps of 0.1 seconds with average traffic, so
-          read it as the shape of a failure and not a forecast. Capacities are
-          assumptions until you set them. Response times are estimates for the
-          requests that were answered: each component works on capacity × time
-          per request at once, and components are slow independently of each
-          other. Waiting only adds time where there is a waiting line.
+          The run moves average traffic through your design in steps of 0.1
+          seconds, so read it as the shape of a failure and not a forecast.
+          Sizes are assumptions until you set them. Response times are estimates,
+          for the requests that were answered.
           {looped && " Work that goes round a loop arrives one step later."}
         </p>
+        {/* In a new tab, because a run is lost when you leave it. */}
+        <a
+          href="/numbers"
+          target="_blank"
+          className="mt-3 flex w-fit items-center gap-1 text-sm font-medium underline decoration-(--line) underline-offset-3 hover:decoration-foreground">
+          How the numbers are made
+          <ArrowUpRight aria-hidden className="size-4 text-muted-foreground" />
+        </a>
       </Disclosure>
     </>
   );

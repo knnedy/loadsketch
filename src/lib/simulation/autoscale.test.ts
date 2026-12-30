@@ -4,7 +4,6 @@ import type { LoadProfile } from "./load-profile";
 import { resolveGraph, type NodeOverrides } from "./presets";
 import { findingsOf } from "./findings";
 import { findSize, recordRun, sizesToTry } from "./recording";
-import { simulateRequests } from "./reference/discrete-event";
 
 const graphOf = (rps: number, overrides: NodeOverrides = {}) =>
   resolveGraph({
@@ -147,17 +146,5 @@ describe("a component that adds copies by itself", () => {
     expect(small.keys).toEqual(["maxInstances", "instances"]);
     expect(small.sizes[0]).toBeGreaterThanOrEqual(6);
     expect(explain(step(3), { startupS: 300 }).why).toContain("No new copy was ready before the end.");
-  });
-
-  it("loses about as much as when every request is followed", () => {
-    for (const [factor, startupS] of [[3, 30], [5, 30], [3, 60]]) {
-      const { summary } = play(200, step(factor), { startupS }).run;
-      const real = simulateRequests(graphOf(200, { startupS }), {
-        seconds: 300,
-        seed: 5,
-        loadAt: (second) => (second >= 60 ? factor : 1),
-      });
-      expect(Math.abs(summary!.successRate - real.successRate)).toBeLessThan(0.05);
-    }
   });
 });

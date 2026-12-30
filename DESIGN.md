@@ -80,6 +80,8 @@ and **Stop** goes back to the design.
 - **When everything keeps up,** the next question is how much more it can take. "Find its
   limit" plays traffic climbing until something is full, stops there, and only then gives
   the answer. The list says what would run out next, and how much traffic reaches it.
+- **How the numbers are made** is a page of its own (`/numbers`). It leads with evidence: the same run
+  worked out both ways, drawn over each other. What is off and what is left out is said as plainly.
 - **"Break it"** is a word on the card's bar, not a sign, because breaking things is what a run is for. It
   opens the ways with a line on what each does: lose one copy, slow it down, take it down. The
   right-click menu and the settings have the same ones. Slow is amber and down is red.

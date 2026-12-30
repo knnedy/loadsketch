@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand, Mark } from "@/components/brand";
 import { button, primary, secondary } from "@/components/buttons";
 import { dots } from "@/components/diagram-preview";
+import { SiteFooter } from "@/components/site-footer";
 import { ThemeButton } from "@/components/theme-button";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { LiveStage } from "@/features/home/components/live-stage";
@@ -85,20 +86,7 @@ export default async function Home() {
           </div>
         </section>
       </main>
-      <footer>
-        <div className="mx-auto flex max-w-440 flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-6 text-sm leading-5 text-pretty text-muted-foreground sm:px-8">
-          <p>
-            Runs model average traffic, not single requests, so treat the
-            numbers as estimates.
-          </p>
-          <p>
-            Made by{" "}
-            <a href={SITE.author.url} className="font-medium text-foreground underline decoration-(--line) underline-offset-3 hover:decoration-foreground">
-              {SITE.author.name}
-            </a>
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

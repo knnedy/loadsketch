@@ -5,7 +5,7 @@ test("the running example opens in the canvas with what was changed", async ({ p
   await expect(cards(page)).toHaveCount(8);
   const open = page.getByRole("link", { name: "Open this one" });
   await page.getByRole("button", { name: "Find the right size" }).click({ timeout: 30_000 });
-  await page.getByRole("button", { name: /^Read copies/ }).click();
+  await page.getByRole("button", { name: /^Read copies/ }).click({ timeout: 30_000 });
   await open.click();
   await expect(page).toHaveURL(/\/design$/);
   await expect(page.getByText("URL shortener").first()).toBeVisible();

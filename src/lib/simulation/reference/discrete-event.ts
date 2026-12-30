@@ -14,6 +14,8 @@ export interface ReferenceResult {
   p50: number;
   p95: number;
   p99: number;
+  // How many got their answer in each second.
+  answered: number[];
   events: number;
 }
 
@@ -152,6 +154,7 @@ export function simulateRequests(
   let generated = 0;
   let succeeded = 0;
   let events = 0;
+  const answered = new Array<number>(seconds).fill(0);
   const latencies: number[] = [];
   const slowOf = (id: string) =>
     outages.find((outage) => outage.id === id && now >= outage.from && now < outage.until)?.slow ?? 1;
@@ -379,6 +382,7 @@ export function simulateRequests(
         if (!counted) return;
         if (!ok) return;
         succeeded += 1;
+        answered[Math.min(seconds - 1, Math.floor(now))] += 1;
         latencies.push((now - born) * 1000);
       });
       agenda.add(now + exponential(1 / rate), next);
@@ -438,6 +442,7 @@ export function simulateRequests(
     p50: at(0.5),
     p95: at(0.95),
     p99: at(0.99),
+    answered,
     events,
   };
 }

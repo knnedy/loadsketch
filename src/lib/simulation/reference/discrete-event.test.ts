@@ -6,10 +6,29 @@ import type { Outage } from "../run-settings";
 import { createState, step } from "../step";
 import { summarizeRun } from "../summary";
 import type { Frame } from "../types";
+import { loadFactorAt, STEADY, TICKS_PER_SECOND, type LoadProfile } from "../load-profile";
 import { simulateRequests } from "./discrete-event";
 
 const SECONDS = 300;
 const WARMUP = 30;
+
+interface Result {
+  successRate: number;
+  p50?: number;
+  p95?: number;
+  p99?: number;
+}
+// Everything compared here is kept, for the page that says how close we get.
+const seen = new Map<string, { about: string; name: string; ours: Result; each: Result }>();
+const digits = (value: number, count: number) => Number(value.toFixed(count));
+const tidy = ({ successRate, p50, p95, p99 }: Result, times: boolean): Result => ({
+  successRate: digits(successRate, 4),
+  ...(times && { p50: digits(p50!, 1), p95: digits(p95!, 1), p99: digits(p99!, 1) }),
+});
+function saw(about: string, name: string, ours: Result, each: Result) {
+  const times = !!ours.p50 && !!each.p50;
+  seen.set(`${about}: ${name}`, { about, name, ours: tidy(ours, times), each: tidy(each, times) });
+}
 
 function single(
   rps: number,
@@ -54,7 +73,7 @@ function flow(input: GraphInput) {
   }
   const summary = summarizeRun(frames, graph);
   if (!summary) throw new Error("The run produced no summary.");
-  return { successRate: summary.successRate, latency: summary.latency };
+  return { successRate: summary.successRate, latency: summary.latency, ...summary.latency };
 }
 
 const within = (actual: number, expected: number, share: number) =>
@@ -91,8 +110,10 @@ describe("the average-flow engine agrees with the reference", () => {
       single(50, { latencyMs: 100, failRate: 0.3 }, { retries: 3 }),
     ],
     ["a retry storm", single(120, { latencyMs: 100, buffer: 20 }, { retries: 3 })],
-  ])("on success rate: %s", (_, input) => {
-    const difference = flow(input).successRate - requests(input).successRate;
+  ])("on success rate: %s", (name, input) => {
+    const [ours, each] = [flow(input), requests(input)];
+    saw("load", name, ours, each);
+    const difference = ours.successRate - each.successRate;
     expect(Math.abs(difference)).toBeLessThan(0.02);
   });
 
@@ -117,9 +138,11 @@ describe("the average-flow engine agrees with the reference", () => {
       single(120, { latencyMs: 100, buffer: 20 }, { retries: 3 }),
       0.2,
     ],
-  ])("on latency: %s", (_, input, share) => {
-    const estimate = flow(input).latency!;
+  ])("on latency: %s", (name, input, share) => {
+    const ours = flow(input);
+    const estimate = ours.latency!;
     const measured = requests(input);
+    saw("load", name, ours, measured);
     within(estimate.p50, measured.p50, share);
     within(estimate.p95, measured.p95, share);
   });
@@ -176,9 +199,10 @@ describe("slow calls keep a server busy, and callers give up", () => {
     ["retries keep a database down that had room", behind(70, {}, { latencyMs: 100, capacity: 80, buffer: 1000 }, { timeoutMs: 150, retries: 3 })],
     ["slow functions, below their limit", behind(150, { atOnce: 0 }, { latencyMs: 500, atOnce: 100, buffer: 0 })],
     ["slow functions, above their limit", behind(400, { atOnce: 0 }, { latencyMs: 500, atOnce: 100, buffer: 0 })],
-  ])("the engine agrees: %s", (_, input) => {
+  ])("the engine agrees: %s", (name, input) => {
     const estimate = flow(input);
     const measured = requests(input);
+    saw("calls", name, estimate, measured);
     expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.025);
     if (measured.succeeded === 0) return;
     within(estimate.latency!.p50, measured.p50, 0.15);
@@ -217,9 +241,10 @@ describe("a server can't have more calls waiting than it has places", () => {
       full([["api", { atOnce: 150 }], db, ["slow", { latencyMs: 60 }]], [["client", "api"], ["api", "db"], ["api", "slow"]]),
     ],
     ["only half of them call it", full([["api", { atOnce: 80 }], halfDb], [["client", "api"], ["api", "db", { share: 0.5 }]])],
-  ])("the engine agrees: %s", (_, input) => {
+  ])("the engine agrees: %s", (name, input) => {
     const estimate = flow(input);
     const measured = simulateRequests(resolveGraph(input), { seconds: 90, warmupSeconds: WARMUP, seed: 7 });
+    saw("full", name, estimate, measured);
     expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.02);
     within(estimate.latency!.p50, measured.p50, 0.1);
     within(estimate.latency!.p95, measured.p95, 0.1);
@@ -275,9 +300,11 @@ describe("some requests are much faster than others", () => {
         [["client", "api", { retries: 3, backoffMs: 500 }]],
       ),
     ],
-  ])("the engine agrees on %s", (_, input) => {
-    const estimate = flow(input).latency!;
+  ])("the engine agrees on %s", (name, input) => {
+    const ours = flow(input);
+    const estimate = ours.latency!;
     const measured = requests(input);
+    saw("groups", name, ours, measured);
     within(estimate.p50, measured.p50, 0.1);
     within(estimate.p95, measured.p95, 0.1);
     within(estimate.p99, measured.p99, 0.1);
@@ -305,13 +332,14 @@ describe("a load balancer stops using a server that is down", () => {
     ["it notices in 45 seconds and waits longer to go back", servers(500, 45, 135)],
     ["the one that is left is overloaded", servers(70, 15, 15)],
     ["nobody takes over", servers(500, 15, 15, false)],
-  ])("the engine agrees when %s", (_, input) => {
+  ])("the engine agrees when %s", (name, input) => {
     const graph = resolveGraph(input);
     const { summary } = recordRun(graph, { kind: "constant" }, outages);
     const runs = Array.from({ length: 16 }, (_, seed) =>
       simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
     );
     const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
+    saw("balancer", name, { successRate: summary!.successRate }, { successRate: measured });
     expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.01);
   });
 });
@@ -338,25 +366,29 @@ describe("a cache goes down and comes back empty", () => {
     ["the database is too small until it is full again", shop({}, { capacity: 100 })],
     ["filling is slow, because the database fails most of it", shop({ items: 8000 }, { capacity: 50 })],
     ["callers try again and make it worse", shop({}, { capacity: 100 }, { retries: 2 })],
-  ])("the engine agrees when %s", (_, input) => {
+  ])("the engine agrees when %s", (name, input) => {
     const graph = resolveGraph(input);
     const { summary } = recordRun(graph, { kind: "constant" }, outages);
     const runs = Array.from({ length: 3 }, (_, seed) =>
       simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
     );
     const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
+    saw("cache", name, { successRate: summary!.successRate }, { successRate: measured });
     expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.02);
   });
 });
 
+const loadOf = (load: LoadProfile) => (second: number) => loadFactorAt(load, Math.floor(second * TICKS_PER_SECOND));
+
 // The average of several runs, because it depends on when the checks happen to come.
-function agree(input: GraphInput, outages: Outage[] = [], runs = 6, most = 0.02) {
+function agree(about: string, name: string, input: GraphInput, outages: Outage[] = [], runs = 6, most = 0.02, load = STEADY) {
   const graph = resolveGraph(input);
-  const { summary } = recordRun(graph, { kind: "constant" }, outages);
+  const { summary } = recordRun(graph, load, outages);
   const measured = Array.from({ length: runs }, (_, seed) =>
-    simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
+    simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages, loadAt: loadOf(load) }),
   );
   const rate = measured.reduce((sum, run) => sum + run.successRate, 0) / runs;
+  saw(about, name, { successRate: summary!.successRate }, { successRate: rate });
   expect(Math.abs(summary!.successRate - rate)).toBeLessThan(most);
 }
 
@@ -391,7 +423,7 @@ describe("some copies go down", () => {
     ["the others are overloaded", servers({ capacity: 60, latencyMs: 50 }), lost(1)],
     ["only one is left", servers({ capacity: 100 }), lost(2)],
     ["they are copies of a cache", cached, lost(1)],
-  ])("the engine agrees when %s", (_, input, outages) => agree(input, outages));
+  ])("the engine agrees when %s", (name, input, outages) => agree("copies", name, input, outages));
 });
 
 describe("a component gets slow for a while", () => {
@@ -414,7 +446,7 @@ describe("a component gets slow for a while", () => {
     ["its callers fill up first", chain(200, { atOnce: 20, buffer: 0 }, {}), slow("db", 5)],
     ["callers give up", chain(100, {}, {}, { timeoutMs: 500 }), slow("db", 3)],
     ["the server itself is slow", chain(200, {}, {}), slow("api", 8)],
-  ])("the engine agrees when %s", (_, input, outages) => agree(input, outages));
+  ])("the engine agrees when %s", (name, input, outages) => agree("slow", name, input, outages));
 });
 
 // One that is far too small refuses more writes than reads. The engine treats them alike.
@@ -438,5 +470,87 @@ describe("copies of a database only share the reading", () => {
     ["a cache already answered most of the reading", replicated(0.9, 3, 900, 0.8), []],
     ["the cache goes down", replicated(0.9, 3, 350, 0.8), [{ id: "cache", from: 60, until: 120 }]],
     ["a copy goes down", replicated(0.9, 3, 200), [{ id: "db", from: 60, until: 160, copies: 1 }]],
-  ])("the engine agrees when %s", (_, input, outages) => agree(input, outages, 3, 0.035));
+  ])("the engine agrees when %s", (name, input, outages) => agree("database", name, input, outages, 3, 0.035));
+});
+
+describe("copies are added when traffic grows", () => {
+  const growing = (startupS: number): GraphInput => ({
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps: 200 } },
+      { id: "api", preset: "compute", overrides: { capacity: 100, instances: 3, latencyMs: 50, buffer: 511, maxInstances: 20, startupS } },
+    ],
+    edges: [{ id: "e", source: "client", target: "api", mode: "sync" }],
+  });
+
+  it.each([
+    ["three times the traffic", growing(30), 3],
+    ["five times the traffic", growing(30), 5],
+    ["new copies take a minute", growing(60), 3],
+  ])("the engine agrees with %s", (name, input, factor) =>
+    agree("scaling", name, input, [], 3, 0.05, { kind: "step", startS: 60, factor }));
+});
+
+// The same five minutes both ways, second by second.
+describe("the page about the numbers", () => {
+  const client = (rps: number) => ({ id: "client", preset: "client" as const, overrides: { rps } });
+  const api = (overrides: NodeOverrides, id = "api") => ({ id, preset: "compute" as const, overrides: { capacity: 200, buffer: 100, latencyMs: 20, ...overrides } });
+  const db = (overrides: NodeOverrides) => ({ id: "db", preset: "database" as const, overrides: { capacity: 400, latencyMs: 20, buffer: 100, ...overrides } });
+  const link = (source: string, target: string): EdgeInput => ({ id: `${source}-${target}`, source, target, mode: "sync" });
+  const runs: { id: string; input: GraphInput; load?: LoadProfile; outages?: Outage[] }[] = [
+    {
+      id: "spike",
+      input: { nodes: [client(100), api({})], edges: [link("client", "api")] },
+      load: { kind: "spike", startS: 60, durationS: 100, factor: 3 },
+    },
+    {
+      id: "server",
+      input: {
+        nodes: [client(200), { id: "lb", preset: "loadBalancer", overrides: { noticeS: 15, returnS: 15 } }, api({ capacity: 150 }, "a"), api({ capacity: 150 }, "b")],
+        edges: [link("client", "lb"), link("lb", "a"), link("lb", "b")],
+      },
+      outages: [{ id: "a", from: 60, until: 160 }],
+    },
+    {
+      id: "slow",
+      input: { nodes: [client(200), api({ capacity: 1000, atOnce: 100 }), db({})], edges: [link("client", "api"), link("api", "db")] },
+      outages: [{ id: "db", from: 60, until: 160, slow: 5 }],
+    },
+    {
+      id: "cache",
+      input: {
+        nodes: [client(200), api({ capacity: 2000 }), { id: "cache", preset: "cache", overrides: { hitRatio: 0.9, items: 4000 } }, db({ capacity: 100 })],
+        edges: [link("client", "api"), link("api", "cache"), link("cache", "db")],
+      },
+      outages: [{ id: "cache", from: 60, until: 120 }],
+    },
+  ];
+
+  it("shows what was measured here", async () => {
+    const inPairs = (values: number[]) =>
+      Array.from({ length: SECONDS / 2 }, (_, i) => Math.round((values[2 * i] + values[2 * i + 1]) / 2));
+    const played = runs.map(({ id, input, load = STEADY, outages = [] }) => {
+      const graph = resolveGraph(input);
+      const { frames, summary } = recordRun(graph, load, outages);
+      const each = simulateRequests(graph, {
+        seconds: SECONDS,
+        seed: 7,
+        outages,
+        loadAt: loadOf(load),
+      });
+      expect(Math.abs(summary!.successRate - each.successRate), id).toBeLessThan(0.02);
+      return {
+        id,
+        ours: { successRate: digits(summary!.successRate, 4), answered: inPairs(frames.map(({ totals }) => totals.goodput)) },
+        each: { successRate: digits(each.successRate, 4), answered: inPairs(each.answered) },
+      };
+    });
+    // What averages can't show: with nowhere to wait, every small burst loses some.
+    const burst = single(80, { latencyMs: 100, buffer: 0 });
+    const bursts = { ours: digits(flow(burst).successRate, 3), each: digits(requests(burst).successRate, 3) };
+    const lines = (items: object[]) => items.map((item) => `    ${JSON.stringify(item)}`).join(",\n");
+    // After a change to the engine: pnpm vitest run discrete-event -u
+    await expect(
+      `{\n  "designs": [\n${lines([...seen.values()])}\n  ],\n  "runs": [\n${lines(played)}\n  ],\n  "bursts": ${JSON.stringify(bursts)}\n}\n`,
+    ).toMatchFileSnapshot("./agreement.json");
+  });
 });

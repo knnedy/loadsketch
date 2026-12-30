@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** stage 2 is finished. In stage 3, "Break it and fix it", step 17 is done: "Break it" loses a copy, slows a component down or takes it down (`use-break.tsx`, `slow.ts`). Step 18 is done too: a full database gets a list of ways out (`remedies.ts`, `use-fix.tsx`). Next is step 19: one page on how the numbers are made. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** stage 2 is finished. In stage 3, "Break it and fix it", step 17 is done: "Break it" loses a copy, slows a component down or takes it down (`use-break.tsx`, `slow.ts`). Step 18 is done too: a full database gets a list of ways out (`remedies.ts`, `use-fix.tsx`). Step 19 is done: `/numbers` says how the numbers are made (`src/features/numbers`). Stage 3 ends here. The user has no people to try it, so that part of the plan is dropped, and stage 4 gets its own plan next. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 

@@ -297,3 +297,11 @@ tries each way by itself, by running the engine again (`src/lib/simulation/remed
 - DynamoDB, Cosmos DB, Firestore and BigQuery have no machines to choose, so theirs is a higher limit.
 
 Tests apply each way to the templates that fill a database, and the problem has to be gone.
+
+## The page about the numbers, December 2026
+
+`/numbers` shows how close the engine and the reference are, and is linked from the results. The
+numbers on it are written by the tests themselves, to `src/lib/simulation/reference/agreement.json`,
+and those tests fail when the file no longer fits. After a change to the engine, run
+`pnpm vitest run discrete-event -u` and read what changed. What we leave out is on the page
+too, so a change here belongs there as well (`src/app/numbers/page.tsx`).

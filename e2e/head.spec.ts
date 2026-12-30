@@ -16,6 +16,10 @@ test("search engines find the public pages and only those", async ({ page, reque
   await expect(page).toHaveTitle("Design a system | Loadsketch");
   expect(await head('link[rel="canonical"]', "href")).toMatch(/\/design$/);
 
+  await page.goto("/numbers");
+  await expect(page).toHaveTitle("How the numbers are made | Loadsketch");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("/numbers");
+
   await page.goto("/sign-in");
   await expect(page).toHaveTitle("Sign in | Loadsketch");
   expect(await head('meta[name="robots"]')).toContain("noindex");
