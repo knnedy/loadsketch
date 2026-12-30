@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { cards, expect, openExample, test } from "./test";
+import { cards, everywhere, expect, openExample, test } from "./test";
 
 async function linkTo(page: Page) {
   await page.getByRole("button", { name: "Share", exact: true }).click();
@@ -8,7 +8,7 @@ async function linkTo(page: Page) {
   return field.inputValue();
 }
 
-test("a design is shared without an account, and nothing goes to a server", async ({ page, browser, browserName, context }) => {
+test("a design is shared without an account, and nothing goes to a server", everywhere, async ({ page, browser, browserName, context }) => {
   if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openExample(page, "chat-app", 8);
   const link = await linkTo(page);

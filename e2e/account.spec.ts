@@ -1,6 +1,6 @@
-import { cards, expect, signUp, test } from "./test";
+import { cards, everywhere, expect, signUp, test } from "./test";
 
-test("a project is saved, shared and kept private", async ({ page, browser, browserName, context }) => {
+test("a project is saved, shared and kept private", everywhere, async ({ page, browser, browserName, context }) => {
   if (browserName === "chromium") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   }
@@ -36,7 +36,7 @@ test("a project is saved, shared and kept private", async ({ page, browser, brow
   await stranger.context().close();
 });
 
-test("a password never ends up in the address", async ({ browser }) => {
+test("a password never ends up in the address", everywhere, async ({ browser }) => {
   // Like pressing the button before the page's scripts are there.
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -52,7 +52,7 @@ test("a password never ends up in the address", async ({ browser }) => {
   await context.close();
 });
 
-test("typing is not interrupted when the page is ready", async ({ page }) => {
+test("typing is not interrupted when the page is ready", everywhere, async ({ page }) => {
   let start = () => {};
   const ready = new Promise<void>((resolve) => (start = resolve));
   await page.route("**/*.js*", async (route) => {

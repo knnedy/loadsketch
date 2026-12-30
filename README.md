@@ -105,14 +105,16 @@ pnpm build
 ```
 
 The tests take a few minutes, because they compare the engine with a second one that
-follows every request by itself.
+follows every request by itself. If you didn't change the engine, leave that part out with
+`pnpm test --exclude "src/lib/simulation/reference/**"`.
 
-The browser tests design, run, export, share and save in Chromium, Firefox and WebKit.
+The browser tests all run in Chromium. What can differ between browsers, like copying,
+dragging and downloading, also runs in Firefox and WebKit, which GitHub does for you.
 They create accounts, so give them an empty database of their own:
 
 ```bash
-pnpm exec playwright install
-E2E_DATABASE_URL=postgres://user:password@localhost:5432/loadsketch_tests pnpm test:browser
+pnpm exec playwright install chromium
+E2E_DATABASE_URL=postgres://user:password@localhost:5432/loadsketch_tests pnpm test:browser --project=chromium
 ```
 
 ## How it is built

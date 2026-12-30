@@ -8,7 +8,7 @@ if (!database) throw new Error("Set E2E_DATABASE_URL to an empty database made f
 
 export default defineConfig({
   testDir: "e2e",
-  // GitHub's computers are slower, and two of the tests are long.
+  // GitHub's computers are slower.
   timeout: process.env.CI ? 120_000 : 45_000,
   expect: { timeout: 10_000 },
   // More browsers at once would slow each other down.
@@ -18,8 +18,8 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: devices["Desktop Chrome"] },
-    { name: "firefox", use: devices["Desktop Firefox"] },
-    { name: "webkit", use: devices["Desktop Safari"] },
+    { name: "firefox", use: devices["Desktop Firefox"], grep: /@everywhere/ },
+    { name: "webkit", use: devices["Desktop Safari"], grep: /@everywhere/ },
     { name: "phone", use: devices["iPhone 15"], testMatch: "phone.spec.ts" },
   ].map((project) =>
     project.name === "phone" ? project : { ...project, testIgnore: "phone.spec.ts" },

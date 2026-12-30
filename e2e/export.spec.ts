@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { expect, openExample, test } from "./test";
+import { everywhere, expect, openExample, test } from "./test";
 
 const PNG = [0x89, 0x50, 0x4e, 0x47];
 
-test("a design is saved and copied as a picture", async ({ page, context, browserName }) => {
+test("a design is saved and copied as a picture", everywhere, async ({ page, context, browserName }) => {
   if (browserName === "chromium") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   }

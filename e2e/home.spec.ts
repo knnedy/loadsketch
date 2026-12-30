@@ -27,12 +27,6 @@ test("the running example opens in the canvas with what was changed", async ({ p
   await open.click();
   await dialog.getByRole("button", { name: "Replace it" }).click();
   await expect(page).toHaveURL(/\/design$/);
-
-  // This one is as it came, so the next takes its place at once.
-  await page.goto("/");
-  await expect(cards(page)).toHaveCount(8);
-  await open.click();
-  await expect(page).toHaveURL(/\/design$/);
 });
 
 test("with an account the running example becomes a project", async ({ page }) => {

@@ -22,6 +22,9 @@ export const test = base.extend<{ quiet: void }>({
 
 export { expect };
 
+// Browsers differ here, so these run in all of them. The rest only runs in Chromium.
+export const everywhere = { tag: "@everywhere" };
+
 export const cards = (page: Page) => page.locator(".react-flow__node-component");
 
 export async function openExample(page: Page, id: string, count: number) {
