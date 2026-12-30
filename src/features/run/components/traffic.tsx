@@ -114,7 +114,7 @@ export function Traffic({ tall = false }: { tall?: boolean }) {
   return (
     <Popover.Root>
       <Popover.Trigger title="What happens to traffic" className={`press -mr-1.5 shrink-0 rounded-sm px-1.5 font-medium whitespace-nowrap hover:bg-(--hover) ${tall ? "py-1.5 text-left" : ""}`}>
-        {tall && !climb && <span className="block leading-5 font-semibold">{perSecond(sent)}</span>}
+        {tall && !climb && sent > 0 && <span className="block leading-5 font-semibold">{perSecond(sent)}</span>}
         <span className="flex h-6 items-center gap-1.5">
           {!climb && <Outline load={load} />}
           <span className="first-letter:uppercase">{climb ? "Climbing" : profileLabel(load)}</span>

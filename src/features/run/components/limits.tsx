@@ -53,9 +53,11 @@ export function Limits() {
   const { climb, rising } = useClimb();
   const grows = useRun((s) => [...s.parts.values()].some((node) => node.maxInstances > 0));
   const sources = useRun((s) => sendersIn(s.graph).length);
+  // Until the new ones are there, these are about the design before a change.
+  const old = useRun((s) => s.pending);
   if (!climb?.limits.length || rising) return null;
   return (
-    <div className="border-t px-4 pt-3 pb-4">
+    <div aria-busy={old} className={`border-t px-4 pt-3 pb-4 transition-opacity ${old ? "opacity-50" : ""}`}>
       <h3 className="font-medium">What runs out first</h3>
       <p className="mt-0.5 text-sm leading-4.5 text-muted-foreground">
         Make room at one, and the next becomes the limit.

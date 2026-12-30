@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buildTemplate, templates } from "@/lib/catalog/templates";
 import { fromTopology } from "./from-topology";
-import { atMost, climbOf, climbTo, findLimits, reached, roomFor } from "./limits";
+import { atMost, climbOf, climbTo, findLimits, reached, roomFor, roomToTry } from "./limits";
 import { resolveGraph, type EdgeInput, type NodeInput } from "./presets";
 import { findSize, finish, recordRun, sizesToTry } from "./recording";
 import type { SimGraph } from "./types";
@@ -121,6 +121,18 @@ describe("how much traffic a design can take", () => {
       return limit ? { ...node, ...roomFor(graph, limits, limit, node.id === "worker") } : node;
     });
     expect(climb({ ...graph, nodes: roomier }).limits[0].factor).toBeGreaterThan(limits[0].factor * 1.5);
+  });
+
+  it("tries a database with more traffic than it takes now, but not more than the next one does", () => {
+    const small = { ...shop, nodes: shop.nodes.map((node) => (node.id === "db" ? { ...node, capacity: 100 } : node)) };
+    const { limits } = climb(small);
+    expect(limits.map(({ id, rate }) => [id, Math.round(rate)]).slice(0, 2)).toEqual([["db", 200], ["worker", 300]]);
+    const tried = roomToTry(small, limits, "db");
+    expect(tried.rate).toBeCloseTo(294, 0);
+    const size = findSize("capacity", "db", tried.graph, tried.load)!;
+    const { limits: after } = climb({ ...small, nodes: small.nodes.map((node) => (node.id === "db" ? { ...node, capacity: size } : node)) });
+    expect(after[0]).toMatchObject({ id: "worker" });
+    expect(after[0].rate).toBeGreaterThan(tried.rate);
   });
 
   it("waits for slow retries before it says what arrives", () => {

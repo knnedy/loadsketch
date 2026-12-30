@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** stage 2 is finished. In stage 3, "Break it and fix it", step 17 is done: "Break it" loses a copy, slows a component down or takes it down (`use-break.tsx`, `slow.ts`). Step 18 is done too: a full database gets a list of ways out (`remedies.ts`, `use-fix.tsx`). Step 19 is done: `/numbers` says how the numbers are made (`src/features/numbers`). Stage 3 ends here. The user has no people to try it, so that part of the plan is dropped, and stage 4, "A reason to come back", has an approved plan: first what a walk through the app found (steps 20 and 21), then goals (22 and 23), then challenges (24 to 26). Step 20 is done: a design that no traffic gets into isn't a run (`sendersIn` and `untestedIn` in `graph.ts`), clients that aren't linked no longer count as answered, and the results offer the missing client or link (`entry.ts`). "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** stage 2 is finished. In stage 3, "Break it and fix it", step 17 is done: "Break it" loses a copy, slows a component down or takes it down (`use-break.tsx`, `slow.ts`). Step 18 is done too: a full database gets a list of ways out (`remedies.ts`, `use-fix.tsx`). Step 19 is done: `/numbers` says how the numbers are made (`src/features/numbers`). Stage 3 ends here. The user has no people to try it, so that part of the plan is dropped, and stage 4, "A reason to come back", has an approved plan: first what a walk through the app found (steps 20 and 21), then goals (22 and 23), then challenges (24 to 26). Step 20 is done: a design that no traffic gets into isn't a run (`sendersIn` and `untestedIn` in `graph.ts`), clients that aren't linked no longer count as answered, and the results offer the missing client or link (`entry.ts`). Step 21 is done: a new component follows the last one added when nothing is selected (`followed.ts`), and undo takes back that link first; a run on a phone shows the whole design when it can be read; a new cache goes between a database and what calls it without crossed links (`placeBefore`). "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -216,7 +216,7 @@ Every issue found goes in the stage that will fix it. Details are in
 - [x] "Everything keeps up" was said while messages piled up (`src/lib/simulation/verdict.ts`)
 - [x] A server in front of a full database swung between too much and too little (ADR 2)
 - [x] "Find the right size" only raised the limit of a database, without saying what to buy (stage 3)
-- [ ] "Make room for more" still only raises the limit of a database, without the choices "Find the right size" gives (later)
+- [x] "Make room for more" only raised the limit of a database. It gives the same choices now (`roomToTry` in `limits.ts`)
 
 **Old stage 5, features**
 

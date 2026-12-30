@@ -49,7 +49,10 @@ export const createNodesSlice =
       );
       const wasTracking = cosmeticOnly ? temporal.isTracking : false;
       if (cosmeticOnly && wasTracking) temporal.pause();
-      set({ nodes: changes.applyTo(get().nodes) });
+      const { last } = get();
+      // Choosing another one means that building goes on somewhere else.
+      const other = [...changes].some((c) => c.type === "select" && c.selected && c.id !== last);
+      set({ nodes: changes.applyTo(get().nodes), ...(last && other && { last: null }) });
       if (cosmeticOnly && wasTracking) temporal.resume();
     },
     addComponent: (component, place) => {
@@ -97,20 +100,20 @@ export const createNodesSlice =
           : at,
         ...(group && { parentId: group.id }),
       };
-      set({
-        nodes: [...nodes, placed],
-        edges: [
-          ...edges,
-          ...(after ? [newEdge({ source: after.id, target: id })] : []),
-          ...(before ? [newEdge({ source: id, target: before.id })] : []),
-        ],
-      });
+      const linked = [
+        ...edges,
+        ...(after ? [newEdge({ source: after.id, target: id })] : []),
+        ...(before ? [newEdge({ source: id, target: before.id })] : []),
+      ];
+      if (place.guessed) set({ nodes: [...nodes, placed] });
+      set(place.guessed ? { edges: linked } : { nodes: [...nodes, placed], edges: linked });
       return id;
     },
     putBefore: (component, target, links, size, config) => {
       const id = `${component.id}-${counters.next("node")}`;
       const { nodes, edges } = get();
-      const { nodes: around, at } = placeBefore(nodes, target, size);
+      const callers = edges.filter((edge) => links.includes(edge.id)).map((edge) => edge.source);
+      const { nodes: around, at } = placeBefore(nodes, target, size, callers);
       const { parentId } = nodes.find((node) => node.id === target)!;
       const { id: componentId, label, category } = component;
       const placed: AppNode = {

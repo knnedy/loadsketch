@@ -91,6 +91,7 @@ function Opener({ example, saveCopy }: { example: Example; saveCopy?: SaveCopy }
 }
 
 // Room for the player, with what happened above it where there is no space beside it.
+const LEAST = 0.24;
 const PLAYER = { small: 178, large: 116 };
 
 // Keeps the diagram between the headline and the player at any size.
@@ -109,7 +110,9 @@ function Fit() {
     // In line with the headline.
     const side = width >= 640 ? 32 : 16;
     const box = getNodesBounds(getNodes());
-    const zoom = Math.min((width - 2 * side) / box.width, (bottom - top) / box.height, 1.4);
+    // A window can be too low for all three, and then the diagram goes under the player.
+    const fits = Math.min((width - 2 * side) / box.width, (bottom - top) / box.height, 1.4);
+    const zoom = Math.max(fits, LEAST);
     void setViewport({
       x: side - box.x * zoom + (wide ? 0 : (width - 2 * side - box.width * zoom) / 2),
       y: top + (bottom - top - box.height * zoom) * 0.4 - box.y * zoom,

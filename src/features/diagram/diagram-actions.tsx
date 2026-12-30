@@ -19,6 +19,7 @@ import { arrange, arrangementsFor, type Arrangement } from "@/lib/topology/arran
 import { boundsOf, boxOf, freeSpot, isGroup, spotOutside, type Point } from "@/lib/topology/placement";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { createClipboard } from "./clipboard";
+import { followedIn } from "./store/followed";
 import { useTopologyStoreApi } from "./store/topology-provider";
 import type { NodeConfigPatch } from "./store/types";
 import type { TopologyStore } from "./store/topology-store";
@@ -290,7 +291,8 @@ function createActions(
     const made = new Set(ids);
     const top = topology().nodes.filter((node) => made.has(node.id) && !made.has(node.parentId ?? ""));
     select(top.map((node) => node.id));
-    store.setState({ placed: top.length === 1 ? top[0].id : null });
+    const only = top.length === 1 ? top[0].id : null;
+    store.setState({ placed: only, last: only });
     // Waits for React Flow to measure them.
     setTimeout(() => {
       const pane = paneOf();
@@ -341,8 +343,13 @@ function createActions(
     // Everywhere else a diagram opens whole.
     openSmall: () => tooSmall() && showStart(false),
     isWhole: () => isWhole(),
-    toggleRun: () =>
-      keepWhole(() => store.setState((s) => ({ running: !s.running, showRun: false, library: null }))),
+    toggleRun: () => {
+      keepWhole(() => store.setState((s) => ({ running: !s.running, showRun: false, library: null })));
+      // A phone was at one part of it, and a run is about all of it.
+      if (!phone() || !topology().running) return;
+      select([]);
+      if (!tooSmall()) showAll();
+    },
     toggleResults,
     // The settings and the results go, or come back.
     toggleFocus: () => {
@@ -371,18 +378,14 @@ function createActions(
         componentId: component.id,
         category: component.category,
       });
-      const chosen = topology().nodes.filter((n) => n.selected && isPart(n));
       // Traffic comes first, so it never follows something else.
-      const after =
-        place.after ??
-        (!place.at && chosen.length === 1 && preset !== "client"
-          ? chosen[0].id
-          : undefined);
+      const follows = place.at || preset === "client" ? undefined : followedIn(topology());
+      const after = place.after ?? follows;
       const size = cardOf(preset);
       const first = topology().nodes.length === 0 && !place.at;
-      const id = topology().addComponent(component, { size, at: place.at, after });
+      const id = topology().addComponent(component, { size, at: place.at, after, guessed: !place.after && !!after });
       select([id]);
-      store.setState({ placed: id });
+      store.setState({ placed: id, last: id });
       // Waits for React Flow to measure it.
       setTimeout(() => showNew(id, first), 60);
     },

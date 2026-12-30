@@ -4,13 +4,15 @@ import { Check, CircleAlert, Gauge, LoaderCircle, TriangleAlert } from "lucide-r
 import { primary, secondary } from "@/components/controls";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { formatRateCompact } from "@/lib/simulation/capacity";
-import { reached, type Limit } from "@/lib/simulation/limits";
+import { reached, roomToTry, type Limit } from "@/lib/simulation/limits";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { clock } from "@/lib/simulation/recording";
+import { isPart } from "@/lib/topology/kinds";
 import { useClimb, useMessage, useReadOnly, useRun } from "../run-provider";
 import { isEarly } from "../store/run-store";
 import { useGoTo, useMakeRoom } from "../use-run-actions";
-import { FixButton } from "./fix-button";
+import { hasWays } from "../use-fix";
+import { FixButton, type Fix } from "./fix-button";
 
 const signs = { ok: Check, warm: CircleAlert, hot: TriangleAlert, busy: LoaderCircle, limit: Gauge };
 const inks = { ok: "var(--ok)", warm: "var(--warm)", hot: "var(--hot)", busy: undefined, limit: "var(--primary)" };
@@ -20,7 +22,7 @@ interface Action {
   run: () => void;
   busy?: boolean;
   // Finding a size, which can end in a choice.
-  grow?: { id: string; watch: string };
+  grow?: Fix;
 }
 
 // The next step, wherever the results are shown.
@@ -88,6 +90,12 @@ export function useAnswer(): Reply {
   const makeRoom = useMakeRoom();
   const { climb, rising } = useClimb();
   const climbing = useRun((s) => s.climbing);
+  // A rate it was set to let through is only a number to change.
+  const choice = useTopologyStore((s) => {
+    const full = reached(climb?.limits ?? []).filter(({ kind }) => kind !== "rate").map(({ id }) => id);
+    return s.nodes.find((node) => full.includes(node.id) && isPart(node) && hasWays(node.data))?.id;
+  });
+  const graph = useRun((s) => s.graph);
   const names = useRun((s) => s.names);
   const findLimit = useRun((s) => s.findLimit);
   if ((!summary && pending) || (climb && !climbing)) {
@@ -127,6 +135,10 @@ export function useAnswer(): Reply {
         other: null,
       };
     }
+    // What it found is about the design before this change.
+    if (pending) {
+      return { tone: "busy", title: "Looking for the new limit", why: message?.text ?? "Something changed.", next: null, other: null };
+    }
     if (!first) {
       return {
         tone: "limit",
@@ -140,7 +152,11 @@ export function useAnswer(): Reply {
       tone: "limit",
       title: `Handles up to ${formatRateCompact(first.rate)} requests a second`,
       why: [message?.text, limitText(climb.limits, (id) => names.get(id) ?? "")].filter(Boolean).join(" "),
-      next: readOnly ? null : { label: "Make room for more", run: makeRoom, busy: pending },
+      next: readOnly
+        ? null
+        : choice
+          ? { label: "Make room for more", run: () => {}, grow: { id: choice, room: roomToTry(graph, climb.limits, choice).rate } }
+          : { label: "Make room for more", run: makeRoom },
       other: undoIt,
     };
   }

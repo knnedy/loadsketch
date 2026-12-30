@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { componentCatalog } from "@/lib/catalog/components";
 import { boxOf } from "@/lib/topology/placement";
+import { followedIn } from "./followed";
 import { createTopologyStore } from "./topology-store";
 
 const size = { width: 176, height: 104 };
@@ -32,6 +33,32 @@ describe("placing something new", () => {
     store.temporal.getState().undo();
     expect(get().nodes).toHaveLength(1);
     expect(get().edges).toHaveLength(0);
+  });
+
+  it("takes back only the link when nobody asked for it", () => {
+    const { store, get, box, first } = start();
+    const id = get().addComponent(redis, { size, after: first, guessed: true });
+    expect(get().edges).toMatchObject([{ source: first, target: id }]);
+    store.temporal.getState().undo();
+    expect(get().edges).toHaveLength(0);
+    expect(box(id)).toMatchObject({ x: size.width + 64, y: 0 });
+    store.temporal.getState().undo();
+    expect(get().nodes).toHaveLength(1);
+  });
+
+  it("follows the one that is selected, or else the one added last", () => {
+    const { store, get, first } = start();
+    const second = get().addComponent(redis, { size, after: first });
+    expect(followedIn(get())).toBeUndefined();
+    store.setState({ last: second });
+    expect(followedIn(get())).toBe(second);
+    get().select([first]);
+    expect(followedIn(get())).toBe(first);
+    get().select([first, second]);
+    expect(followedIn(get())).toBeUndefined();
+    get().select([]);
+    store.setState({ nodes: get().nodes.filter((node) => node.id !== second) });
+    expect(followedIn(get())).toBeUndefined();
   });
 
   it("never lands on something else", () => {
@@ -108,6 +135,30 @@ describe("putting something before a component", () => {
     store.temporal.getState().undo();
     expect(get().nodes).toHaveLength(3);
     expect(get().edges).toMatchObject([{ id: link, target: db }]);
+  });
+
+  it("doesn't go under what calls it, where the link would have to run back", () => {
+    const { get, box, first, measure } = start();
+    const db = get().addComponent(redis, { size, at: { x: 240, y: 200 } });
+    measure();
+    get().onConnect({ source: first, target: db, sourceHandle: null, targetHandle: null });
+    const id = get().putBefore(redis, db, [get().edges[0].id], size, {});
+    expect(box(id)).toMatchObject({ x: 240, y: 200 });
+    expect(box(db).x).toBe(240 + size.width + 56);
+  });
+
+  it("leaves what is above or below it where it is", () => {
+    const { get, box, first, measure } = start();
+    const db = get().addComponent(redis, { size, at: { x: 240, y: 0 } });
+    const below = get().addComponent(redis, { size, at: { x: 240, y: 200 } });
+    const further = get().addComponent(redis, { size, at: { x: 540, y: 200 } });
+    measure();
+    get().onConnect({ source: first, target: db, sourceHandle: null, targetHandle: null });
+    const id = get().putBefore(redis, db, [get().edges[0].id], size, {});
+    expect(box(id)).toMatchObject({ x: 240, y: 0 });
+    expect(box(db).x).toBe(240 + size.width + 56);
+    expect(box(below)).toMatchObject({ x: 240, y: 200 });
+    expect(box(further).x).toBe(540 + size.width + 56);
   });
 
   it("makes room when there is none, and moves what comes after along", () => {

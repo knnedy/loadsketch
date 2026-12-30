@@ -63,7 +63,8 @@ and **Stop** goes back to the design.
   more room. The full counts and the method stay closed until someone wants them.
 - **Lost** is every request without an answer, plus messages lost after a hand-off. When
   trying again saved every request, nothing is red.
-- "Find the right size" runs the engine for the smallest size that works, then adds
+- "Find the right size" (for a database "Ways to fix it", and past a limit "Make room
+  for more") runs the engine for the smallest size that works, then adds
   about a third so it isn't left at its limit.
 - **For a database it opens a list,** because there is more than one way: a bigger machine, more
   caching or read copies. What isn't enough stays in the list, under a line, and says why. It uses

@@ -3,14 +3,16 @@
 import { useMemo, useRef } from "react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider";
+import type { NodeConfigPatch } from "@/features/diagram/store/types";
 import type { Target } from "@/lib/simulation/findings";
 import { sendersIn } from "@/lib/simulation/graph";
 import type { SimGraph, SimNode } from "@/lib/simulation/types";
-import { alongWith, reached, roomFor, type Roomier } from "@/lib/simulation/limits";
+import { alongWith, reached, roomFor, type Limit, type Roomier } from "@/lib/simulation/limits";
 import { mostCopies } from "@/lib/simulation/autoscale";
 import { spread } from "@/lib/simulation/traffic";
 import { addsCopies } from "@/lib/simulation/profiles";
 import { isPart } from "@/lib/topology/kinds";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import { inputTextOf, useRun, useRunApi } from "./run-provider";
 
 // Shows a place in the diagram, and the moment something happened there.
@@ -59,17 +61,7 @@ export function useMakeRoom() {
     const { climb, graph, pending, setMessage } = store.getState();
     if (!climb?.limits.length || pending) return;
     const parts = topology.getState().nodes.filter(isPart);
-    const grown = reached(climb.limits).flatMap((limit) => {
-      const node = parts.find(({ id }) => id === limit.id);
-      if (!node) return [];
-      const copies = addsCopies(node.data.componentId, node.data.category);
-      const patch = roomFor(graph, climb.limits, limit, copies);
-      const config = graph.nodes.find(({ id }) => id === limit.id)!;
-      return [
-        { id: node.id, patch, ...roomText(node.data.label, config, patch) },
-        ...partitionsFor(graph, limit.id, patch, nameIn(parts)),
-      ].filter(({ text }) => text);
-    });
+    const grown = growthOf(graph, climb.limits, parts);
     edit("room", () => {
       topology.getState().updateNodeConfigs(new Map(grown.map(({ id, patch }) => [id, patch])));
     });
@@ -80,6 +72,30 @@ export function useMakeRoom() {
       says: new Map(grown.map(({ id, short }) => [id, short])),
     });
   };
+}
+
+type Placed = { id: string; data: TopologyNodeData };
+
+export interface Growth {
+  id: string;
+  patch: NodeConfigPatch;
+  text: string;
+  short: string;
+}
+
+// What gives room to everything that runs out first, except where there is a choice.
+export function growthOf(graph: SimGraph, limits: Limit[], parts: Placed[], except?: string): Growth[] {
+  return reached(limits).flatMap((limit) => {
+    const node = parts.find(({ id }) => id === limit.id);
+    if (!node || node.id === except) return [];
+    const copies = addsCopies(node.data.componentId, node.data.category);
+    const patch = roomFor(graph, limits, limit, copies);
+    const config = graph.nodes.find(({ id }) => id === limit.id)!;
+    return [
+      { id: node.id, patch, ...roomText(node.data.label, config, patch) },
+      ...partitionsFor(graph, limit.id, patch, nameIn(parts)),
+    ].filter(({ text }) => text);
+  });
 }
 
 type Named = { id: string; data: { label: string } };

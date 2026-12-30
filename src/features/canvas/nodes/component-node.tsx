@@ -48,6 +48,7 @@ export const ComponentNode = memo(function ComponentNode({
   const hot = health === "hot";
   const hurt = !hot && isHurt(now);
   const source = preset === "client";
+  const tight = longWord(data.label) > (source ? 8 : 13);
   const copies = now?.copies ?? config?.instances ?? 1;
   const starting = now?.starting ?? 0;
   // The run's own numbers while there is one, and what it is set to otherwise.
@@ -88,12 +89,13 @@ export const ComponentNode = memo(function ComponentNode({
         </div>
       ) : !running ? (
         <>
-          <div className="flex flex-1 items-center gap-2.5">
-            <Tile icon={icon} kind={kind} />
+          {/* A word that doesn't fit gets the room of a smaller logo, not a break. */}
+          <div className={`flex flex-1 items-center ${tight ? "gap-2" : "gap-2.5"}`}>
+            <Tile icon={icon} kind={kind} size={tight ? 24 : 32} />
             <div className="min-w-0 flex-1">
               <div
                 title={data.label}
-                className="line-clamp-2 text-name leading-4 font-semibold break-words">
+                className={`line-clamp-2 leading-4 font-semibold break-words ${longWord(data.label) > (source ? 10 : 15) ? "text-tiny" : "text-name"}`}>
                 {data.label}
               </div>
               <div className="truncate text-tiny leading-4 text-muted-foreground">

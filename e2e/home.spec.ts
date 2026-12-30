@@ -4,7 +4,7 @@ test("the running example opens in the canvas with what was changed", async ({ p
   await page.goto("/");
   await expect(cards(page)).toHaveCount(8);
   const open = page.getByRole("link", { name: "Open this one" });
-  await page.getByRole("button", { name: "Find the right size" }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Ways to fix it" }).click({ timeout: 30_000 });
   await page.getByRole("button", { name: /^Read copies/ }).click({ timeout: 30_000 });
   await open.click();
   await expect(page).toHaveURL(/\/design$/);

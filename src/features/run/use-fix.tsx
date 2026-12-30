@@ -6,16 +6,21 @@ import { useTopologyStoreApi } from "@/features/diagram/store/topology-provider"
 import type { NodeConfigPatch } from "@/features/diagram/store/types";
 import { componentCatalog } from "@/lib/catalog/components";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
+import { roomToTry } from "@/lib/simulation/limits";
 import { addsCopies, isHosted, profileFor } from "@/lib/simulation/profiles";
 import { sizesToTry, type SizeKey } from "@/lib/simulation/recording";
 import { NEW_CACHE, type Remedy } from "@/lib/simulation/remedies";
 import { isEnough, remedyText } from "@/lib/simulation/remedy-text";
 import { isPart } from "@/lib/topology/kinds";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import type { Choice } from "./components/choice-list";
 import { inputTextOf, useRecorder, useRunApi } from "./run-provider";
-import { nameIn, partitionsFor, UNITS, wasNow } from "./use-run-actions";
+import { growthOf, nameIn, partitionsFor, UNITS, wasNow, type Growth } from "./use-run-actions";
 
 const icons = { machine: <Server />, caching: <Layers />, cache: <Layers />, copies: <CopyPlus /> };
+// Where a bigger one is only one of the ways, and the choice is not ours.
+export const hasWays = ({ componentId, category }: TopologyNodeData) =>
+  profileFor(componentId, category).preset === "database";
 const percent = (part: number) => `${Math.round(part * 100)}%`;
 
 // Finds the size at which a component keeps up, and sets it. For a database there
@@ -31,7 +36,7 @@ export function useFix() {
   const say = (text: string, says?: Map<string, string>) =>
     store.getState().setMessage({ text, changed: !!says, input: inputTextOf(topology), says });
 
-  const resize = (id: string, key: SizeKey, found: number) => {
+  const resize = (id: string, key: SizeKey, found: number, more: Growth[]) => {
     const { graph } = store.getState();
     const config = configOf(id);
     if (!config) return;
@@ -40,7 +45,7 @@ export function useFix() {
     const size = enough ? config.instances : found;
     const names = nameIn(parts());
     const copiesNow = key === "instances" || key === "maxInstances" ? { [key]: size } : {};
-    const along = partitionsFor(graph, id, copiesNow, names);
+    const along = [...partitionsFor(graph, id, copiesNow, names), ...more];
     const patch: NodeConfigPatch = {
       [key]: size,
       ...(key === "instances" && scales(config) && { maxInstances: Math.max(size, mostCopies(config)) }),
@@ -73,15 +78,18 @@ export function useFix() {
     );
   };
 
-  const cacheMore = (id: string, remedy: Extract<Remedy, { kind: "cache" | "caching" }>) => {
+  const cacheMore = (id: string, remedy: Extract<Remedy, { kind: "cache" | "caching" }>, more: Growth[]) => {
     const { hits } = remedy;
     if (hits === null) return;
+    const patches = more.map((item) => [item.id, item.patch] as const);
+    const others = more.map((item) => [item.id, item.short] as const);
+    const also = more.map(({ text }) => ` ${text}`).join("");
     if (remedy.kind === "caching") {
       const [was, now] = [percent(remedy.was), percent(hits)];
-      edit(`fix:${id}`, () => topology.getState().updateNodeConfigs(new Map([[remedy.cache, { hitRatio: hits }]])));
+      edit(`fix:${id}`, () => topology.getState().updateNodeConfigs(new Map<string, NodeConfigPatch>([[remedy.cache, { hitRatio: hits }], ...patches])));
       return say(
-        `${nameIn(parts())(remedy.cache)} now answers ${now} itself, was ${was}.`,
-        new Map([[remedy.cache, `${was}, now ${now}`]]),
+        `${nameIn(parts())(remedy.cache)} now answers ${now} itself, was ${was}.${also}`,
+        new Map([[remedy.cache, `${was}, now ${now}`], ...others]),
       );
     }
     const component = componentCatalog.find((item) => item.id === NEW_CACHE.componentId)!;
@@ -91,21 +99,25 @@ export function useFix() {
     edit(`fix:${id}`, () => {
       added = putBefore(component, id, remedy.links, hits === usual ? {} : { hitRatio: hits });
     });
+    if (more.length) edit(`fix:${id}`, () => topology.getState().updateNodeConfigs(new Map(patches)));
     say(
-      `${component.label} now answers ${percent(hits)} before it gets to ${name}.`,
-      new Map([[added, `New, answers ${percent(hits)}`]]),
+      `${component.label} now answers ${percent(hits)} before it gets to ${name}.${also}`,
+      new Map([[added, `New, answers ${percent(hits)}`], ...others]),
     );
   };
 
-  return async (id: string, watch = id): Promise<Choice[] | null> => {
-    const { graph, load, outages, run, fixing, setFixing } = store.getState();
+  // `room` is for the traffic beyond the limit, and otherwise it is for the traffic of the run.
+  return async (id: string, watch = id, room = false): Promise<Choice[] | null> => {
+    const { graph, load, outages, run, climb, fixing, setFixing } = store.getState();
     const config = configOf(id);
     const node = parts().find((each) => each.id === id);
     if (!node || !config || fixing) return null;
     const { componentId, category } = node.data;
-    const setup = { graph, load, outages };
+    const tried = room && climb ? roomToTry(graph, climb.limits, id) : null;
+    const more = tried ? growthOf(graph, climb!.limits, parts(), id) : [];
+    const setup = tried ? { graph: tried.graph, load: tried.load, outages: [] } : { graph, load, outages };
     const profile = profileFor(componentId, category);
-    if (profile.preset === "database") {
+    if (hasWays(node.data)) {
       const hosted = isHosted(componentId);
       const copies = !hosted && !profile.alone;
       const keys = sizesToTry(config, run.frames, false);
@@ -115,9 +127,9 @@ export function useFix() {
       if (!remedies || !parts().some((each) => each.id === id)) return null;
       const all: Remedy[] = profile.alone ? [...remedies, { kind: "copies", count: null, writes: 1 }] : remedies;
       const act = (remedy: Remedy) => {
-        if (remedy.kind === "machine") resize(id, remedy.key, remedy.size!);
-        else if (remedy.kind === "copies") resize(id, "instances", remedy.count!);
-        else cacheMore(id, remedy);
+        if (remedy.kind === "machine") resize(id, remedy.key, remedy.size!, more);
+        else if (remedy.kind === "copies") resize(id, "instances", remedy.count!, more);
+        else cacheMore(id, remedy, more);
       };
       return all
         .map((remedy) => ({
@@ -140,7 +152,7 @@ export function useFix() {
     const name = parts().find((each) => each.id === id)?.data.label;
     if (size === undefined || !name) return null;
     if (size === null) say(`A bigger ${name} alone doesn't fix this.`);
-    else resize(id, key, size);
+    else resize(id, key, size, []);
     return null;
   };
 }

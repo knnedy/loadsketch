@@ -149,6 +149,21 @@ export type Roomier = Partial<
 export const reached = (limits: Limit[]) =>
   limits.filter(({ factor }) => factor <= limits[0].factor * CLOSE);
 
+// How far one of those has to get: past it, but not past the next. The others that
+// are reached with it are out of the way, because they get room too.
+export function roomToTry(graph: SimGraph, limits: Limit[], id: string) {
+  const along = new Set(reached(limits).map((limit) => limit.id).filter((each) => each !== id));
+  const next = limits[reached(limits).length];
+  const factor = Math.min((limits[0].factor * 2) / ROOM, (next?.factor ?? Infinity) * 0.98);
+  const load: LoadProfile = { kind: "step", startS: 0, factor };
+  const nodes = atMost(graph).nodes.map((node) =>
+    along.has(node.id)
+      ? { ...node, capacity: node.capacity * PLENTY, atOnce: node.atOnce * PLENTY, rateLimit: 0 }
+      : node,
+  );
+  return { graph: { ...graph, nodes }, load, rate: (limits[0].rate / limits[0].factor) * factor };
+}
+
 // Enough for one of those to pass the next with room to spare, and no more
 // than twice what it was. `copies` is for components that can have more.
 export function roomFor(graph: SimGraph, limits: Limit[], limit: Limit, copies: boolean): Roomier {

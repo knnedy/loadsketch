@@ -104,8 +104,9 @@ export function growGroup(nodes: AppNode[], id: string, pad = 20): AppNode[] {
 }
 
 // Room for something right before a component, on its row. When there is none, it
-// takes that place, and the component moves on with all that comes after it.
-export function placeBefore(nodes: AppNode[], id: string, size: Size, gap = 56) {
+// takes that place, and the component moves on with all that comes after it. What
+// is above or below it stays, so the links there don't have to go around.
+export function placeBefore(nodes: AppNode[], id: string, size: Size, callers: string[] = [], gap = 56) {
   const next = nodes.find((node) => node.id === id)!;
   const step = size.width + gap;
   const { y } = next.position;
@@ -117,11 +118,21 @@ export function placeBefore(nodes: AppNode[], id: string, size: Size, gap = 56) 
     const apart = left >= x + step || left + width + gap <= x;
     return apart || top >= y + size.height + 24 || top + height + 24 <= y;
   });
-  if (free && (!next.parentId || x >= 20)) return { nodes, at: { x, y } };
+  // Links go from left to right, so what calls it has to end before it.
+  const left = boxOf(next, nodes).x - step;
+  const past = nodes.every((node) => {
+    const box = boxOf(node, nodes);
+    return !callers.includes(node.id) || box.x + box.width + gap / 2 <= left;
+  });
+  if (free && past && (!next.parentId || x >= 20)) return { nodes, at: { x, y } };
+  const own = sizeOf(next);
+  const moves = (node: AppNode) => {
+    if (node.parentId !== next.parentId || node.position.x < next.position.x) return false;
+    const level = node.position.y < y + own.height && y < node.position.y + sizeOf(node).height;
+    return level || node.position.x >= next.position.x + own.width;
+  };
   const moved = nodes.map((node) =>
-    node.parentId === next.parentId && node.position.x >= next.position.x
-      ? { ...node, position: { ...node.position, x: node.position.x + step } }
-      : node,
+    moves(node) ? { ...node, position: { ...node.position, x: node.position.x + step } } : node,
   );
   return { nodes: next.parentId ? growGroup(moved, next.parentId) : moved, at: next.position };
 }

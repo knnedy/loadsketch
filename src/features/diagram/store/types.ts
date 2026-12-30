@@ -57,6 +57,8 @@ export interface Placement {
   size: Size;
   at?: Point;
   after?: string;
+  // Nobody asked for that link, so it can be undone by itself.
+  guessed?: boolean;
   before?: string;
 }
 
@@ -164,6 +166,8 @@ export interface UiSlice {
   openLibrary: (library: Library | null) => void;
   // Just placed. Its settings stay closed, so several can be added in a row.
   placed: string | null;
+  // The one added last, which the next one follows when nothing is selected.
+  last: string | null;
   // The note being written in.
   writing: string | null;
   write: (id: string | null) => void;

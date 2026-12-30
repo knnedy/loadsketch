@@ -37,7 +37,7 @@ test("a spike shows what breaks first", async ({ page }) => {
   await expect(cards(page).filter({ hasText: "PostgreSQL" })).toContainText("Losing 180/s");
   await expect(cards(page).filter({ hasText: "Client" })).toContainText("3% fail");
 
-  await page.getByRole("button", { name: "Find the right size" }).click();
+  await page.getByRole("button", { name: "Ways to fix it" }).click();
   // Most of what gets there writes, so only one of the three is a way out.
   const ways = page.getByRole("dialog");
   await expect(ways).toContainText("Only one of these is enough for PostgreSQL", WORKING_OUT);
@@ -55,7 +55,7 @@ test("a cache can be put in front of a full database, and taken away again", asy
   await page.getByText("Spike", { exact: true }).click();
   const results = page.getByRole("region", { name: "Results" });
   await expect(results).toContainText("Supabase runs out of room", { timeout: 15_000 });
-  await results.getByRole("button", { name: "Find the right size" }).click();
+  await results.getByRole("button", { name: "Ways to fix it" }).click();
   await expect(page.getByRole("dialog")).toContainText("Any of these is enough for Supabase", WORKING_OUT);
   await page.getByRole("button", { name: /^A cache in front of it/ }).click();
   await expect(cards(page)).toHaveCount(7);
@@ -86,6 +86,37 @@ test("a design that no traffic gets into says so, and one button fixes it", asyn
   await expect(cards(page)).toHaveCount(1);
   await expect(page.locator(".react-flow__edge")).toHaveCount(0);
   await expect(results).toContainText("This can't run yet");
+});
+
+test("components follow each other, and undo takes back the link first", async ({ page }) => {
+  await page.goto("/design");
+  const library = page.getByRole("complementary", { name: "Add a component" });
+  const links = page.locator(".react-flow__edge");
+  for (const name of ["Client", "API server", "PostgreSQL"]) {
+    await page.getByRole("button", { name: /^Add component/ }).click();
+    await library.getByRole("combobox", { name: "Search components" }).fill(name);
+    await library.getByText(name, { exact: true }).first().click();
+    await expect(library).toBeHidden();
+    // Somewhere empty, so nothing is selected.
+    await page.mouse.click(640, 560);
+  }
+  await expect(links).toHaveCount(2);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(links).toHaveCount(1);
+  await expect(cards(page)).toHaveCount(3);
+});
+
+test("more room for a full database is a choice", async ({ page }) => {
+  await openExample(page, "saas-starter", 6);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  await results.getByRole("button", { name: "Find its limit" }).click();
+  await expect(results).toContainText("Handles up to 600 requests a second", WORKING_OUT);
+  await results.getByRole("button", { name: "Make room for more" }).click();
+  await expect(page.getByRole("dialog")).toContainText("is enough for 923 requests a second", WORKING_OUT);
+  await page.getByRole("button", { name: /^A cache in front of it/ }).click();
+  await expect(cards(page)).toHaveCount(7);
+  await expect(results).toContainText("Handles up to 1K requests a second", WORKING_OUT);
 });
 
 test("the results say how the numbers are made", async ({ page, context }) => {
@@ -277,7 +308,7 @@ test("traffic is dragged in the run bar, and one undo takes it back", async ({ p
   }
 
   // More room for the database moves the breaking point.
-  await page.getByRole("button", { name: "Find the right size" }).click();
+  await page.getByRole("button", { name: "Ways to fix it" }).click();
   await page.getByRole("button", { name: /^A bigger machine/ }).click(WORKING_OUT);
   await expect(amount).not.toHaveAccessibleDescription("It can take 3.7K/s.");
 });
