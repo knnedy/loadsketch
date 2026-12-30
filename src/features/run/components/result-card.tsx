@@ -13,6 +13,7 @@ import { EveryRequest, Method } from "./counts";
 import { Headline } from "./headline";
 import { Limits } from "./limits";
 import { Moments, useMoments } from "./moments";
+import { ReportDialog, ReportRow } from "./report";
 import { Speed } from "./speed";
 import { Totals, WholeRun } from "./totals";
 
@@ -86,6 +87,7 @@ function Views() {
           <div className="mt-4">
             <EveryRequest />
             <Method />
+            <ReportRow />
           </div>
         </Tabs.Panel>
         <Tabs.Panel value="speed" className="outline-none">
@@ -136,6 +138,7 @@ export function ResultCard() {
         </>
       )}
       {done && !climb && <Views />}
+      <ReportDialog />
     </section>
   );
 }

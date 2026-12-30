@@ -232,6 +232,9 @@ export function Field({
   );
 }
 
+const written =
+  "w-full rounded-lg border border-(--field) bg-(--well) px-3 text-base transition-colors hover:border-muted-foreground focus-visible:-outline-offset-1! sm:text-sm";
+
 export function TextField({
   label,
   optional = false,
@@ -245,8 +248,17 @@ export function TextField({
       </span>
       <input
         {...props}
-        className="h-10 w-full rounded-lg border border-(--field) bg-(--well) px-3 text-base transition-colors hover:border-muted-foreground focus-visible:-outline-offset-1! sm:text-sm"
+        className={`h-10 ${written}`}
       />
+    </label>
+  );
+}
+
+export function TextArea({ label, ...props }: ComponentProps<"textarea"> & { label: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block font-medium">{label}</span>
+      <textarea {...props} className={`block resize-none py-2 leading-5 [scrollbar-width:thin] ${written}`} />
     </label>
   );
 }

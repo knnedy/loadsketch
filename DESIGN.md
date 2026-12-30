@@ -70,6 +70,8 @@ and **Stop** goes back to the design.
   makes them one design, and the row goes away.
 - **"What happened"** is one line from cause to effect: the traffic, what broke, what came close and what
   added copies. It follows the player, and each step goes to its moment. It opens first when copies were added.
+- **"This looks wrong"** is the last row under how the numbers are worked out, where a doubt ends up. The
+  report is written here and sent on GitHub. The design is only attached when someone switches that on.
 - **Lost** is every request without an answer, plus messages lost after a hand-off. When
   trying again saved every request, nothing is red.
 - "Find the right size" (for a database "Ways to fix it", and past a limit "Make room

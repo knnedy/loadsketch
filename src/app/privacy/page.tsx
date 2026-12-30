@@ -118,6 +118,7 @@ export default function PrivacyPage() {
           <p className={lead}>
             A question, or something that isn’t right here?{" "}
             <a href={SITE.issues} className={link}>Ask on GitHub</a>. What you write there can be read by everyone.
+            “This looks wrong” in the results of a run leads there too. Your design only goes along when you attach it.
           </p>
           <p className="mt-8 text-sm text-muted-foreground">Last changed on 30 December 2026.</p>
         </section>

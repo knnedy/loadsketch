@@ -150,7 +150,8 @@ export type ActivePanel =
   | "history"
   | "save-template"
   | "share"
-  | "export";
+  | "export"
+  | "report";
 
 export interface Library {
   tab: "components" | "templates";

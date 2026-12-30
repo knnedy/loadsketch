@@ -159,6 +159,23 @@ test("the results say how the numbers are made", async ({ page, context }) => {
   await expect(numbers.getByRole("link", { name: /^Slack/ })).toHaveAttribute("href", /^https:/);
 });
 
+test("a result that looks wrong is reported on GitHub, with the design only when chosen", async ({ page }) => {
+  await openExample(page, "saas-starter", 6);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: "Open the results" }).click();
+  await page.getByRole("button", { name: "This looks wrong" }).click();
+  await expect(page.getByRole("button", { name: "Continue on GitHub" })).toBeDisabled();
+  await page.getByRole("textbox", { name: /What looks wrong/ }).fill("Too calm");
+  const go = page.getByRole("link", { name: "Continue on GitHub" });
+  const body = async () => new URL((await go.getAttribute("href"))!).searchParams.get("body")!;
+  expect(await body()).toBe("Too calm");
+  await page.getByRole("switch", { name: "Attach this design" }).click();
+  await expect.poll(body).toContain("Everything keeps up");
+  // The link in it opens the same design.
+  await page.goto((await body()).match(/\((http[^)]+)\)/)![1]);
+  await expect(cards(page)).toHaveCount(6);
+});
+
 test("a load balancer leaves out a server that is down", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   await page.getByRole("button", { name: "Run", exact: true }).click();
