@@ -8,7 +8,8 @@ if (!database) throw new Error("Set E2E_DATABASE_URL to an empty database made f
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 45_000,
+  // GitHub's computers are slower, and two of the tests are long.
+  timeout: process.env.CI ? 120_000 : 45_000,
   expect: { timeout: 10_000 },
   // More browsers at once would slow each other down.
   workers: 2,

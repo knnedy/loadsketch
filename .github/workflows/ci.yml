@@ -16,7 +16,8 @@ jobs:
   check:
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The engine is compared with a second one, which takes several minutes.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -46,9 +47,20 @@ jobs:
       - run: ${{ matrix.run }}
 
   browsers:
-    name: browsers
+    name: ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            projects: --project=chromium
+          - browser: firefox
+            projects: --project=firefox
+          # The phone in the tests is an iPhone, which uses WebKit too.
+          - browser: webkit
+            projects: --project=webkit --project=phone
     services:
       postgres:
         image: postgres:17-alpine
@@ -76,6 +88,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm build
-      - run: pnpm test:browser
+      - run: pnpm test:browser ${{ matrix.projects }}
