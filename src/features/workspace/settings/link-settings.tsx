@@ -15,6 +15,7 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
   const { id, source, target } = edge;
   const data = edge.data!;
   const now = useRun((s) => s.run.frames[s.second - 1]?.edges[id]);
+  const targetDown = useRun((s) => s.run.frames[s.second - 1]?.nodes[target]?.down);
   const names = useRun((s) => s.names);
   const queue = useRun((s) => s.parts.get(source)?.role === "queue");
   const { edit } = useDiagram();
@@ -71,6 +72,13 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
                 : []),
             ]}
           />
+          {now.part === 0 && (
+            <p className="mt-3 text-xs leading-4.5 text-pretty text-muted-foreground">
+              {targetDown
+                ? `${from} noticed that ${to} is down and sends its requests to the others.`
+                : `${to} is back. ${from} uses it again once enough checks went well.`}
+            </p>
+          )}
         </div>
       )}
       <Section title="On the diagram">

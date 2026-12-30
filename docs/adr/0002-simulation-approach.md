@@ -179,3 +179,20 @@ from that number and the time each one takes: 1,000 functions of 5 seconds are 2
 - A bigger component holds more by default. A slower one doesn't.
 - An older design that gave such a component a speed keeps that speed until its time or
   number at once is changed.
+
+## Load balancers check their servers, December 2026
+
+A load balancer used to keep sending to a server that was down, for the whole outage.
+
+- After `noticeS` it leaves that server out, and the others get its requests by their
+  weights (`src/lib/simulation/health.ts`). Retries that were on their way go along.
+- `returnS` after the server is back, it is used again.
+- With every server down it sends to all of them, which AWS documents.
+- It only looks at whether a server is down. One that is slow, full or failing stays in use.
+- The times are averages. A real check comes at any moment, so with two checks of 30
+  seconds it takes 30 to 60 seconds, and we use 45. ADR 3 says where the times come from.
+- It can be switched off, for a load balancer in front of services that do different jobs.
+  We can't tell those apart from the drawing.
+
+Tests hold four such designs within 1 point of the reference on success, over 16 runs with
+checks at different moments.

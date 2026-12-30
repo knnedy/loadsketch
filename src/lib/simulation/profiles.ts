@@ -17,6 +17,8 @@ export interface Profile {
   // One limit for the whole account, so more copies is not a thing.
   single?: boolean;
   source?: Source;
+  // How a load balancer finds out that a server is down.
+  checks?: Omit<Source, "basis">;
 }
 
 interface Kind {
@@ -552,15 +554,43 @@ const PUBLISHED: Record<string, Published> = {
   pagerduty: ["limit", "About 120 events a minute for each key.", "https://docs.pagerduty.com/developer/events-api-v2-overview", { rateLimit: 2 }],
 };
 
+// A number of checks in a row decide. The first one that sees a change comes half
+// the time between two checks after it, on average.
+const every = (seconds: number, toStop: number, toReturn: number): NodeOverrides => ({
+  noticeS: (toStop - 0.5) * seconds,
+  returnS: (toReturn - 0.5) * seconds,
+});
+
+const GOOGLE: Checks = [
+  every(5, 2, 2),
+  "These are the defaults of Google's load balancers: a check every 5 seconds, and two in a row decide.",
+  "https://docs.cloud.google.com/load-balancing/docs/health-check-concepts",
+];
+
+type Checks = [defaults: NodeOverrides, says: string, url: string];
+
+// What makers say about their checks, read in December 2026. The rest of the load
+// balancers get Google's.
+const CHECKED: Record<string, Checks> = {
+  "aws-alb": [every(30, 2, 5), "AWS checks every 30 seconds. Two failed checks stop it, and five good ones bring it back.", "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"],
+  haproxy: [every(2, 3, 2), "Once you turn checks on, HAProxy checks every 2 seconds. Three failed checks stop it, and two good ones bring it back.", "https://docs.haproxy.org/3.0/configuration.html#5.2-inter"],
+  traefik: [every(30, 1, 1), "Once you turn checks on, Traefik checks every 30 seconds, and one check decides.", "https://doc.traefik.io/traefik/routing/services/#health-check"],
+  caddy: [every(30, 1, 1), "Once you turn checks on, Caddy checks every 30 seconds, and one check decides.", "https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#active-health-checks"],
+  // It tries again with a real request, so half of its 10 seconds on average.
+  "reverse-proxy": [{ noticeS: 0, returnS: 5 }, "Nginx passes a refused request on to the next server right away, and leaves the one that refused it alone for 10 seconds.", "https://nginx.org/en/docs/http/ngx_http_upstream_module.html#max_fails"],
+};
+
 const profiles = new Map<string, Profile>();
 for (const { ids, preset, defaults, estimate, single } of KINDS) {
   for (const id of ids) {
     const published = PUBLISHED[id];
+    const checks = preset === "loadBalancer" ? (CHECKED[id] ?? GOOGLE) : undefined;
     profiles.set(id, {
       preset,
-      defaults: { ...defaults, ...published?.[3] },
+      defaults: { ...defaults, ...published?.[3], ...checks?.[0] },
       estimate,
       single,
+      checks: checks && { says: checks[1], url: checks[2] },
       source: published && {
         basis: published[0],
         says: published[1],

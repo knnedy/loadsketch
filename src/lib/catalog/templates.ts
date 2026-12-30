@@ -31,6 +31,9 @@ export type TemplateConfig = Partial<
     | "targetBusy"
     | "startupS"
     | "quietS"
+    | "takesOver"
+    | "noticeS"
+    | "returnS"
   >
 >;
 

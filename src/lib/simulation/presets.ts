@@ -1,4 +1,5 @@
 import { SCALING } from "./autoscale";
+import { CHECKS } from "./health";
 import { finishes } from "./hold";
 import type { EdgeMode, Fanout, SimEdge, SimGraph, SimNode } from "./types";
 
@@ -12,7 +13,11 @@ export type PresetKey =
   | "queue"
   | "external";
 
-type Behaviour = Omit<SimNode, "id" | "atOnce" | "power" | "chosen" | keyof typeof SCALING>;
+type Behaviour = Omit<
+  SimNode,
+  "id" | "atOnce" | "power" | "chosen" | keyof typeof SCALING | keyof typeof CHECKS
+> &
+  Partial<typeof CHECKS>;
 
 export type NodeOverrides = Partial<Omit<SimNode, "id" | "role" | "power" | "chosen">>;
 
@@ -62,6 +67,8 @@ const RANGES = {
   targetBusy: { min: 0.1, max: 1 },
   startupS: { min: 0, max: 600 },
   quietS: { min: 0, max: 3600 },
+  noticeS: { min: 0, max: 600 },
+  returnS: { min: 0, max: 600 },
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
   backoffMs: { min: 0, max: 5000 },
@@ -88,6 +95,8 @@ const NUMERIC_KEYS = [
   "targetBusy",
   "startupS",
   "quietS",
+  "noticeS",
+  "returnS",
 ] as const;
 
 export const EDGE_DEFAULTS = {
@@ -136,6 +145,7 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     buffer: 0,
     hitRatio: 0,
     fanout: "split",
+    takesOver: true,
     latencyMs: 1,
     failRate: 0,
     rps: 0,
@@ -236,6 +246,7 @@ export function sanitizeOverrides(raw: Record<string, unknown>): NodeOverrides {
   if (raw.fanout === "all" || raw.fanout === "split") {
     clean.fanout = raw.fanout as Fanout;
   }
+  if (typeof raw.takesOver === "boolean") clean.takesOver = raw.takesOver;
 
   return clean;
 }
@@ -266,7 +277,7 @@ export function sanitizeBreakerCooldown(value: unknown): number | undefined {
 }
 
 export function resolveNode(input: NodeInput): SimNode {
-  const base = { ...SCALING, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
+  const base = { ...SCALING, ...CHECKS, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
   const overrides = sanitizeOverrides(input.overrides ?? {});
   const node = { ...base, ...overrides, id: input.id };
   // Only what it runs at once limits it, so a speed set beside that is left out.

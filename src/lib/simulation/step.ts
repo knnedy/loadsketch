@@ -10,6 +10,7 @@ import {
 import { copiesIn, freshFleet, review, scales, wake } from "./autoscale";
 import { isAsyncEdge, isLooped } from "./graph";
 import { messagesIn, planHandover } from "./handover";
+import { check, sharedAmong, watchedIn } from "./health";
 import { heldAfter, mostToStart, placesOf } from "./hold";
 import {
   DONE,
@@ -25,6 +26,7 @@ import {
 import type {
   BreakerState,
   CallTimes,
+  Check,
   EdgeFrame,
   Fleet,
   Frame,
@@ -106,6 +108,7 @@ export function createState(): SimState {
     behind: {},
     extra: {},
     fleets: {},
+    checks: {},
     held: {},
     holds: {},
     calls: {},
@@ -207,6 +210,9 @@ interface Plan {
   nodes: Map<string, SimNode>;
   outgoing: Map<string, SimEdge[]>;
   weights: Map<string, number>;
+  // The part of the requests that takes each link.
+  portions: Map<string, number>;
+  watched: ReturnType<typeof watchedIn>;
   async: Set<string>;
   looped: Set<string>;
   retried: SimEdge[];
@@ -240,6 +246,8 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     nodes,
     outgoing,
     weights: new Map(),
+    portions: new Map(),
+    watched: watchedIn(graph),
     async: new Set(),
     looped: new Set(),
     retried: [],
@@ -280,10 +288,12 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     }
   }
   for (const [id, edges] of outgoing) {
-    plan.weights.set(
-      id,
-      edges.reduce((sum, edge) => sum + edge.share, 0),
-    );
+    const weight = edges.reduce((sum, edge) => sum + edge.share, 0);
+    const splits = nodes.get(id)!.fanout === "split";
+    plan.weights.set(id, weight);
+    for (const { id: link, share } of edges) {
+      plan.portions.set(link, !splits ? share : weight > 0 ? share / weight : 0);
+    }
   }
 
   // Its own work never needs more places than capacity x latency.
@@ -313,6 +323,7 @@ function successes(
   plan: Plan,
   passes: Map<string, Pass>,
   gateOf: (edge: SimEdge) => number,
+  portionOf: (edge: SimEdge) => number,
   callTimes: Record<string, CallTimes>,
   all: boolean,
 ): Map<string, number> {
@@ -334,7 +345,7 @@ function successes(
     const splits = node.fanout === "split" && weight > 0;
     let calls = splits ? 0 : 1;
     for (const edge of outgoing.get(id) ?? []) {
-      if (splits) calls += (edge.share / weight) * callOver(edge);
+      if (splits) calls += portionOf(edge) * callOver(edge);
       else if (node.fanout === "all") calls *= 1 - edge.share * (1 - callOver(edge));
     }
     const handled = node.hitRatio + (1 - node.hitRatio) * calls;
@@ -350,6 +361,7 @@ function endings(
   plan: Plan,
   passes: Map<string, Pass>,
   gateOf: (edge: SimEdge) => number,
+  portionOf: (edge: SimEdge) => number,
   callTimes: Record<string, CallTimes>,
 ) {
   const { order, nodes, outgoing } = plan;
@@ -405,7 +417,7 @@ function endings(
     } else if (weight > 0) {
       calls = oneOf(
         edges.map((edge) => ({
-          weight: edge.share / weight,
+          weight: portionOf(edge),
           outcome: callOver(edge),
         })),
       );
@@ -530,6 +542,29 @@ function advance(
   }
   const gateOf = (edge: SimEdge) => gate.get(edge.id) ?? 1;
 
+  // A load balancer decides who gets requests before the tick starts. While it is
+  // down itself it checks nothing.
+  const checksNext: Record<string, Check> = {};
+  const moved = new Map<string, number>();
+  // Where the requests of a link that isn't used go instead.
+  const instead = new Map<string, SimEdge[]>();
+  for (const { node, edges } of plan.watched) {
+    for (const edge of edges) {
+      const before = state.checks[edge.id];
+      const now = isDown(node.id)
+        ? before
+        : check(before, isDown(edge.target), node, DT);
+      if (now && (now.out || now.ticks > 0)) checksNext[edge.id] = now;
+    }
+    const isOut = ({ id }: SimEdge) => checksNext[id]?.out ?? false;
+    const portions = sharedAmong(edges, isOut);
+    if (!portions) continue;
+    for (const [id, portion] of portions) moved.set(id, portion);
+    const left = edges.filter((edge) => !isOut(edge));
+    for (const edge of edges) if (isOut(edge)) instead.set(edge.id, left);
+  }
+  const portionOf = ({ id }: SimEdge) => moved.get(id) ?? plan.portions.get(id) ?? 0;
+
   const inflow = new Map<string, number>();
   const asyncInflow = new Map<string, number>();
   const edgeFlow = new Map<string, number>();
@@ -550,27 +585,29 @@ function advance(
   // before any node is processed. That keeps the pass acyclic. They pass
   // through the edge's breaker like any other attempt. A killed caller loses
   // the retries it was holding.
-  for (const edge of plan.retried) {
-    if (isDown(edge.source)) {
-      released.set(edge.id, []);
-      waiting.set(edge.id, []);
-      retryFlow.set(edge.id, 0);
-      continue;
-    }
-    const due: RetryEntry[] = [];
-    const rest: RetryEntry[] = [];
-    for (const entry of state.retries[edge.id] ?? []) {
-      if (entry.due <= nextTick) due.push(entry);
-      else rest.push({ ...entry });
-    }
-    const volume = due.reduce((sum, entry) => sum + entry.volume, 0);
-    released.set(edge.id, due);
-    waiting.set(edge.id, rest);
-    retryFlow.set(edge.id, volume);
+  const sendAgain = (edge: SimEdge, entries: RetryEntry[]) => {
+    const volume = entries.reduce((sum, entry) => sum + entry.volume, 0);
+    released.set(edge.id, [...(released.get(edge.id) ?? []), ...entries]);
+    retryFlow.set(edge.id, (retryFlow.get(edge.id) ?? 0) + volume);
     inflow.set(
       edge.target,
       (inflow.get(edge.target) ?? 0) + volume * gateOf(edge),
     );
+  };
+  for (const edge of plan.retried) {
+    const due: RetryEntry[] = [];
+    const rest: RetryEntry[] = [];
+    for (const entry of isDown(edge.source) ? [] : (state.retries[edge.id] ?? [])) {
+      if (entry.due <= nextTick) due.push(entry);
+      else rest.push({ ...entry });
+    }
+    waiting.set(edge.id, rest);
+    const others = instead.get(edge.id);
+    if (!others) sendAgain(edge, due);
+    for (const other of others ?? []) {
+      const part = portionOf(other);
+      sendAgain(other, due.map((entry) => ({ ...entry, volume: entry.volume * part })));
+    }
   }
 
   // Work that went round a loop last tick arrives now, before any node is
@@ -732,17 +769,10 @@ function advance(
     }
 
     const edges = outgoing.get(id) ?? [];
-    const weight = plan.weights.get(id) ?? 0;
     const emitted = settled.served * (1 - node.hitRatio);
 
     for (const edge of edges) {
-      const portion =
-        node.fanout === "split"
-          ? weight > 0
-            ? edge.share / weight
-            : 0
-          : edge.share;
-      const flow = emitted * portion;
+      const flow = emitted * portionOf(edge);
       if (plan.looped.has(edge.id)) {
         if (flow > 0) loopedNext[edge.id] = Math.min(flow, MAX_LOOP_VOLUME);
         continue;
@@ -775,9 +805,9 @@ function advance(
   }
   const measures =
     nextTick % MEASURE_TICKS === 0 && (plan.limited.size > 0 || plan.timed.length > 0);
-  const ok = successes(plan, passes, gateOf, state.calls, seen);
+  const ok = successes(plan, passes, gateOf, portionOf, state.calls, seen);
   const successOf = (id: string) => ok.get(id) ?? 1;
-  const times = seen || measures ? endings(plan, passes, gateOf, state.calls) : null;
+  const times = seen || measures ? endings(plan, passes, gateOf, portionOf, state.calls) : null;
   // How often one attempt over a link works, for whoever made it.
   const workedOf = (edge: SimEdge) =>
     successOf(edge.target) * (state.calls[edge.id]?.good ?? 1);
@@ -866,6 +896,7 @@ function advance(
     behind: behindNext,
     extra,
     fleets: fleetsNext,
+    checks: checksNext,
     held: heldNext,
     holds: holdsNext,
     calls: callsNext,
@@ -886,6 +917,7 @@ function advance(
     retryFlow,
     modes,
     gateOf,
+    moved,
   });
   return { state: next, frame };
 }
@@ -908,6 +940,7 @@ function frameOf(
     retryFlow,
     modes,
     gateOf,
+    moved,
   }: {
     tick: number;
     passes: Map<string, Pass>;
@@ -922,6 +955,7 @@ function frameOf(
     retryFlow: Map<string, number>;
     modes: Map<string, BreakerState["mode"]>;
     gateOf: (edge: SimEdge) => number;
+    moved: Map<string, number>;
   },
 ): Frame {
   const { order, nodes } = plan;
@@ -1019,6 +1053,8 @@ function frameOf(
       rejected: again ? 0 : flow * (1 - accepted),
     };
     if (late > 0) edgeFrames[edge.id].late = late;
+    const part = moved.get(edge.id);
+    if (part !== undefined) edgeFrames[edge.id].part = part;
     retrying += edgeFrames[edge.id].retry;
     shortCircuited += blocked;
   }

@@ -40,7 +40,9 @@ export type Key =
   | "maxInstances"
   | "targetBusy"
   | "startupS"
-  | "quietS";
+  | "quietS"
+  | "noticeS"
+  | "returnS";
 
 const MANY = 1_000_000_000;
 
@@ -58,6 +60,8 @@ export const specs: Record<Key, FieldSpec & { factor?: number }> = {
   startupS: { label: "New copy ready after", hint: "Until then it doesn't help.", unit: "s", min: 0, max: 120, step: 5, limit: 600 },
   targetBusy: { label: "Keeps copies busy", hint: "Adds copies above this, and removes them below it.", unit: "%", min: 10, max: 100, step: 5, factor: 100 },
   quietS: { label: "Removes extras after", hint: "How long it has to be quiet first.", unit: "s", min: 0, max: 300, step: 15, limit: 3600 },
+  noticeS: { label: "Notices after", hint: "Until then its requests fail.", unit: "s", min: 0, max: 120, step: 0.5, limit: 600 },
+  returnS: { label: "Uses it again after", hint: "Once it's back.", unit: "s", min: 0, max: 180, step: 0.5, limit: 600 },
   latencyMs: { label: "Time per request", hint: "When it isn't busy.", unit: "ms", min: 0, max: 500, limit: 600000 },
   failRate: { label: "Fails anyway", hint: "Requests that fail however busy it is.", unit: "%", min: 0, max: 100, step: 0.5, factor: 100 },
 };
@@ -162,6 +166,44 @@ function Autoscaling({
   );
 }
 
+// What a load balancer does about a server that is down.
+function Checks({
+  data,
+  fields,
+  on,
+  onChange,
+}: {
+  data: TopologyNodeData;
+  fields: (keys: Key[]) => ReactNode;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const { checks } = profileFor(data.componentId, data.category);
+  return (
+    <Section>
+      <Toggle
+        label="Stop using servers that are down"
+        hint="The others get their requests. Turn it off if each one does a different job."
+        on={on}
+        onChange={onChange}
+      />
+      {on && (
+        <>
+          {fields(["noticeS", "returnS"])}
+          {checks && (
+            <p className="text-xs leading-4.5 text-pretty text-muted-foreground">
+              {checks.says} We use the average.{" "}
+              <a href={checks.url} target="_blank" rel="noreferrer" className="whitespace-nowrap text-primary hover:underline">
+                Read it<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </p>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
 // Where the numbers come from before anyone changes them.
 function Origin({ data }: { data: TopologyNodeData }) {
   const { estimate, source } = profileFor(data.componentId, data.category);
@@ -250,6 +292,9 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const source = preset === "client";
   const choosesLinks = source || preset === "loadBalancer" || preset === "compute" || preset === "gateway";
   const more = moreOf(preset, data, base);
+  const servers = useTopologyStore((s) => s.edges.filter((edge) => edge.source === id).length);
+  const checking =
+    preset === "loadBalancer" && servers > 1 && (data.fanout ?? base.fanout) === "split";
   const changed = more.filter((key) => data[key] !== undefined);
 
   const set = (key: Key, patch: NodeConfigPatch) =>
@@ -317,6 +362,18 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
           least={data.instances ?? base.instances}
           automatic={!!data.maxInstances}
           onChange={(patch) => set("maxInstances", patch)}
+        />
+      )}
+      {checking && (
+        <Checks
+          data={data}
+          fields={fields}
+          on={data.takesOver ?? base.takesOver}
+          onChange={(on) =>
+            edit(`${id}:takesOver`, () =>
+              update(id, on ? { takesOver: undefined } : { takesOver: false, noticeS: undefined, returnS: undefined }),
+            )
+          }
         />
       )}
       {more.length > 0 && (

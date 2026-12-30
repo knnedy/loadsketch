@@ -36,6 +36,10 @@ export interface SimNode {
   targetBusy: number;
   startupS: number;
   quietS: number;
+  // The others get the requests of a server that is down, once it is noticed.
+  takesOver: boolean;
+  noticeS: number;
+  returnS: number;
 }
 
 export interface SimEdge {
@@ -88,6 +92,13 @@ export interface Fleet {
   wanted: { tick: number; copies: number }[];
 }
 
+// What a load balancer thinks of one server, and for how many ticks that has been
+// wrong.
+export interface Check {
+  out: boolean;
+  ticks: number;
+}
+
 export interface SimGraph {
   nodes: SimNode[];
   edges: SimEdge[];
@@ -111,6 +122,8 @@ export interface SimState {
   // keep their place, so new ones are turned away first.
   extra: Record<string, number>;
   fleets: Record<string, Fleet>;
+  // By link, while there is something to notice.
+  checks: Record<string, Check>;
   // Requests in hand, for components that can run out of places.
   held: Record<string, number>;
   // Measured twice a second: how long a request takes a place, in seconds, and
@@ -182,6 +195,9 @@ export interface EdgeFrame {
   rejected: number;
   // Answers a second that came after the caller had given up.
   late?: number;
+  // The part of the requests it gets while the load balancer leaves servers out.
+  // 0 is for the one that is left out.
+  part?: number;
 }
 
 // `dropped` includes rate-limited requests, requests refused by a killed node

@@ -1,6 +1,7 @@
 import { mostCopies, scales } from "./autoscale";
 import { profileLabel, type LoadProfile } from "./load-profile";
 import { clock } from "./recording";
+import { takesOver } from "./health";
 import type { Outage } from "./run-settings";
 import type { SimEdge, SimGraph, SimNode } from "./types";
 
@@ -55,6 +56,9 @@ const parts: Row<SimNode>[] = [
   { name: "time per request", of: (n) => time(n.latencyMs) },
   { name: "fails anyway", of: (n) => share(n.failRate) },
   { name: "sends each request to", of: (n) => (n.fanout === "all" ? "every link" : "one of them") },
+  { name: "requests of a server that is down", of: (n) => (n.takesOver ? "go to the others" : "fail"), matters: (n) => n.fanout === "split" },
+  { name: "notices after", of: (n) => seconds(n.noticeS), matters: takesOver },
+  { name: "uses it again after", of: (n) => seconds(n.returnS), matters: takesOver },
 ];
 
 const waits = (edge: SimEdge) => edge.mode === "sync";

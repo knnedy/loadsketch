@@ -39,6 +39,23 @@ test("a spike shows what breaks first", async ({ page }) => {
   await expect(page.getByText("300/s, now 650/s")).toBeVisible();
 });
 
+test("a load balancer leaves out a server that is down", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await cards(page).filter({ hasText: "API server 1" }).click();
+  await page.getByRole("button", { name: "Take API server 1 down for a minute" }).click();
+  await expect(cards(page).filter({ hasText: "Client" })).toContainText("20% fail");
+  const parts = page.locator(".react-flow__edgelabel-renderer");
+  await expect(parts.getByText("100%", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(parts.getByText("0%", { exact: true })).toBeVisible();
+  await expect(cards(page).filter({ hasText: "Client" })).not.toContainText("fail");
+
+  await page.getByRole("button", { name: "Open the results" }).click();
+  await expect(page.getByRole("region", { name: "Results" })).toContainText(
+    "Load balancer noticed after 7.5 seconds and sent the rest to API server 2.",
+  );
+});
+
 test("a run leaves the design where it is, and the results open on request", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   const view = () => page.locator(".react-flow__viewport").evaluate((el) => getComputedStyle(el).transform);

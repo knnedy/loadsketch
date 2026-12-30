@@ -35,6 +35,9 @@ export interface TopologyNodeData extends Record<string, unknown> {
   targetBusy?: number;
   startupS?: number;
   quietS?: number;
+  takesOver?: boolean;
+  noticeS?: number;
+  returnS?: number;
 }
 
 export interface TopologyGroupData extends Record<string, unknown> {

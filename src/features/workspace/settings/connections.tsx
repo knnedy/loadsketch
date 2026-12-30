@@ -32,7 +32,7 @@ function Row({ id, other, sends }: { id: string; other: string; sends: boolean }
         {look && <Tile icon={look.icon} kind={look.kind} size={26} />}
         <span className="min-w-0 flex-1 truncate font-medium">{nameOf(node)}</span>
         <span className="shrink-0 text-xs text-muted-foreground">
-          {now ? perSecond(now.flow) : sends && part}
+          {now?.part === 0 ? "unused" : now ? perSecond(now.flow) : sends && part}
         </span>
         <ChevronRight className="size-3.5 shrink-0 text-muted-foreground opacity-50 group-hover/row:opacity-100" />
       </button>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { orderGraph } from "../graph";
 import { resolveGraph, type EdgeInput, type GraphInput } from "../presets";
+import { recordRun } from "../recording";
 import { createState, step } from "../step";
 import { summarizeRun } from "../summary";
 import type { Frame } from "../types";
@@ -239,5 +240,37 @@ describe("some requests are much faster than others", () => {
     within(estimate.p50, measured.p50, 0.1);
     within(estimate.p95, measured.p95, 0.1);
     within(estimate.p99, measured.p99, 0.1);
+  });
+});
+
+// How many requests fail depends on when the checks happen to come, so this
+// looks at several runs.
+describe("a load balancer stops using a server that is down", () => {
+  const servers = (capacity: number, noticeS: number, returnS: number, takesOver = true): GraphInput => ({
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps: 100 } },
+      { id: "lb", preset: "loadBalancer", overrides: { noticeS, returnS, takesOver } },
+      ...["a", "b"].map((id) => ({ id, preset: "compute" as const, overrides: { capacity, buffer: 50, latencyMs: 20 } })),
+    ],
+    edges: [
+      { id: "in", source: "client", target: "lb", mode: "sync" },
+      ...["a", "b"].map((id) => ({ id, source: "lb", target: id, mode: "sync" as const })),
+    ],
+  });
+  const outages = [{ id: "a", from: 60, until: 160 }];
+
+  it.each([
+    ["it notices in 5 seconds", servers(500, 5, 5)],
+    ["it notices in 45 seconds and waits longer to go back", servers(500, 45, 135)],
+    ["the one that is left is overloaded", servers(70, 15, 15)],
+    ["nobody takes over", servers(500, 15, 15, false)],
+  ])("the engine agrees when %s", (_, input) => {
+    const graph = resolveGraph(input);
+    const { summary } = recordRun(graph, { kind: "constant" }, outages);
+    const runs = Array.from({ length: 16 }, (_, seed) =>
+      simulateRequests(graph, { seconds: SECONDS, seed: seed + 1, outages }),
+    );
+    const measured = runs.reduce((sum, run) => sum + run.successRate, 0) / runs.length;
+    expect(Math.abs(summary!.successRate - measured)).toBeLessThan(0.01);
   });
 });

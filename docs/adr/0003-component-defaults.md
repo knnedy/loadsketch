@@ -32,6 +32,8 @@ component in the catalog has no profile.
 - PostgreSQL holds 100 connections and MariaDB 151, their defaults. It matters once queries
   are slow. MySQL's page could not be read, so it uses the estimate.
 - Functions share one limit for the whole account, so they have no copies to add.
+- How load balancers notice a server that is down follows the defaults of AWS, HAProxy,
+  Traefik, Caddy and nginx. The rest use Google's, also Cloudflare, which publishes none.
 - Limits that depend on a plan use the entry plan, and say so.
 - Limits are per account or per key. Two Stripe cards in one diagram each get 100/s.
 - Components people add themselves use the general one of their kind.

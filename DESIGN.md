@@ -81,7 +81,7 @@ and **Stop** goes back to the design.
 - **Groups** say how much comes in and the worst state inside. Their settings name the
   component to look at, then show how each one is doing. Taking one out moves it out of
   the box too, to the nearest clear place. **Links** say their
-  protocol, share, retries and breaker. Dashed means the sender doesn't wait.
+  protocol, share, retries and breaker. Dashed means the sender doesn't wait. Dotted means nothing goes through.
 - **Notes** are coloured paper, so they are never taken for a component. They are as
   tall as their text, and boxes can be ticked without opening them.
 - **A note has ten papers and eight text colours,** in one small window that shows each as it

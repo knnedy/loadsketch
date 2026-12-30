@@ -41,6 +41,9 @@ export type NodeConfigPatch = Partial<
     | "targetBusy"
     | "startupS"
     | "quietS"
+    | "takesOver"
+    | "noticeS"
+    | "returnS"
   >
 >;
 

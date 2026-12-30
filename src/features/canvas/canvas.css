@@ -263,6 +263,10 @@
 .react-flow .link[data-open] {
   stroke-dasharray: 2 6;
 }
+.react-flow .link[data-unused] {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 2 5;
+}
 .react-flow .arrow {
   fill: var(--line);
   pointer-events: none;

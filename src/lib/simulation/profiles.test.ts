@@ -31,6 +31,18 @@ describe("behaviour profiles", () => {
     }
   });
 
+  it("say how each load balancer notices that a server is down", () => {
+    for (const { profile, id } of all) {
+      expect(!!profile.checks, id).toBe(profile.preset === "loadBalancer");
+      if (!profile.checks) continue;
+      expect(profile.checks.says).toMatch(/^[A-Z].*\.$/);
+      expect(profile.checks.url).toMatch(/^https:\/\/\S+$/);
+    }
+    expect(base("aws-alb")).toMatchObject({ takesOver: true, noticeS: 45, returnS: 135 });
+    expect(base("haproxy")).toMatchObject({ noticeS: 5, returnS: 3 });
+    expect(base("api-gateway").takesOver).toBe(false);
+  });
+
   it("stay inside the limits a setting can have", () => {
     for (const { profile } of all) {
       // No capacity of its own, for what is limited by how many it runs at once.

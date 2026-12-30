@@ -1,8 +1,10 @@
 import { isAsyncEdge } from "../graph";
+import { watchedIn } from "../health";
+import type { Outage } from "../run-settings";
 import type { SimEdge, SimGraph, SimNode } from "../types";
 
 // Follows every request on its own, for tests of the average-flow engine. No
-// breakers, rate limits, killed nodes or queues that wait for their readers.
+// breakers, rate limits or queues that wait for their readers.
 
 export interface ReferenceResult {
   generated: number;
@@ -114,11 +116,13 @@ export function simulateRequests(
     warmupSeconds = 0,
     seed = 1,
     loadAt = () => 1,
+    outages = [],
   }: {
     seconds: number;
     warmupSeconds?: number;
     seed?: number;
     loadAt?: (second: number) => number;
+    outages?: Outage[];
   },
 ): ReferenceResult {
   const random = randomFrom(seed);
@@ -135,6 +139,30 @@ export function simulateRequests(
   let succeeded = 0;
   let events = 0;
   const latencies: number[] = [];
+  const isDown = (id: string) =>
+    outages.some((outage) => outage.id === id && now >= outage.from && now < outage.until);
+
+  // Two checks in a row have to fail, and as many succeed as take that long. The
+  // first comes at any moment, so it is noticed after one to two times between them.
+  const unused = new Set<string>();
+  for (const { node, edges } of watchedIn(graph)) {
+    const every = node.noticeS / 1.5;
+    const back = Math.max(1, Math.round(node.returnS / every + 0.5));
+    for (const edge of edges) {
+      let wrong = 0;
+      const look = () => {
+        const out = unused.has(edge.id);
+        wrong = isDown(edge.target) === out ? 0 : wrong + 1;
+        if (wrong >= (out ? back : 2)) {
+          if (out) unused.delete(edge.id);
+          else unused.add(edge.id);
+          wrong = 0;
+        }
+        agenda.add(now + every, look);
+      };
+      agenda.add(random() * every, look);
+    }
+  }
 
   function call(edge: SimEdge, attempt: number, done: Done) {
     // Whoever gives up doesn't stop the work it asked for.
@@ -154,6 +182,8 @@ export function simulateRequests(
   function callAll(node: SimNode, done: Done) {
     let edges = outgoing.get(node.id) ?? [];
     if (node.fanout === "split") {
+      const used = edges.filter(({ id }) => !unused.has(id));
+      if (used.length > 0) edges = used;
       const total = edges.reduce((sum, edge) => sum + edge.share, 0);
       let pick = random() * total;
       const chosen = edges.find((edge) => (pick -= edge.share) < 0);
@@ -192,6 +222,7 @@ export function simulateRequests(
     const place = stations.get(id)!;
     const { node } = place;
     const queue = node.role === "queue";
+    if (isDown(id)) return done(false);
 
     const start = () => {
       place.busy += 1;

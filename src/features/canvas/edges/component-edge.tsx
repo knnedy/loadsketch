@@ -59,7 +59,8 @@ export const ComponentEdge = memo(function ComponentEdge({
   const playing = useRun((s) => s.playing);
   const detail = useDetail();
   const [hover, setHover] = useState(false);
-  const { share } = useShare(id);
+  const { share: usual } = useShare(id);
+  const share = now?.part ?? usual;
   const { path, labelX, labelY } = useEdgeRoute({
     source,
     target,
@@ -76,6 +77,7 @@ export const ComponentEdge = memo(function ComponentEdge({
   const hurt = !hot && !!now && now.failed >= VISIBLE_RATE;
   const step = useRun((s) => s.moment?.steps.get(id) ?? 0);
   const open = now?.breaker === "open";
+  const unused = now?.part === 0;
   const probing = now?.breaker === "half-open";
   const waits = data?.style !== "async" && !queued;
   const width = 1.5 + Math.min(1, Math.sqrt(flow / 8000)) * 2.5;
@@ -88,8 +90,9 @@ export const ComponentEdge = memo(function ComponentEdge({
 
   const chip = [
     data?.label,
-    share < 0.995 && `${Number((share * 100).toPrecision(share < 0.01 ? 1 : 2))}%`,
-    now && (hover || selected) && perSecond(flow),
+    (share < 0.995 || now?.part !== undefined) &&
+      `${Number((share * 100).toPrecision(share < 0.01 ? 1 : 2))}%`,
+    now && !unused && (hover || selected) && perSecond(flow),
     retrying && (queued ? `${perSecond(now.retry)} back` : `+${perSecond(now.retry)} retries`),
   ].filter(Boolean);
 
@@ -105,6 +108,7 @@ export const ComponentEdge = memo(function ComponentEdge({
           data-refused={hot || undefined}
           data-hurt={hurt || undefined}
           data-open={open || undefined}
+          data-unused={unused || undefined}
           data-async={!waits || undefined}
           style={{ "--width": `${width}px`, "--step": step } as React.CSSProperties}
         />

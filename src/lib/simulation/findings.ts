@@ -293,6 +293,37 @@ function gaveUp(run: Run, nameOf: (id: string) => string) {
     .sort((a, b) => a.problem.second - b.problem.second || b.total - a.total);
 }
 
+// When a load balancer stopped using a server, and when it came back to it.
+interface Takeover {
+  id: string;
+  target: string;
+  from: number;
+  until: number | null;
+  text: string;
+}
+
+function takeoversIn({ graph, frames }: Run, nameOf: (id: string) => string): Takeover[] {
+  return graph.edges.flatMap((edge) => {
+    const isOut = (frame: Frame) => frame.edges[edge.id].part === 0;
+    const from = frames.findIndex(isOut) + 1;
+    if (from === 0) return [];
+    const back = frames.findIndex((frame, i) => i >= from && !isOut(frame)) + 1;
+    const others = graph.edges.filter(
+      ({ id, source }) => source === edge.source && frames[from - 1].edges[id].part,
+    );
+    const rest = others.length === 1 ? nameOf(others[0].target) : "the others";
+    const { noticeS } = graph.nodes.find(({ id }) => id === edge.source)!;
+    const noticed = noticeS === 0 ? "noticed at once" : `noticed after ${seconds(noticeS)}`;
+    return {
+      id: edge.id,
+      target: edge.target,
+      from,
+      until: back || null,
+      text: `${nameOf(edge.source)} ${noticed} and sent the rest to ${rest}.`,
+    };
+  });
+}
+
 const shortly: Record<Cause, (node: NodeSummary) => string> = {
   down: (node) => `Down for ${clock(node.downSeconds)}`,
   limit: (node) => `Turned away ${count(node.limited)}`,
@@ -334,6 +365,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
         a.problem.second - b.problem.second,
     );
   const late = gaveUp(run, name);
+  const takeovers = takeoversIn(run, name);
   const [firstFailing, ...restFailing] = failing;
   // Whichever came first led to the other.
   const lateFirst =
@@ -370,6 +402,16 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       tone: "warm",
     });
 
+  for (const { id, target, from, until } of takeovers) {
+    if (target === first?.node.id) continue;
+    notes.push({
+      target: { kind: "edge", id },
+      second: from,
+      name: `Calls to ${name(target)}`,
+      text: `Went to the others from ${clock(from)}${until ? ` to ${clock(until)}` : ""}`,
+      tone: "warm",
+    });
+  }
   for (const breaker of summary.breakers) {
     const times = breaker.trips === 1 ? "once" : `${breaker.trips} times`;
     notes.push({
@@ -441,6 +483,8 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   const lost = Math.max(0, summary.generated - summary.succeeded) + summary.lost;
   const saved = lost < WORTH_NOTING && summary.retried >= WORTH_NOTING;
   const main = lateFirst ? late[0].problem : first?.problem;
+  const takeover = main?.cause === "down" && takeovers.find(({ target }) => target === main.id);
+  if (takeover) main.why += ` ${takeover.text}`;
   const covered = main && ["errors", "late"].includes(main.cause) && saved;
   const problem = covered
     ? main.cause === "late"
