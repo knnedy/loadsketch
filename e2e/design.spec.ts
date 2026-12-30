@@ -196,8 +196,11 @@ test("one copy can go down while the others go on", async ({ page }) => {
   await openExample(page, "url-shortener", 8);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await cards(page).filter({ hasText: "Redirect API" }).click();
+  // It is noticed within a second, so the run waits.
+  await page.getByRole("button", { name: "Pause" }).click();
   await page.getByRole("button", { name: "Lose one copy" }).click();
   await expect(page.getByText("1 of 3 copies down. Nobody has noticed yet")).toBeVisible();
+  await page.getByRole("button", { name: "Play" }).click();
   await expect(page.getByText("1 of 3 copies down. The other 2 take over")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Results" })).toContainText("Redirect API loses a copy");
 });
