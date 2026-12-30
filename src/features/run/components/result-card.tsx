@@ -114,7 +114,7 @@ export function ResultCard() {
   return (
     <section
       aria-label="Results"
-      className="panel absolute top-3 left-3 z-20 flex max-h-[calc(100%-6.5rem)] w-88 max-sm:max-h-[calc(100%-13rem)] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-sm">
+      className="panel absolute top-3 left-3 z-20 flex max-h-[calc(100%-var(--player,4rem)-2.5rem)] w-88 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden text-sm">
       <div className="shrink-0 px-4 pt-4 pb-3.5">
         <Answer />
       </div>
