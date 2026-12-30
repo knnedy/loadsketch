@@ -67,7 +67,10 @@ export const auth = betterAuth({
           }),
       }
     : undefined,
-  socialProviders: google ? { google: { ...google, prompt: "select_account" } } : undefined,
+  // The picture is never shown, so it isn't kept.
+  socialProviders: google
+    ? { google: { ...google, prompt: "select_account", mapProfileToUser: () => ({ image: undefined }) } }
+    : undefined,
   account: { encryptOAuthTokens: true },
   onAPIError: { errorURL: "/sign-in" },
   // In the database, because every server on Vercel has a memory of its own.

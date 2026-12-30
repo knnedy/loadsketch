@@ -186,6 +186,12 @@ and **Stop** goes back to the design.
 - A new email and deleting the account ask for the password, for a computer that was left open.
 - Deleting names what goes, and keeping it is the main button.
 
+## Privacy
+
+- **One table answers it:** in your browser, or on our server, for each way to use the app. The
+  server's side has the darker ground. On a phone each way is a block with both sides below it.
+- Only what the code does. It is linked from the footer and from "Create your account".
+
 ## The home page
 
 - **The app is the first screen.** The canvas fills it, with the headline on top and a real

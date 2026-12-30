@@ -137,7 +137,7 @@ export default function NumbersPage() {
         </section>
       </main>
       <div className="border-t">
-        <SiteFooter numbers={false} />
+        <SiteFooter here="numbers" />
       </div>
     </>
   );

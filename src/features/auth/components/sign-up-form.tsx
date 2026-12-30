@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { MAX_USER_NAME_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/utils";
@@ -70,6 +71,9 @@ export function SignUpForm({ redirectTo, google }: { redirectTo: string; google:
           </div>
         </form>
         <AuthKeeps redirectTo={redirectTo} />
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          <Link href="/privacy" className="underline decoration-(--line) underline-offset-3 hover:text-foreground">What we keep about you</Link>
+        </p>
       </AuthBody>
       <AuthOther question="Already have an account?" href={signIn} link="Sign in" />
     </>
