@@ -14,7 +14,8 @@ traffic reaches everything behind it.
 Until something is full, everything in the engine grows in step with the traffic. So
 `src/lib/simulation/limits.ts` makes one run in which nothing can fill up, and reads how
 much reaches each component. Its capacity divided by that is the traffic it can take. A
-rate limit is a limit of its own.
+rate limit is a limit of its own. So is the number it can hold at once, with the time it
+waits for what it calls. The lowest of the two sizes is shown.
 
 Then the real design is run with traffic climbing past the lowest one, and that run is
 what people watch.

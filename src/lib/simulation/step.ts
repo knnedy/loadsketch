@@ -290,7 +290,8 @@ function planFor(graph: SimGraph, order: string[]): Plan {
   for (const node of graph.nodes) {
     if (!Number.isFinite(placesOf(node, 1))) continue;
     const calls = outgoing.get(node.id)!.some((edge) => edge.share > 0 && !plan.async.has(edge.id));
-    if (calls || node.atOnce < (node.capacity * node.latencyMs) / 1000) plan.limited.add(node.id);
+    const own = (node.capacity * node.latencyMs) / 1000;
+    if (calls || node.atOnce < own * (1 - 1e-9)) plan.limited.add(node.id);
   }
 
   for (const { target } of [...plan.retried, ...plan.breakable]) plan.judged.add(target);

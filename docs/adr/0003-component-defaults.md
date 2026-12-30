@@ -26,6 +26,12 @@ component in the catalog has no profile.
 
 - Servers keep 511 requests waiting, the default of Node, nginx and Redis. Services
   with a quota (Lambda, DynamoDB) refuse at once instead.
+- Components limited by how many they run at once (`runs` in the file) state that number and
+  the time each takes, and no speed: functions, workers, Cassandra, Snowflake, Redshift,
+  ClickHouse, SQLite, model servers. See ADR 2.
+- PostgreSQL holds 100 connections and MariaDB 151, their defaults. It matters once queries
+  are slow. MySQL's page could not be read, so it uses the estimate.
+- Functions share one limit for the whole account, so they have no copies to add.
 - Limits that depend on a plan use the entry plan, and say so.
 - Limits are per account or per key. Two Stripe cards in one diagram each get 100/s.
 - Components people add themselves use the general one of their kind.

@@ -9,7 +9,8 @@ import type { SimNode } from "@/lib/simulation/types";
 import { reached, roomFor, type Roomier } from "@/lib/simulation/limits";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { spread } from "@/lib/simulation/traffic";
-import { isPart, lookOf } from "@/lib/topology/kinds";
+import { addsCopies } from "@/lib/simulation/profiles";
+import { isPart } from "@/lib/topology/kinds";
 import { inputTextOf, useRecorder, useRun, useRunApi } from "./run-provider";
 
 // Shows a place in the diagram, and the moment something happened there.
@@ -61,7 +62,7 @@ export function useMakeRoom() {
     const grown = reached(climb.limits).flatMap((limit) => {
       const node = parts.find(({ id }) => id === limit.id);
       if (!node) return [];
-      const copies = lookOf(node.data).preset === "compute";
+      const copies = addsCopies(node.data.componentId, node.data.category);
       const patch = roomFor(graph, climb.limits, limit, copies);
       const config = graph.nodes.find(({ id }) => id === limit.id)!;
       return [{ node, patch, ...roomText(node.data.label, config, patch) }];
@@ -87,11 +88,19 @@ function roomText(name: string, config: SimNode, patch: Roomier) {
     instances: `runs ${now} copies, was ${old}`,
     maxInstances: `grows to ${now} copies at most, was ${old}`,
     capacity: `handles ${now}/s, was ${old}/s`,
+    atOnce: `takes ${now} at once, was ${old}`,
     rateLimit: `lets ${now}/s through, was ${old}/s`,
   }[key];
-  const unit = key === "instances" || key === "maxInstances" ? " copies" : "/s";
-  return { text: `${name} now ${does}.`, short: wasNow(old, now, unit) };
+  return { text: `${name} now ${does}.`, short: wasNow(old, now, UNITS[key]) };
 }
+
+const UNITS = {
+  capacity: "/s",
+  rateLimit: "/s",
+  atOnce: " at once",
+  instances: " copies",
+  maxInstances: " copies",
+};
 
 // What a fix changed, short enough to stand on a card.
 const wasNow = (old: string, now: string, unit: string) =>
@@ -112,7 +121,7 @@ export function useFix() {
       topology.getState().nodes.filter(isPart).find((node) => node.id === id);
     const node = part();
     if (!node || !config || store.getState().fixing) return;
-    const copies = lookOf(node.data).preset === "compute";
+    const copies = addsCopies(node.data.componentId, node.data.category);
     const keys = sizesToTry(config, store.getState().run.frames, copies);
     setFixing(id);
     let key: SizeKey = keys[0];
@@ -143,10 +152,12 @@ export function useFix() {
     setMessage({
       changed: true,
       input: inputTextOf(topology),
-      says: new Map([[id, wasNow(old, next, key === "capacity" ? "/s" : " copies")]]),
+      says: new Map([[id, wasNow(old, next, UNITS[key])]]),
       text: `${name} now ${
         key === "capacity"
           ? `handles ${next}/s${each}, was ${old}/s`
+          : key === "atOnce"
+            ? `takes ${next} at once${each}, was ${old}`
           : key === "maxInstances"
             ? `grows to ${next} copies at most, was ${old}`
             : scales(config)

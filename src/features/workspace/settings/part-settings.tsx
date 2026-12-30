@@ -76,17 +76,24 @@ const main: Record<PresetKey, Key[]> = {
 };
 const every: Key[] = ["atOnce", "buffer", "timeoutMs", "rateLimit", "rateBurst", "latencyMs", "failRate"];
 
+// What it runs at once is its limit, so it has no speed of its own to set.
+export const onlyPlaces = (base: SimNode) => base.power === Infinity && base.atOnce > 0;
+
 // A published rate limit is the first thing to know about a service.
-const mainOf = (preset: PresetKey, base: SimNode) =>
-  base.rateLimit > 0 && !main[preset].includes("rateLimit")
-    ? [...main[preset], "rateLimit" as const]
+function mainOf(preset: PresetKey, base: SimNode): Key[] {
+  if (onlyPlaces(base)) return ["atOnce", "latencyMs"];
+  return base.rateLimit > 0 && !main[preset].includes("rateLimit")
+    ? [...main[preset], "rateLimit"]
     : main[preset];
+}
 
 function moreOf(preset: PresetKey, data: TopologyNodeData, base: SimNode) {
   if (preset === "client") return [];
+  const placed = onlyPlaces(base);
   const growing: Key[] = data.maxInstances ? ["targetBusy", "quietS"] : [];
   return [...growing, ...every].filter((key) => {
     if (mainOf(preset, base).includes(key)) return false;
+    if (key === "atOnce" && placed) return false;
     if (key === "rateBurst") return !!(data.rateLimit ?? base.rateLimit);
     if (preset === "external") return key === "rateLimit";
     if (preset === "queue") return key !== "latencyMs" && key !== "atOnce";
@@ -96,8 +103,13 @@ function moreOf(preset: PresetKey, data: TopologyNodeData, base: SimNode) {
   });
 }
 
-function specOf(key: Key, preset: PresetKey) {
+function specOf(key: Key, preset: PresetKey, base: SimNode, single?: boolean) {
   const spec = specs[key];
+  if (key === "atOnce" && onlyPlaces(base)) {
+    const each = single ? "" : "In each copy. ";
+    const rest = base.buffer > 0 ? "The rest wait." : "The rest are refused.";
+    return { ...spec, label: "Runs at once", hint: `${each}${rest}`, min: 1, off: undefined, start: undefined };
+  }
   if (preset !== "queue") return spec;
   if (key === "capacity") return { ...spec, label: "Each copy passes on", hint: "Messages per second, if there is room for them." };
   if (key === "timeoutMs") return { ...spec, label: "Drops after", hint: "Older messages are thrown away without telling anyone." };
@@ -234,6 +246,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const { edit } = useDiagram();
   const { preset, kind } = lookOf(data);
   const base = baseOf(data.componentId, data.category, data);
+  const { single } = profileFor(data.componentId, data.category);
   const source = preset === "client";
   const choosesLinks = source || preset === "loadBalancer" || preset === "compute" || preset === "gateway";
   const more = moreOf(preset, data, base);
@@ -244,7 +257,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
   const fields = (keys: Key[]) =>
     keys.map((key) => {
       const { factor = 1, ...spec } = {
-        ...specOf(key, preset),
+        ...specOf(key, preset, base, single),
         ...(key === "instances" && LEAST),
       };
       const value = Math.round((data[key] ?? base[key]) * factor * 10) / 10;
@@ -258,6 +271,12 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
             const raw = next / factor;
             set(key, {
               [key]: raw === base[key] ? undefined : raw,
+              // An older design may still have a speed here, which this replaces.
+              ...(onlyPlaces(base) && data.capacity !== undefined && {
+                atOnce: data.atOnce ?? base.atOnce,
+                capacity: undefined,
+                [key]: raw,
+              }),
               // The least never passes the most, whichever one is moved.
               ...(key === "instances" && data.maxInstances && raw > data.maxInstances && { maxInstances: raw }),
               ...(key === "maxInstances" && raw < (data.instances ?? base.instances) && { instances: raw }),
@@ -278,8 +297,9 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
       <Lead
         id={id}
         kind={kind}
+        single={single && !data.maxInstances && !data.instances}
         copies={
-          data.maxInstances
+          data.maxInstances || (single && !data.instances)
             ? undefined
             : {
                 value: data.instances ?? base.instances,
@@ -291,7 +311,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
         }
       />
       <Section>{fields(mainOf(preset, base))}</Section>
-      {preset === "compute" && (
+      {preset === "compute" && (!single || !!data.maxInstances) && (
         <Autoscaling
           fields={fields}
           least={data.instances ?? base.instances}

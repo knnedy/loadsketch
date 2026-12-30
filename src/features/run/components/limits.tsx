@@ -3,6 +3,7 @@
 import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { Limit } from "@/lib/simulation/limits";
+import { formatRateCompact } from "@/lib/simulation/capacity";
 import { perSecond } from "@/lib/simulation/recording";
 import { isPart, lookOf } from "@/lib/topology/kinds";
 import { useClimb, useRun } from "../run-provider";
@@ -17,9 +18,10 @@ function Row({ limit, place }: { limit: Limit; place: number }) {
   if (!node || !isPart(node)) return null;
   const { icon, kind } = lookOf(node.data);
   // Why a small component can stand a lot of traffic: most never gets to it.
-  const share = (limit.demand * limit.factor) / limit.rate;
+  const { share } = limit;
   const notes = [
     limit.kind === "rate" && "Its rate limit",
+    limit.kind === "places" && `Takes ${formatRateCompact(limit.demand * limit.factor)} at once`,
     share < 0.995 && `${Number((share * 100).toPrecision(2))}% of requests reach it`,
   ].filter(Boolean);
   return (

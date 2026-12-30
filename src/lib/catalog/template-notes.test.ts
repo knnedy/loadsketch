@@ -271,7 +271,7 @@ describe("what the template notes promise", () => {
   it("orders: they wait for the worker, and none are lost", () => {
     const down = run("order-pipeline", STEADY, { down: "Worker" });
     expect(down.at("AWS SQS", 120).queue).toBeGreaterThan(3500);
-    expect(down.at("AWS SQS", 245).queue).toBeLessThan(1);
+    expect(down.at("AWS SQS", 265).queue).toBeLessThan(1);
     expect(down.answered(100)).toBeCloseTo(1, 6);
     expect(down.summary!.lost).toBe(0);
   });

@@ -1,4 +1,5 @@
 import { SCALING } from "./autoscale";
+import { finishes } from "./hold";
 import type { EdgeMode, Fanout, SimEdge, SimGraph, SimNode } from "./types";
 
 export type PresetKey =
@@ -11,9 +12,9 @@ export type PresetKey =
   | "queue"
   | "external";
 
-type Behaviour = Omit<SimNode, "id" | "atOnce" | keyof typeof SCALING>;
+type Behaviour = Omit<SimNode, "id" | "atOnce" | "power" | "chosen" | keyof typeof SCALING>;
 
-export type NodeOverrides = Partial<Omit<SimNode, "id" | "role">>;
+export type NodeOverrides = Partial<Omit<SimNode, "id" | "role" | "power" | "chosen">>;
 
 export interface NodeInput {
   id: string;
@@ -268,12 +269,22 @@ export function resolveNode(input: NodeInput): SimNode {
   const base = { ...SCALING, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
   const overrides = sanitizeOverrides(input.overrides ?? {});
   const node = { ...base, ...overrides, id: input.id };
-  // Unless someone sets it, a server that does more work also holds more of it.
-  const workers = ({ capacity, latencyMs }: typeof base) => capacity * latencyMs;
-  if (overrides.atOnce === undefined && base.atOnce > 0 && workers(node) > workers(base)) {
-    node.atOnce = Math.ceil((base.atOnce * workers(node)) / workers(base));
+  // Only what it runs at once limits it, so a speed set beside that is left out.
+  const byPlaces = base.atOnce > 0 && base.capacity === Infinity;
+  if (byPlaces && overrides.atOnce) node.capacity = Infinity;
+  // Unless someone sets it, a bigger server also holds more. A slower one doesn't.
+  if (overrides.atOnce === undefined && base.atOnce > 0 && Number.isFinite(node.capacity)) {
+    const needs = byPlaces
+      ? (node.capacity * node.latencyMs) / 1000
+      : (base.atOnce * node.capacity) / base.capacity;
+    node.atOnce = Math.max(base.atOnce, Math.ceil(needs));
   }
-  return node;
+  return {
+    ...node,
+    chosen: overrides.atOnce !== undefined,
+    power: node.capacity,
+    capacity: finishes(node.capacity, node),
+  };
 }
 
 export function resolveEdge(input: EdgeInput): SimEdge {

@@ -167,3 +167,15 @@ callers give up and try again. The engine shows that too.
 not take it out of that line. Requests that wait in a queue have their own time limit.
 Autoscaling looks at work and not at places, like the CPU rule of Kubernetes, so a server
 that is full of waiting requests adds no copies.
+
+### What runs at once is the limit
+
+Some components have no speed of their own, only a number they run at the same time:
+functions, workers, warehouses, model servers. For those the requests a second follow
+from that number and the time each one takes: 1,000 functions of 5 seconds are 200 a second.
+
+- `capacity` of a node is what one copy really finishes: the lowest of its own speed
+  (`power`) and `atOnce` divided by the time per request.
+- A bigger component holds more by default. A slower one doesn't.
+- An older design that gave such a component a speed keeps that speed until its time or
+  number at once is changed.

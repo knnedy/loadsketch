@@ -23,6 +23,11 @@ export interface SimNode {
   // The most requests one copy has in hand at the same time, also while it waits
   // for something it called. 0 means no limit.
   atOnce: number;
+  // What it could finish in a second if it could hold any number. `capacity`
+  // is what it really can.
+  power: number;
+  // Someone chose `atOnce`. Otherwise it follows the size.
+  chosen: boolean;
   rateLimit: number;
   rateBurst: number;
   // With `maxInstances` above 0 the number of copies follows the load, and

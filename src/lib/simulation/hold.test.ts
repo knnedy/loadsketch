@@ -42,5 +42,30 @@ describe("places", () => {
     expect(of({ capacity: 400 })).toBe(20);
     expect(of({ capacity: 50 })).toBe(10);
     expect(of({ capacity: 400, atOnce: 5 })).toBe(5);
+    // Slower is not bigger.
+    expect(of({ latencyMs: 500 })).toBe(10);
+  });
+
+  it("finishes fewer a second when each one takes longer", () => {
+    const functions = { capacity: Infinity, latencyMs: 100, atOnce: 1000 };
+    const of = (overrides: Record<string, number>, defaults = functions) =>
+      resolveNode({ id: "a", preset: "compute", defaults, overrides });
+    expect(of({}).capacity).toBe(10_000);
+    expect(of({ latencyMs: 5000 }).capacity).toBe(200);
+    expect(of({ latencyMs: 50 }).capacity).toBe(20_000);
+    expect(of({ atOnce: 100 }).capacity).toBe(1000);
+    // With a size of its own, whichever is lower counts.
+    const server = { capacity: 1000, latencyMs: 20, atOnce: 1000 };
+    expect(of({}, server).capacity).toBe(1000);
+    expect(of({ latencyMs: 5000 }, server).capacity).toBe(200);
+  });
+
+  it("opens older designs that gave such a component a speed", () => {
+    const worker = { capacity: Infinity, latencyMs: 50, atOnce: 10 };
+    const of = (overrides: Record<string, number>) =>
+      resolveNode({ id: "a", preset: "compute", defaults: worker, overrides });
+    expect(of({ capacity: 90 })).toMatchObject({ capacity: 90, atOnce: 10 });
+    expect(of({ capacity: 4000, latencyMs: 10 })).toMatchObject({ capacity: 4000, atOnce: 40 });
+    expect(of({ capacity: 4000, atOnce: 20 }).capacity).toBe(400);
   });
 });

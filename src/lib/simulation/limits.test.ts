@@ -4,7 +4,7 @@ import { buildTemplate, templates } from "@/lib/catalog/templates";
 import { fromTopology } from "./from-topology";
 import { atMost, climbOf, climbTo, findLimits, reached, roomFor } from "./limits";
 import { resolveGraph, type EdgeInput, type NodeInput } from "./presets";
-import { finish, recordRun } from "./recording";
+import { findSize, finish, recordRun, sizesToTry } from "./recording";
 import type { SimGraph } from "./types";
 
 function climb(graph: SimGraph) {
@@ -147,6 +147,44 @@ describe("how much traffic a design can take", () => {
     expect(limits[0].factor).toBeCloseTo(0.1);
     expect(run.frames[0].totals.generated).toBeLessThan(limits[0].rate);
     expect(at).toBeGreaterThan(30);
+  });
+
+  it("counts the places that waiting for a slow call takes", () => {
+    const waiting = resolveGraph({
+      nodes: [
+        part("client", { rps: 20 }, "client"),
+        part("api", { capacity: 1000, latencyMs: 50, atOnce: 50 }),
+        part("bank", { latencyMs: 450 }, "external"),
+      ],
+      edges: [link("client", "api"), link("api", "bank")],
+    });
+    agrees(waiting);
+    const { limits } = climb(waiting);
+    expect(limits[0]).toMatchObject({ id: "api", kind: "places" });
+    // 50 places, half a second each.
+    expect(limits[0].rate).toBeCloseTo(100, 0);
+    expect(roomFor(waiting, limits, limits[0], true)).toEqual({ instances: 2 });
+    expect(roomFor(waiting, limits, limits[0], false)).toEqual({ atOnce: 100 });
+  });
+
+  it("finds that slow functions take fewer requests, and what limit they need", () => {
+    const functions = resolveGraph({
+      nodes: [
+        part("client", { rps: 400 }, "client"),
+        { id: "fn", preset: "compute", defaults: { capacity: Infinity, latencyMs: 100, atOnce: 1000 }, overrides: { latencyMs: 5000 } },
+      ],
+      edges: [link("client", "fn")],
+    });
+    const { limits } = climb(functions);
+    expect(limits[0]).toMatchObject({ id: "fn", kind: "places" });
+    expect(limits[0].rate).toBeCloseTo(200, 6);
+    const run = recordRun(functions, { kind: "constant" });
+    expect(run.frames[200].nodes.fn.served).toBeCloseTo(200, 6);
+    expect(sizesToTry(functions.nodes[1], run.frames, false)).toEqual(["atOnce"]);
+    const atOnce = findSize("atOnce", "fn", functions, { kind: "constant" })!;
+    // 400 a second for 5 seconds are 2,000 at once, and some room.
+    expect(atOnce).toBeGreaterThanOrEqual(2000);
+    expect(atOnce).toBeLessThan(3200);
   });
 
   it("finds nothing when no traffic arrives", () => {

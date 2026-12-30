@@ -7,6 +7,7 @@ import { useNow, useRun } from "@/features/run/run-provider";
 import { useFix } from "@/features/run/use-run-actions";
 import { mostCopies } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
+import { byPlaces } from "@/lib/simulation/hold";
 import { estimateNodeLatency, formatLatency, latencyTitle } from "@/lib/simulation/latency-display";
 import { healthOf, limitOf, perSecond } from "@/lib/simulation/recording";
 import type { NodeFrame, SimNode } from "@/lib/simulation/types";
@@ -56,24 +57,29 @@ function Size({
   config,
   now,
   kind,
+  single,
   copies,
 }: {
   config: SimNode;
   now?: NodeFrame;
   kind: Kind;
+  single?: boolean;
   // Left out when the number follows the traffic by itself.
   copies?: CopiesSetting;
 }) {
+  const waits = useRun((s) =>
+    s.graph.edges.some(({ source, mode, share }) => source === config.id && mode === "sync" && share > 0),
+  );
   return (
-    <div className="mt-3">
-      <div className="flex min-h-8.5 items-center justify-between gap-4">
-        <CopyBlocks config={config} now={now} kind={kind} />
+    <div className={single ? "mt-1" : "mt-3"}>
+      <div className="flex min-h-8.5 items-center justify-between gap-4 empty:hidden">
+        {!single && <CopyBlocks config={config} now={now} kind={kind} />}
         {copies && (
           <Counter label="Copies" value={copies.value} low={1} high={MOST_COPIES} onChange={(next) => copies.onChange(Math.min(MOST_COPIES, Math.max(1, next)))} />
         )}
       </div>
       <p className="mt-1.5 text-xs leading-4.5 text-muted-foreground">
-        {sizeText(config, now)}
+        {single ? placesText(config, waits) : sizeText(config, waits, now)}
         {copies?.changed && (
           <button type="button" aria-label="Reset Copies" onClick={copies.onReset} className="ml-2 text-primary hover:underline">
             Reset
@@ -84,7 +90,18 @@ function Size({
   );
 }
 
-function sizeText(config: SimNode, now?: NodeFrame) {
+// Why it can't do more in a second: it only takes so many at the same time.
+function placesText({ atOnce, latencyMs, instances }: SimNode, waits: boolean) {
+  const longer = waits ? ", and longer when they wait for something else" : "";
+  return `${instances > 1 ? "Each takes" : "It takes"} ${atOnce.toLocaleString("en")} at once, ${formatLatency(latencyMs)} each${longer}.`;
+}
+
+function sizeText(config: SimNode, waits: boolean, now?: NodeFrame) {
+  const why = byPlaces(config) ? ` ${placesText(config, waits)}` : "";
+  return copiesLine(config, now) + why;
+}
+
+function copiesLine(config: SimNode, now?: NodeFrame) {
   const running = now?.copies ?? config.instances;
   const each = perSecond(config.capacity);
   const starting = now?.starting ? `, ${now.starting} more starting` : "";
@@ -103,7 +120,7 @@ export const Big = ({ value, rest }: { value: string; rest: string }) => (
 
 // What comes first about a component: what it can take, and once the run is
 // on, how much of that is in use.
-export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: CopiesSetting }) {
+export function Lead({ id, kind, single, copies }: { id: string; kind: Kind; single?: boolean; copies?: CopiesSetting }) {
   const plan = useRun((s) => s.graph.nodes.find((node) => node.id === id));
   const run = useRun((s) => s.run);
   const firstToBreak = useRun((s) => s.findings.problem?.id === id);
@@ -126,7 +143,7 @@ export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: Co
     return (
       <div className="px-4 pt-1 pb-5">
         <Big value={perSecond(most)} rest={capped ? "at most, by its rate limit" : queue ? "passed on at most" : "at most"} />
-        <Size config={config} kind={kind} copies={copies} />
+        <Size config={config} kind={kind} single={single} copies={copies} />
       </div>
     );
   }
@@ -180,7 +197,7 @@ export function Lead({ id, kind, copies }: { id: string; kind: Kind; copies?: Co
         )}
       </div>
       {limited && (
-        <Size config={config} now={now} kind={kind} copies={copies} />
+        <Size config={config} now={now} kind={kind} single={single} copies={copies} />
       )}
       <LoadChart frames={run.frames} config={config} className="mt-4 h-18" />
       <p className="mt-2 text-xs leading-4.5 text-muted-foreground">

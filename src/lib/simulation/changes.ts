@@ -29,13 +29,19 @@ const seconds = (value: number) => `${number(value)} s`;
 const or = (none: string, show: (value: number) => string) => (value: number) =>
   value === 0 ? none : show(value);
 
-type Row<T> = { name: string; of: (item: T) => string; matters?: (item: T) => boolean };
+type Row<T> = {
+  name: string;
+  of: (item: T) => string;
+  matters?: (item: T) => boolean;
+  // It only changed because something else did.
+  follows?: (before: T, now: T) => boolean;
+};
 
 // The same words as in the settings.
 const parts: Row<SimNode>[] = [
   { name: "sends", of: (n) => rate(n.rps), matters: (n) => n.role === "source" },
   { name: "can pass on", of: (n) => rate(n.capacity), matters: (n) => n.role === "queue" },
-  { name: "can handle", of: (n) => rate(n.capacity), matters: (n) => n.role === "service" },
+  { name: "can handle", of: (n) => rate(n.power), matters: (n) => n.role === "service" && Number.isFinite(n.power) },
   { name: "copies", of: (n) => (scales(n) ? `${number(n.instances)} to ${number(mostCopies(n))}` : number(n.instances)) },
   { name: "keeps copies busy", of: (n) => share(n.targetBusy), matters: scales },
   { name: "new copy ready after", of: (n) => seconds(n.startupS), matters: scales },
@@ -43,7 +49,7 @@ const parts: Row<SimNode>[] = [
   { name: "answers itself", of: (n) => share(n.hitRatio) },
   { name: "can keep waiting", of: (n) => or("none", number)(n.buffer) },
   { name: "waits in line at most", of: (n) => or("no limit", time)(n.timeoutMs) },
-  { name: "holds at once", of: (n) => or("no limit", number)(n.atOnce) },
+  { name: "holds at once", of: (n) => or("no limit", number)(n.atOnce), follows: (a, b) => !a.chosen && !b.chosen },
   { name: "rate limit", of: (n) => or("off", rate)(n.rateLimit) },
   { name: "burst", of: (n) => or("auto", number)(n.rateBurst), matters: (n) => n.rateLimit > 0 },
   { name: "time per request", of: (n) => time(n.latencyMs) },
@@ -66,6 +72,7 @@ const links: Row<SimEdge>[] = [
 const differences = <T>(rows: Row<T>[], before: T, now: T) =>
   rows
     .filter(({ matters }) => !matters || (matters(before) && matters(now)))
+    .filter(({ follows }) => !follows?.(before, now))
     .map(({ name, of }) => ({ name, from: of(before), to: of(now) }))
     .filter(({ from, to }) => from !== to)
     .map(({ name, from, to }) => `${name} ${from} → ${to}`);

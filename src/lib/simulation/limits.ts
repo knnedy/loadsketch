@@ -1,4 +1,5 @@
 import { mostCopies, scales } from "./autoscale";
+import { byPlaces } from "./hold";
 import { STEADY, type LoadProfile } from "./load-profile";
 import { orderGraph } from "./graph";
 import { framesOf, roundUp, type Run, type Work } from "./recording";
@@ -7,13 +8,16 @@ import type { Frame, SimGraph, SimNode } from "./types";
 // The most traffic a design can keep up with, and what stops it there.
 export interface Limit {
   id: string;
-  // Its own capacity, or the rate it was set to let through.
-  kind: "size" | "rate";
+  // Its own capacity, what it can hold at once, or the rate it was set to let
+  // through.
+  kind: "size" | "places" | "rate";
   // Times the normal traffic, and the requests a second that is.
   factor: number;
   rate: number;
-  // What reaches this component at the normal traffic.
+  // What it is asked for at the normal traffic: a rate, or a number at once.
   demand: number;
+  // The part of all requests that gets to this component.
+  share: number;
 }
 
 export interface Climb {
@@ -43,8 +47,7 @@ export const atMost = (graph: SimGraph): SimGraph => ({
   ),
 });
 
-const handles = (node: SimNode) =>
-  node.capacity * (scales(node) ? mostCopies(node) : node.instances);
+const copiesOf = (node: SimNode) => (scales(node) ? mostCopies(node) : node.instances);
 
 // Without retries and breakers nothing waits, so traffic that has stopped
 // changing stays that way.
@@ -57,8 +60,13 @@ function* demandOf(graph: SimGraph): Work<Frame[]> {
     frames.push(frame);
     yield frame;
     const past = frames[frames.length - 1 - SETTLED_S];
-    const same = ({ id }: SimNode) =>
-      Math.abs(frame.nodes[id].offered - past.nodes[id].offered) <= 1e-9 * frame.nodes[id].offered;
+    const same = ({ id }: SimNode) => {
+      const [now, then] = [frame.nodes[id], past.nodes[id]];
+      return (
+        Math.abs(now.offered - then.offered) <= 1e-9 * now.offered &&
+        Math.abs((now.held ?? 0) - (then.held ?? 0)) <= 1e-4 * (now.held ?? 0)
+      );
+    };
     if (!patient && past && graph.nodes.every(same)) break;
   }
   return frames;
@@ -72,6 +80,7 @@ export function* findLimits(graph: SimGraph): Work<Limit[]> {
     nodes: graph.nodes.map((node) => ({
       ...node,
       capacity: node.capacity * PLENTY,
+      atOnce: node.atOnce * PLENTY,
       maxInstances: 0,
       rateLimit: 0,
     })),
@@ -81,17 +90,26 @@ export function* findLimits(graph: SimGraph): Work<Limit[]> {
   return graph.nodes
     .filter((node) => node.role !== "source")
     .flatMap((node) => {
-      const demand = Math.max(0, ...frames.map(({ nodes }) => nodes[node.id].offered));
-      const limit = (kind: Limit["kind"], most: number): Limit => ({
+      const offered = Math.max(0, ...frames.map(({ nodes }) => nodes[node.id].offered));
+      if (offered <= 0) return [];
+      const limit = (kind: Limit["kind"], most: number, demand = offered): Limit => ({
         id: node.id,
         kind,
         factor: most / demand,
         rate: (most / demand) * sent,
         demand,
+        share: offered / sent,
       });
-      if (demand <= 0) return [];
+      const copies = copiesOf(node);
+      // Its own work takes places, and so does waiting for what it calls.
+      const held = Math.max(
+        byPlaces(node) ? (offered * node.latencyMs) / 1000 : 0,
+        ...frames.map(({ nodes }) => nodes[node.id].held ?? 0),
+      );
+      const size = limit("size", node.capacity * copies);
+      const places = held > 0 ? limit("places", node.atOnce * copies, held) : size;
       return [
-        limit("size", handles(node)),
+        places.factor <= size.factor ? places : size,
         ...(node.rateLimit > 0 ? [limit("rate", node.rateLimit)] : []),
       ];
     })
@@ -115,7 +133,7 @@ export function climbOf(limits: Limit[], load: LoadProfile, { frames }: Pick<Run
 }
 
 export type Roomier = Partial<
-  Pick<SimNode, "capacity" | "instances" | "maxInstances" | "rateLimit">
+  Pick<SimNode, "capacity" | "atOnce" | "instances" | "maxInstances" | "rateLimit">
 >;
 
 // The limits that are reached together, first.
@@ -130,7 +148,8 @@ export function roomFor(graph: SimGraph, limits: Limit[], limit: Limit, copies: 
   const factor = Math.min(limits[0].factor * 2, (next?.factor ?? Infinity) * ROOM);
   const needed = factor * limit.demand;
   if (limit.kind === "rate") return { rateLimit: roundUp(needed) };
-  if (!copies) return { capacity: roundUp(needed / node.instances) };
-  const count = Math.min(MOST_COPIES, Math.ceil(needed / node.capacity));
+  const key = limit.kind === "places" ? "atOnce" : "capacity";
+  if (!copies) return { [key]: roundUp(needed / node.instances) };
+  const count = Math.min(MOST_COPIES, Math.ceil(needed / node[key]));
   return scales(node) ? { maxInstances: count } : { instances: count };
 }

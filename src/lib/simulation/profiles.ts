@@ -14,6 +14,8 @@ export interface Profile {
   defaults: NodeOverrides;
   // What we assumed for everything the maker doesn't publish.
   estimate: string;
+  // One limit for the whole account, so more copies is not a thing.
+  single?: boolean;
   source?: Source;
 }
 
@@ -21,6 +23,7 @@ interface Kind {
   preset: PresetKey;
   defaults: NodeOverrides;
   estimate: string;
+  single?: boolean;
   ids: string[];
 }
 
@@ -28,6 +31,15 @@ interface Kind {
 const LINE = 511;
 // What one server can keep open while it waits for others.
 const MANY = 1000;
+
+// What it runs at once is its only limit. The requests a second follow from how
+// long each one takes.
+const runs = (atOnce: number, latencyMs: number, buffer = 0): NodeOverrides => ({
+  capacity: Infinity,
+  atOnce,
+  latencyMs,
+  buffer,
+});
 
 const SMALL_SERVER = "one server with about 4 cores";
 
@@ -136,14 +148,15 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 200, latencyMs: 50, buffer: LINE, atOnce: 10 },
+    defaults: runs(10, 50, LINE),
     estimate: "10 jobs at a time, 50 ms each, and longer when they wait for something else.",
     ids: ["background-worker"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 10_000, latencyMs: 100, atOnce: 1000 },
-    estimate: "up to 1,000 running at once for 100 ms each. More are refused.",
+    defaults: runs(MANY, 100),
+    estimate: "100 ms for each request, and room for 1,000 at once. More are refused.",
+    single: true,
     ids: ["serverless-function", "aws-lambda", "gcp-functions", "azure-functions", "vercel-functions"],
   },
   {
@@ -154,13 +167,13 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 1600, latencyMs: 50, buffer: LINE, atOnce: 80 },
+    defaults: runs(80, 50, LINE),
     estimate: "50 ms for each request.",
     ids: ["gcp-cloud-run"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 2, latencyMs: 4000, buffer: LINE, atOnce: 8 },
+    defaults: runs(8, 4000, LINE),
     estimate: "8 files at a time, 4 seconds each.",
     ids: ["media-processor"],
   },
@@ -172,8 +185,8 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 30, latencyMs: 1000, buffer: LINE, atOnce: 30 },
-    estimate: "30 tasks at a time, a second each.",
+    defaults: runs(32, 1000, LINE),
+    estimate: "a second for each task. The rest wait.",
     ids: ["airflow"],
   },
   {
@@ -186,31 +199,31 @@ const KINDS: Kind[] = [
   // Databases
   {
     preset: "database",
-    defaults: { capacity: 2000, latencyMs: 5, buffer: 200 },
-    estimate: `${SMALL_SERVER}, 10 simple queries at a time.`,
+    defaults: { capacity: 2000, latencyMs: 5, buffer: 200, atOnce: 100 },
+    estimate: `${SMALL_SERVER}. It works on 10 simple queries at a time, and holds up to 100 when they are slow.`,
     ids: ["sql-database", "postgresql", "mysql", "mariadb", "supabase", "neon", "aws-rds", "planetscale", "timescale"],
   },
   {
     preset: "database",
-    defaults: { capacity: 5000, latencyMs: 5, buffer: 500 },
-    estimate: "a mid-sized machine, 25 simple queries at a time.",
+    defaults: { capacity: 5000, latencyMs: 5, buffer: 500, atOnce: MANY },
+    estimate: "a mid-sized machine. It works on 25 simple queries at a time, and holds up to 1,000 when they are slow.",
     ids: ["aws-aurora", "sql-server", "oracle", "mongodb", "nosql-database"],
   },
   {
     preset: "database",
-    defaults: { capacity: 2000, latencyMs: 10, buffer: 500 },
+    defaults: { capacity: 2000, latencyMs: 10, buffer: 500, atOnce: MANY },
     estimate: "one node of several, which must agree before they answer.",
     ids: ["cockroachdb"],
   },
   {
     preset: "database",
-    defaults: { capacity: 500, latencyMs: 2, buffer: 200 },
+    defaults: runs(1, 2, 200),
     estimate: "one write at a time, 2 ms each.",
     ids: ["sqlite", "sqlite-turso"],
   },
   {
     preset: "database",
-    defaults: { capacity: 6400, latencyMs: 5, buffer: 1000 },
+    defaults: runs(32, 5, 1000),
     estimate: "5 ms for each read, on one node.",
     ids: ["cassandra"],
   },
@@ -246,20 +259,20 @@ const KINDS: Kind[] = [
   },
   {
     preset: "database",
-    defaults: { capacity: 200, latencyMs: 50, buffer: 100 },
+    defaults: runs(10, 50, 100),
     estimate: "10 queries over many rows at a time.",
     ids: ["clickhouse"],
   },
   {
     preset: "database",
-    defaults: { capacity: 8, latencyMs: 1000, buffer: 100 },
+    defaults: runs(8, 1000, 100),
     estimate: "a second for each query. The rest wait.",
     ids: ["snowflake"],
   },
   {
     preset: "database",
-    defaults: { capacity: 50, latencyMs: 1000, buffer: 500 },
-    estimate: "a second for each query. The rest wait.",
+    defaults: runs(50, 1000, 500),
+    estimate: "50 queries at a time, a second each. The rest wait.",
     ids: ["bigquery", "redshift"],
   },
 
@@ -388,14 +401,14 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 8, latencyMs: 2000, buffer: 100 },
+    defaults: runs(16, 2000, 100),
     estimate: "one graphics card, 16 answers at a time, 2 seconds each.",
     ids: ["model-server"],
   },
   {
     preset: "compute",
-    defaults: { capacity: 1, latencyMs: 4000, buffer: LINE },
-    estimate: "4 answers at a time, 4 seconds each.",
+    defaults: runs(1, 4000, 512),
+    estimate: "4 seconds for each answer.",
     ids: ["ollama"],
   },
   {
@@ -452,7 +465,7 @@ const KINDS: Kind[] = [
   },
   {
     preset: "compute",
-    defaults: { capacity: 200, latencyMs: 50, buffer: LINE },
+    defaults: runs(10, 50, LINE),
     estimate: "10 charts drawn at a time.",
     ids: ["grafana"],
   },
@@ -480,8 +493,8 @@ type Published = [
 const NODE: Published = ["limit", "Keeps 511 connections waiting.", "https://nodejs.org/api/net.html"];
 const KAFKA: Published = ["test", "605 MB a second on three servers with 1 KB messages, so about 200,000 messages each.", "https://developer.confluent.io/learn/kafka-performance/"];
 
-// What makers publish, read on their own pages on 27 December 2026. Anything
-// not found there stays an estimate.
+// What makers publish, read on their own pages in December 2026. Anything not
+// found there stays an estimate.
 const PUBLISHED: Record<string, Published> = {
   "reverse-proxy": ["limit", "Keeps 511 connections waiting on Linux.", "https://nginx.org/en/docs/http/ngx_http_core_module.html"],
   haproxy: ["test", "2 million requests a second on a 64-core machine.", "https://www.haproxy.com/blog/haproxy-forwards-over-2-million-http-requests-per-second-on-a-single-aws-arm-instance"],
@@ -494,7 +507,11 @@ const PUBLISHED: Record<string, Published> = {
   nodejs: NODE,
   nestjs: NODE,
   "nextjs-server": NODE,
-  spring: ["limit", "Tomcat has 200 threads, one for each request, and keeps 100 connections waiting once they are busy.", "https://tomcat.apache.org/tomcat-10.1-doc/config/http.html", { buffer: 100, atOnce: 200 }],
+  spring: ["limit", "Tomcat has 200 threads, one for each request, and accepts 8,192 connections. The rest of those wait.", "https://tomcat.apache.org/tomcat-10.1-doc/config/http.html", { buffer: 7992, atOnce: 200 }],
+  airflow: ["limit", "32 tasks at a time for each scheduler.", "https://airflow.apache.org/docs/apache-airflow/stable/configurations-ref.html"],
+  postgresql: ["limit", "100 connections at a time, unless you change it.", "https://www.postgresql.org/docs/current/runtime-config-connection.html"],
+  mariadb: ["limit", "151 connections at a time, unless you change it.", "https://mariadb.com/docs/server/server-management/variables-and-modes/server-system-variables", { atOnce: 151 }],
+  ollama: ["limit", "One answer at a time on most computers, unless you change it, with 512 waiting.", "https://docs.ollama.com/faq"],
   dynamodb: ["limit", "40,000 read units a second for each table. We count one for each request.", "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ServiceQuotas.html"],
   cosmosdb: ["limit", "10,000 request units a second for each partition. We count one for each request.", "https://learn.microsoft.com/en-us/azure/cosmos-db/concepts-limits"],
   cassandra: ["limit", "32 reads at a time on each node.", "https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html"],
@@ -536,13 +553,14 @@ const PUBLISHED: Record<string, Published> = {
 };
 
 const profiles = new Map<string, Profile>();
-for (const { ids, preset, defaults, estimate } of KINDS) {
+for (const { ids, preset, defaults, estimate, single } of KINDS) {
   for (const id of ids) {
     const published = PUBLISHED[id];
     profiles.set(id, {
       preset,
       defaults: { ...defaults, ...published?.[3] },
       estimate,
+      single,
       source: published && {
         basis: published[0],
         says: published[1],
@@ -575,8 +593,14 @@ export function profileFor(componentId: string, category: NodeCategory): Profile
   return profiles.get(componentId) ?? profiles.get(GENERIC[category])!;
 }
 
+// More copies make it bigger, instead of a bigger machine or a higher limit.
+export const addsCopies = (componentId: string, category: NodeCategory) => {
+  const { preset, single } = profileFor(componentId, category);
+  return preset === "compute" && !single;
+};
+
 // How a component behaves before anyone changes a setting. How much it holds at
-// once follows the size and the speed it was given.
+// once follows the size it was given.
 export function baseOf(
   componentId: string,
   category: NodeCategory,

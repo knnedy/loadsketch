@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** stage 2 below, step 12 of the plan: at-once limits, for Lambda, warehouses and model servers. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** stage 2 below, step 13 of the plan: load balancers that stop using a server that is down. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -207,7 +207,9 @@ Every issue found goes in the stage that will fix it. Details are in
 - [x] Three calls at the same time showed 75 ms where they take 163
 - [ ] Copies of a database multiply everything it can do, also for SQLite. Taking a component
   down takes all its copies
-- [ ] Lambda at 5 s a call still takes 5,000/s, where its limit allows 200/s
+- [x] Lambda at 5 s a call still takes 5,000/s, where its limit allows 200/s
+- [x] "Find its limit" left out the time a server waits for what it calls
+- [ ] A long name breaks in the middle of a word on the small card of a client ("Customer-s")
 - [ ] Any number of Kafka workers helps, also more than there are partitions
 - [ ] "Find its limit" says less than a run really takes where a queue is in between: 4K/s for
   the chat app, which runs at 6K/s

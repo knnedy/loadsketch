@@ -10,13 +10,13 @@ import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useRun } from "@/features/run/run-provider";
 import { inkOf, paperOf } from "@/lib/catalog/colors";
-import { baseOf } from "@/lib/simulation/profiles";
+import { baseOf, profileFor } from "@/lib/simulation/profiles";
 import { MAX_LABEL_LENGTH } from "@/lib/topology/limits";
 import type { AppNode, TopologyGroupData, TopologyNodeData } from "@/lib/topology/types";
 import { isNote, isPart, lookOf, nameOf } from "@/lib/topology/kinds";
 import { GroupSettings } from "./group-settings";
 import { LinkSettings } from "./link-settings";
-import { PartSettings, specs } from "./part-settings";
+import { onlyPlaces, PartSettings, specs } from "./part-settings";
 
 function NameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
@@ -83,17 +83,23 @@ const Heading = ({ children }: { children: ReactNode }) => (
   <h2 className="truncate text-base leading-5.5 font-semibold tracking-tight">{children}</h2>
 );
 
-const hasLimit = (data: TopologyNodeData) =>
-  Number.isFinite(baseOf(data.componentId, data.category).capacity);
+const canSet = {
+  capacity: (data: TopologyNodeData) =>
+    canSet.instances(data) && !onlyPlaces(baseOf(data.componentId, data.category)),
+  instances: (data: TopologyNodeData) =>
+    Number.isFinite(baseOf(data.componentId, data.category).capacity) &&
+    !profileFor(data.componentId, data.category).single,
+};
 
 function SeveralSettings({ nodes }: { nodes: AppNode[] }) {
   const { edit, addGroup } = useDiagram();
   const update = useTopologyStore((s) => s.updateSelectedConfig);
   const sized = nodes
     .filter(isPart)
-    .filter((node) => hasLimit(node.data));
+    .filter((node) => canSet.instances(node.data));
+  const keys = (["capacity", "instances"] as const).filter((key) => sized.some((n) => canSet[key](n.data)));
   const shared = (key: "capacity" | "instances") => {
-    const values = sized.map((n) => n.data[key] ?? baseOf(n.data.componentId, n.data.category)[key]);
+    const values = sized.filter((n) => canSet[key](n.data)).map((n) => n.data[key] ?? baseOf(n.data.componentId, n.data.category)[key]);
     return { value: values[0], mixed: new Set(values).size > 1 };
   };
   return (
@@ -106,14 +112,14 @@ function SeveralSettings({ nodes }: { nodes: AppNode[] }) {
       </Section>
       {sized.length > 0 && (
         <Section title="Change together" aside={sized.length < nodes.length ? `${sized.length} of ${nodes.length}` : undefined}>
-          {(["capacity", "instances"] as const).map((key) => (
+          {keys.map((key) => (
             <Field
               key={key}
               {...specs[key]}
               {...shared(key)}
               onChange={(next) =>
                 edit(`several:${key}`, () =>
-                  update({ [key]: next }, hasLimit),
+                  update({ [key]: next }, canSet[key]),
                 )
               }
             />

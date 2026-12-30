@@ -33,14 +33,17 @@ describe("behaviour profiles", () => {
 
   it("stay inside the limits a setting can have", () => {
     for (const { profile } of all) {
-      expect(sanitizeOverrides({ ...profile.defaults })).toEqual(profile.defaults);
+      // No capacity of its own, for what is limited by how many it runs at once.
+      const { capacity, ...rest } = profile.defaults;
+      const defaults = capacity === Infinity ? rest : profile.defaults;
+      expect(sanitizeOverrides({ ...profile.defaults })).toEqual(defaults);
     }
   });
 
   it("run a whole number of requests at a time, at least one", () => {
     for (const { id, base } of all) {
       if (!Number.isFinite(base.capacity) || base.latencyMs === 0) continue;
-      expect((base.capacity * base.latencyMs) / 1000, id).toBeGreaterThanOrEqual(1);
+      expect((base.capacity * base.latencyMs) / 1000, id).toBeGreaterThanOrEqual(1 - 1e-9);
     }
   });
 

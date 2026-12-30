@@ -11,6 +11,7 @@ import {
   summarizeRun,
   type RunSummary,
 } from "@/lib/simulation/summary";
+import { byPlaces, finishes } from "@/lib/simulation/hold";
 import type {
   Frame,
   NodeFrame,
@@ -114,14 +115,29 @@ export function roundUp(value: number) {
 const ROOM_TO_SPARE = 1.3;
 const LARGEST = 64;
 
-export type SizeKey = "capacity" | "instances" | "maxInstances";
+export type SizeKey = "capacity" | "atOnce" | "instances" | "maxInstances";
 
-const isCopies = (key: SizeKey) => key !== "capacity";
+const isCopies = (key: SizeKey) => key === "instances" || key === "maxInstances";
+const ALL_TAKEN = 0.95;
+// A few answers always take very long, whatever the size.
+const SELDOM = 0.01;
+
+const sized = (node: SimNode, key: SizeKey, value: number): SimNode =>
+  key === "atOnce"
+    ? { ...node, atOnce: value, capacity: finishes(node.power, { ...node, atOnce: value }) }
+    : { ...node, [key]: value };
 
 // What to try, in order. More room to grow comes first, if it ran out of that.
 // Copies that come too late need more of them from the start.
 export function sizesToTry(node: SimNode, frames: Frame[], copies: boolean): SizeKey[] {
-  if (!copies) return ["capacity"];
+  if (!copies) {
+    const taken = frames.some(({ nodes }) => {
+      const { held = 0, places = Infinity } = nodes[node.id];
+      return held >= places * ALL_TAKEN;
+    });
+    if (node.power === Infinity) return ["atOnce"];
+    return byPlaces(node) || taken ? ["atOnce", "capacity"] : ["capacity"];
+  }
   if (!scales(node)) return ["instances"];
   const full = frames.some(({ nodes }) => {
     const { copies: ready = 0, starting = 0 } = nodes[node.id];
@@ -149,13 +165,16 @@ export function* searchSize(
   const inbound = part.edges.filter((edge) => edge.target === watch);
   function* works(value: number): Work<boolean> {
     const nodes = part.nodes.map((node) =>
-      node.id === id ? { ...node, [key]: value } : node,
+      node.id === id ? sized(node, key, value) : node,
     );
     // The first refusal settles it, so the rest of that run is skipped.
     for (const frame of framesOf({ ...part, nodes }, order, profile, outages)) {
       yield frame;
-      const lost = ({ id: link }: SimEdge) => frame.edges[link].rejected + (frame.edges[link].late ?? 0);
-      if (inbound.some((edge) => lost(edge) >= REFUSAL_FLOOR)) {
+      const tooMuch = ({ id: link }: SimEdge) => {
+        const { rejected, late = 0, flow } = frame.edges[link];
+        return rejected >= REFUSAL_FLOOR || late >= Math.max(REFUSAL_FLOOR, flow * SELDOM);
+      };
+      if (inbound.some(tooMuch)) {
         return false;
       }
     }
@@ -163,9 +182,10 @@ export function* searchSize(
   }
   const found = graph.nodes.find((node) => node.id === id)!;
   const start = key === "maxInstances" ? mostCopies(found) : found[key];
-  const smallest = isCopies(key) ? 1 : start * 0.02;
+  const whole = key !== "capacity";
+  const smallest = isCopies(key) ? 1 : Math.max(whole ? 1 : 0, start * 0.02);
   const middleOf = (low: number, high: number) =>
-    isCopies(key) ? Math.floor((low + high) / 2) : (low + high) / 2;
+    whole ? Math.floor((low + high) / 2) : (low + high) / 2;
   let low = start;
   let high = start * 2;
   while (!(yield* works(high))) {
@@ -179,7 +199,7 @@ export function* searchSize(
     else low = middle;
   }
   const roomy = high * ROOM_TO_SPARE;
-  return isCopies(key) ? Math.ceil(roomy) : roundUp(roomy);
+  return isCopies(key) || roomy < 10 ? Math.ceil(roomy) : roundUp(roomy);
 }
 
 export const findSize = (...args: Parameters<typeof searchSize>) =>

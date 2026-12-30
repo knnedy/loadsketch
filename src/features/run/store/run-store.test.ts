@@ -206,7 +206,7 @@ it("saves the traffic and the outages", () => {
 });
 
 describe("looking for the limit", () => {
-  const LIMIT = { id: DB, kind: "size", factor: 2, rate: 400, demand: 10 } as const;
+  const LIMIT = { id: DB, kind: "size", factor: 2, rate: 400, demand: 10, share: 0.05 } as const;
   const CLIMB = { limits: [LIMIT], load: STEADY, at: 60, stop: 68 };
   const steady = () => recordRun(store.getState().graph, STEADY);
   const climb = () => {

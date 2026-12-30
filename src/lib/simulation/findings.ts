@@ -1,3 +1,4 @@
+import { byPlaces } from "./hold";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { isAsyncEdge } from "@/lib/simulation/graph";
@@ -70,7 +71,10 @@ function whyFull(config: SimNode, offered: number[], failedAt: number) {
   const line = config.buffer
     ? ` The ${count(config.buffer)} requests it can keep waiting filled up in ${seconds(filling)}.`
     : " It has no waiting line, so the rest is refused at once.";
-  return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}.${line}`;
+  const why = byPlaces(config)
+    ? `, because it takes ${count(config.atOnce)} at once${config.instances > 1 ? " per copy" : ""}, ${formatLatency(config.latencyMs)} each`
+    : "";
+  return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}${why}.${line}`;
 }
 
 const copiesText = (value: number) => (value === 1 ? "1 copy" : `${count(value)} copies`);
