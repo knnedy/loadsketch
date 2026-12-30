@@ -7,6 +7,7 @@ import { Scroll } from "@/components/scroll";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useClimb, useComparison, useRun } from "../run-provider";
+import { useCarryOn } from "../use-carry-on";
 import { Answer } from "./answer";
 import { EveryRequest, Method } from "./counts";
 import { Headline } from "./headline";
@@ -55,6 +56,7 @@ const tab =
 function Views() {
   const growth = useRun((s) => s.findings.growth);
   const { moments, loose } = useMoments();
+  const carryOn = useCarryOn();
   // Adding copies is only understood in the order it happens.
   const [view, setView] = useState(growth ? "happened" : "result");
   const count = moments.filter(({ tone }) => tone === "hot" || tone === "warm").length + loose.length;
@@ -63,7 +65,14 @@ function Views() {
       <Tabs.List activateOnFocus aria-label="Results" className="relative mx-3 mb-2 flex shrink-0 rounded-lg bg-(--slot) p-0.5">
         <Tabs.Indicator className="absolute top-0.5 left-0 h-8 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-lg bg-(--slot-on) shadow-knob transition-[translate,width] duration-(--quick) ease-(--out) motion-reduce:transition-none" />
         <Tabs.Tab value="result" className={tab}>Result</Tabs.Tab>
-        <Tabs.Tab value="speed" className={tab}>Speed</Tabs.Tab>
+        <Tabs.Tab value="speed" className={tab}>
+          Speed
+          {carryOn && (
+            <span className="size-1.5 rounded-full bg-primary">
+              <span className="sr-only">with a suggestion</span>
+            </span>
+          )}
+        </Tabs.Tab>
         <Tabs.Tab value="happened" className={tab}>
           What happened
           {count > 0 && <span className="text-xs font-normal text-muted-foreground">{count}</span>}
@@ -80,7 +89,7 @@ function Views() {
           </div>
         </Tabs.Panel>
         <Tabs.Panel value="speed" className="outline-none">
-          <Speed />
+          <Speed carryOn={carryOn} />
         </Tabs.Panel>
         <Tabs.Panel value="happened" className="outline-none">
           <Moments />

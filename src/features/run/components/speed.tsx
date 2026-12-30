@@ -1,11 +1,13 @@
 "use client";
 
-import { Figures } from "@/components/controls";
+import { Figures, secondary } from "@/components/controls";
+import type { CarryOn } from "@/lib/simulation/carry-on";
 import { formatLatency } from "@/lib/simulation/latency-display";
 import { clock } from "@/lib/simulation/recording";
 import { slownessOf, waitOf } from "@/lib/simulation/slowness";
 import type { LatencyHop } from "@/lib/simulation/summary";
-import { useRun } from "../run-provider";
+import { useReadOnly, useRun } from "../run-provider";
+import { useCarryOnWithout } from "../use-carry-on";
 import { useGoTo } from "../use-run-actions";
 import { useAnswer } from "./answer";
 import { Place } from "./place";
@@ -30,8 +32,30 @@ function Bar({ hop, before, total, lead }: { hop: LatencyHop; before: number; to
   );
 }
 
+// What to do about a call that is slow by itself, where more room is no help.
+function Suggestion({ found }: { found: CarryOn }) {
+  const names = useRun((s) => s.names);
+  const readOnly = useReadOnly();
+  const carryOnWithout = useCarryOnWithout();
+  const [from, to] = [names.get(found.from), names.get(found.to)];
+  return (
+    <div className="mt-4">
+      <p className="leading-5 text-pretty text-muted-foreground">
+        If nobody needs its answer right away, {from} can carry on without it. The slowest 1% then takes{" "}
+        <span className="font-semibold text-foreground">{formatLatency(found.after)}</span>, not {formatLatency(found.before)}, but
+        nobody is told when {to} fails.
+      </p>
+      {!readOnly && (
+        <button type="button" onClick={() => carryOnWithout(found)} className={`${secondary} mt-2.5`}>
+          Don’t wait for {to}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // How long answers take, which step takes the longest, and what would help.
-export function Speed() {
+export function Speed({ carryOn }: { carryOn: CarryOn | null }) {
   const latency = useRun((s) => s.run.summary?.latency);
   const names = useRun((s) => s.names);
   const goTo = useGoTo();
@@ -91,6 +115,7 @@ export function Speed() {
         )}
         <span>Estimated for {clock(peak.at)}, when it is slowest</span>
       </p>
+      {carryOn && <Suggestion found={carryOn} />}
     </div>
   );
 }

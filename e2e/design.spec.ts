@@ -119,6 +119,20 @@ test("more room for a full database is a choice", async ({ page }) => {
   await expect(results).toContainText("Handles up to 1K requests a second", WORKING_OUT);
 });
 
+test("a slow service nobody has to wait for is left out of the wait", async ({ page }) => {
+  await openExample(page, "mpesa-checkout", 10);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: "Open the results" }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  await results.getByRole("tab", { name: "Speed with a suggestion" }).click(WORKING_OUT);
+  await expect(results).toContainText("M-Pesa (Daraja) takes the longest");
+  await results.getByRole("button", { name: "Don’t wait for M-Pesa (Daraja)" }).click();
+  await expect(results).toContainText("The slowest 1% now takes 119ms, was 4.7s", WORKING_OUT);
+  await expect(results.getByRole("tab", { name: "Speed", exact: true })).toBeVisible();
+  await results.getByRole("button", { name: "Undo" }).click();
+  await expect(results.getByRole("tab", { name: "Speed with a suggestion" })).toBeVisible(WORKING_OUT);
+});
+
 test("the results say how the numbers are made", async ({ page, context }) => {
   await openExample(page, "three-tier-web-app", 7);
   await page.getByRole("button", { name: "Run", exact: true }).click();

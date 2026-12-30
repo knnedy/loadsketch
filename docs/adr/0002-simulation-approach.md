@@ -323,3 +323,8 @@ The line there was taken for everything there is to wait for, also when it wasn'
 
 The reference changed too. Requests that are on their way when the run ends still get their answer, and copies
 of a database share one line, because "Can keep waiting" is meant for all of them together.
+
+## What fails after a hand-off is lost, December 2026
+
+A caller that moves on isn't told when the call fails. Only what was refused counted as lost, and a call that got in and
+failed after that, there or further on, didn't count at all. Now it does. A queue still puts its failed jobs back.

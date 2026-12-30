@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import type { CarryOn } from "@/lib/simulation/carry-on";
 import { changesBetween, differInKind, type Tested } from "@/lib/simulation/changes";
 import { damageFrom } from "@/lib/simulation/damage";
 import { findingsOf, type Findings } from "@/lib/simulation/findings";
@@ -87,6 +88,8 @@ export interface RunState extends Subject {
   adjusting: boolean;
   // The most traffic the design keeps up with, and the design that is about.
   most: { about: string; total: number | null } | null;
+  // A slow call that nobody may have to wait for, and the run it is about.
+  carryOn: { run: Run; found: CarryOn | null } | null;
   // The component whose size is being worked out.
   fixing: string | null;
 
@@ -200,6 +203,7 @@ export function createRunStore(
     watching: "soon",
     adjusting: false,
     most: null,
+    carryOn: null,
     fixing: null,
     second: startOf(settings.profile),
     playing: true,

@@ -62,6 +62,8 @@ and **Stop** goes back to the design.
   the figures and what a change did. The full counts and the method stay closed there until someone wants them.
 - **"Speed"** has each step start where the one before it ends. The slowest has the colour, and says
   whether it works or waits, because only waiting is helped by more room.
+- **When a service is slow by itself,** "Speed" says what the wait costs and offers not to wait for it, with
+  what is given up. Only when the engine saw that it helps and nothing more is lost. A dot on the view says so.
 - **"What happened"** is one line from cause to effect: the traffic, what broke, what came close and what
   added copies. It follows the player, and each step goes to its moment. It opens first when copies were added.
 - **Lost** is every request without an answer, plus messages lost after a hand-off. When

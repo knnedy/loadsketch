@@ -1273,6 +1273,10 @@ function frameOf(
     const targetFail = 1 - workedOf(edge);
     const late = flow * (successOf(edge.target) - workedOf(edge));
     const again = plan.async.has(edge.id) && plan.readers.has(edge.source);
+    // It got in and failed after that, there or further on, and nobody is told.
+    if (pass && plan.async.has(edge.id) && !again && nodes.get(edge.target)?.role !== "queue") {
+      lost += flow * Math.max(0, pass.admission * (1 - pass.timeoutShare) - successOf(edge.target));
+    }
 
     edgeFrames[edge.id] = {
       flow,

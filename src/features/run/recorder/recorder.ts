@@ -1,3 +1,4 @@
+import type { CarryOn } from "@/lib/simulation/carry-on";
 import { atMost, type Climb } from "@/lib/simulation/limits";
 import type { Run, SizeKey } from "@/lib/simulation/recording";
 import type { Remedy } from "@/lib/simulation/remedies";
@@ -68,6 +69,13 @@ export function createRecorder() {
       new Promise<number | null | undefined>((resolve) => {
         ask({ kind: "most", ...setup }, (answer) =>
           resolve(answer.kind === "most" ? answer.most : undefined),
+        );
+      }),
+    // The same, for the slowest call when nobody waits for it.
+    findCarryOn: (summary: Run["summary"], setup: Setup) =>
+      new Promise<CarryOn | null>((resolve) => {
+        ask({ kind: "carryOn", summary, ...setup }, (answer) =>
+          resolve(answer.kind === "carryOn" ? answer.found : null),
         );
       }),
     close: () => {

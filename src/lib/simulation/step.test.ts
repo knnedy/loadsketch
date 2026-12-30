@@ -311,6 +311,32 @@ describe("S7 async decoupling", () => {
   });
 });
 
+describe("what fails after a hand-off", () => {
+  const scenario = (mode: EdgeMode, nodes: GraphInput["nodes"], edges: EdgeInput[]) =>
+    last(run({ nodes: [{ id: "client", preset: "client", overrides: { rps: 100 } }, { id: "api", preset: "compute", overrides: { capacity: 500 } }, ...nodes], edges: [edge("client", "api"), edge("api", "sms", mode), ...edges] }, 20)).totals;
+  const sms = (overrides = {}) => ({ id: "sms", preset: "external" as const, overrides: { capacity: 500, failRate: 0.05, ...overrides } });
+
+  it("is lost, because nobody is told", () => {
+    const { goodput, lost } = scenario("async", [sms()], []);
+    near(goodput, 100);
+    near(lost, 5);
+    near(scenario("sync", [sms()], []).lost, 0);
+  });
+
+  it("counts once, also when some is refused or fails further on", () => {
+    // 60 get in, 40 are refused, and 3 of those that got in fail.
+    near(scenario("async", [sms({ capacity: 60, buffer: 0 })], []).lost, 43);
+    const db = { id: "db", preset: "database" as const, overrides: { capacity: 500, failRate: 0.1 } };
+    near(scenario("async", [sms({ failRate: 0 }), db], [edge("sms", "db")]).lost, 10);
+  });
+
+  it("is tried again when it comes from a queue", () => {
+    const queue = { id: "queue", preset: "queue" as const };
+    const worker = { id: "worker", preset: "compute" as const, overrides: { capacity: 500, failRate: 0.05 } };
+    near(scenario("async", [{ ...sms({ failRate: 0 }) }, queue, worker], [edge("api", "queue", "async"), edge("queue", "worker", "async")]).lost, 0);
+  });
+});
+
 describe("S8 fan-out with shares", () => {
   const frames = run(
     {

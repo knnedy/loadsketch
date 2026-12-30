@@ -1,4 +1,5 @@
 import { atMost, climbOf, climbTo, findLimits, type Climb } from "@/lib/simulation/limits";
+import { searchCarryOn, type CarryOn } from "@/lib/simulation/carry-on";
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import {
   record,
@@ -24,6 +25,8 @@ export type Job = Setup & { id: number } & (
     | { kind: "climb" }
     // The most traffic that nothing turns away.
     | { kind: "most" }
+    // The same run without the wait for its slowest call.
+    | { kind: "carryOn"; summary: Run["summary"] }
     | { kind: "size"; key: SizeKey; node: string; watch?: string }
     // Everything that would help a full database.
     | { kind: "remedies"; keys: SizeKey[]; copies: boolean; node: string; watch?: string }
@@ -36,6 +39,7 @@ export type Answer = { id: number } & (
   | { kind: "size"; size: number | null }
   | { kind: "remedies"; remedies: Remedy[] }
   | { kind: "most"; most: number | null }
+  | { kind: "carryOn"; found: CarryOn | null }
   | { kind: "dropped" }
 );
 
@@ -89,6 +93,11 @@ export function createJobs(send: (answer: Answer) => void) {
     if (job.kind === "most") {
       const done = await finish(searchMost(graph, load), current);
       send(done ? { id, kind: "most", most: done.value } : { id, kind: "dropped" });
+      return;
+    }
+    if (job.kind === "carryOn") {
+      const done = await finish(searchCarryOn(job, load, outages), current);
+      send(done ? { id, kind: "carryOn", found: done.value } : { id, kind: "dropped" });
       return;
     }
     const climbs = job.kind === "climb";

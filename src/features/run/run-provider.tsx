@@ -7,8 +7,10 @@ import {
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
 import type { TopologyStore } from "@/features/diagram/store/topology-store";
+import { slowCallIn } from "@/lib/simulation/carry-on";
 import { fromTopology } from "@/lib/simulation/from-topology";
 import { resolveGraph } from "@/lib/simulation/presets";
+import { profileFor } from "@/lib/simulation/profiles";
 import { SECONDS, type RunSettings } from "@/lib/simulation/run-settings";
 import { roundDown, sentBy } from "@/lib/simulation/traffic";
 import { isPart } from "@/lib/topology/kinds";
@@ -107,6 +109,22 @@ function followMost(store: RunStore, recorder: Recorder) {
   });
 }
 
+// What is stored somewhere is asked for because it is needed.
+const NEEDED = ["database", "cache"];
+
+// Tries the run without the wait for its slowest call, when that could help.
+function followSlowCall(topology: TopologyStore, store: RunStore, recorder: Recorder) {
+  return store.subscribe(async ({ run, climb, tested }, before) => {
+    if (run === before.run || climb) return;
+    const call = slowCallIn(run);
+    const node = call && topology.getState().nodes.find(({ id }) => id === call.to);
+    if (!node || !isPart(node)) return;
+    if (NEEDED.includes(profileFor(node.data.componentId, node.data.category).preset)) return;
+    const found = await recorder.findCarryOn(run.summary, { graph: run.graph, load: tested.profile, outages: tested.outages });
+    if (store.getState().run === run) store.setState({ carryOn: { run, found } });
+  });
+}
+
 export function RunProvider({
   initialRun,
   children,
@@ -133,15 +151,18 @@ export function RunProvider({
   // Nothing is worked out while designing.
   useEffect(() => {
     if (!running) return;
+    // Before the breaking point, which takes much longer to find.
+    const ignore = followSlowCall(topology, store, recorder);
     const forget = followMost(store, recorder);
     const leave = followSettings(store, recorder);
     return () => {
+      ignore();
       forget();
       leave();
       recorder.close();
       store.getState().clearRun();
     };
-  }, [running, store, recorder]);
+  }, [running, topology, store, recorder]);
 
   useEffect(() => {
     if (!playing) return;

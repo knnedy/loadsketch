@@ -348,7 +348,11 @@ describe("engine invariants", () => {
         }
         expectClose(frame.totals.timedOut, timedOut);
         const gone = frame.totals.dropped + frame.totals.lost;
-        expect(gone).toBeLessThanOrEqual(refused + tolerance(refused));
+        // What fails after a hand-off is lost too, although nothing refused it.
+        const failed = graph.edges
+          .filter(({ mode }) => mode === "async")
+          .reduce((sum, { id }) => sum + (frame.edges[id]?.failed ?? 0), 0);
+        expect(gone).toBeLessThanOrEqual(refused + failed + tolerance(refused, failed));
         expect(gone).toBeGreaterThanOrEqual(refused - putBack - tolerance(refused));
       }
     });
