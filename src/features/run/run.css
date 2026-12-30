@@ -153,13 +153,18 @@
 
 /* An outage on the timeline. The stripes tell it apart from lost requests. */
 .outage {
+  --stripe: var(--hot-fill);
   color: var(--hot);
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in oklch, var(--hot-fill) 22%, transparent) 0 4px,
+    color-mix(in oklch, var(--stripe) 22%, transparent) 0 4px,
     transparent 4px 8px
   );
-  border-inline: 1px solid var(--hot-fill);
+  border-inline: 1px solid var(--stripe);
+}
+.outage[data-slow] {
+  --stripe: var(--warm-fill);
+  color: var(--warm);
 }
 
 /* One block for each copy. Those still starting are only an outline. */

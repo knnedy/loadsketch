@@ -10,7 +10,7 @@ import {
 import { Clock, PowerOff } from "lucide-react";
 import { Tile } from "@/components/tile";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
-import { CacheCaption, CopiesCaption, FixCaption, IdleCaption, LimitCaption, LossCaption } from "@/features/run/components/captions";
+import { CacheCaption, CopiesCaption, FixCaption, IdleCaption, LimitCaption, LossCaption, SlowCaption } from "@/features/run/components/captions";
 import { LoadChart } from "@/features/run/components/load-chart";
 import { useNow, useRun } from "@/features/run/run-provider";
 import {
@@ -160,6 +160,7 @@ export const ComponentNode = memo(function ComponentNode({
       )}
       {running && config && (!now?.lost || starting > 0) && <CopiesCaption id={id} config={config} raised={selected} />}
       {running && !!now?.lost && <LossCaption id={id} raised={selected} />}
+      {running && config && !!now?.slow && <SlowCaption id={id} config={config} raised={selected} />}
       {running && preset === "compute" && copies > 1 && <IdleCaption id={id} raised={selected} />}
       {running && preset === "cache" && config && <CacheCaption id={id} config={config} raised={selected} />}
       {running && <FixCaption id={id} raised={selected} />}

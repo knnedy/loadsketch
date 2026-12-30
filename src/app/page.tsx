@@ -54,7 +54,7 @@ export default async function Home() {
               </div>
               {/* A phone needs the room for the design itself. */}
               <p className="max-w-80 max-sm:hidden text-sm leading-5 text-pretty text-muted-foreground">
-                This one is live. Pause it, fix it or take a card down, and
+                This one is live. Pause it, fix it or break a card, and
                 open it to go on from there.
               </p>
             </div>

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { formatKey } from "@/lib/shortcuts";
 
 export const popup =
@@ -51,6 +51,24 @@ export function Item({
       <span className="flex-1">{children}</span>
       {keys && <Keys keys={keys} />}
     </Menu.Item>
+  );
+}
+
+// Opens a second menu beside it.
+export function Submenu({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger className={`${row} data-popup-open:bg-(--hover)`}>
+        <span className="text-muted-foreground">{icon}</span>
+        <span className="flex-1">{label}</span>
+        <ChevronRight className="text-muted-foreground" />
+      </Menu.SubmenuTrigger>
+      <Menu.Portal>
+        <Menu.Positioner sideOffset={4} alignOffset={-6} collisionPadding={8} className="z-50 outline-none">
+          <Menu.Popup className={popup}>{children}</Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.SubmenuRoot>
   );
 }
 

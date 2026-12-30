@@ -8,6 +8,8 @@ import { formatRateCompact } from "@/lib/simulation/capacity";
 import { cacheAt } from "@/lib/simulation/cache";
 import { idleCopies, partLeft } from "@/lib/simulation/copies";
 import { captionAt } from "@/lib/simulation/growth";
+import { formatLatency } from "@/lib/simulation/latency-display";
+import { asIn, timesSlower } from "@/lib/simulation/slow";
 import type { SimNode } from "@/lib/simulation/types";
 import { useRun } from "../run-provider";
 
@@ -46,7 +48,8 @@ function Caption({ id, raised, hot, children, above }: Place & {
       align={align}
       position={Position.Top}
       offset={raised ? 60 : 8}
-      className="pointer-events-none">
+      // On a phone the settings are open then, and say the same.
+      className={`pointer-events-none ${raised ? "max-sm:hidden" : ""}`}>
       <div className="panel caption px-3 py-2 text-name leading-4.5 whitespace-nowrap tabular-nums">
         {above}
         <span className={`font-medium ${hot ? "text-(--hot)" : ""}`}>{children}</span>
@@ -99,6 +102,22 @@ export function LossCaption(place: Place) {
     <Caption {...place} hot={failing} above={blocks}>
       {all - up} of {all} copies down
       {failing ? ". Nobody has noticed yet" : up === 1 ? ". The other takes over" : `. The other ${up} take over`}
+    </Caption>
+  );
+}
+
+// How long a request takes now, because it was slowed down.
+export function SlowCaption({ config, ...place }: Place & { config: SimNode }) {
+  const text = useRun((s) => {
+    const { id } = place;
+    const now = s.run.frames[s.second - 1]?.nodes[id];
+    if (!now?.slow || captionAt(config, id, s.run.frames, s.second)) return null;
+    return `${timesSlower(now.slow)}, ${formatLatency(asIn(config, now).latencyMs)} each`;
+  });
+  if (!text) return null;
+  return (
+    <Caption {...place} hot={false}>
+      {text}
     </Caption>
   );
 }

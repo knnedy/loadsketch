@@ -3,14 +3,15 @@
 import { useState, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { NodeToolbar, Position } from "@xyflow/react";
-import { AlignCenterHorizontal, AlignCenterVertical, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ChevronDown, CopyPlus, Group, Power, PowerOff, Trash2 } from "lucide-react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ChevronDown, CopyPlus, Group, Trash2, Unplug } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { popup, row } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { Arrangement } from "@/lib/topology/arrange";
 import { isArea, isNote, isPart, lookOf } from "@/lib/topology/kinds";
-import { useRun } from "@/features/run/run-provider";
+import { BreakList } from "@/features/run/components/break-list";
+import { useBreak } from "@/features/run/use-break";
 import { ColourPicker } from "./colour-picker";
 
 function Action({
@@ -80,6 +81,37 @@ function Arrange() {
   );
 }
 
+// Breaking things is what a run is for, so it is a word and not a sign.
+function Break({ id }: { id: string }) {
+  const { ways, mend } = useBreak(id);
+  const [open, setOpen] = useState(false);
+  if (mend) {
+    return (
+      <button type="button" onClick={mend.run} className={`${word} [&_svg]:size-4`}>
+        {mend.icon}
+        {mend.label}
+      </button>
+    );
+  }
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger className={word}>
+        <Unplug className="size-4" />
+        Break it
+        <ChevronDown className="-ml-1 size-3.5 text-muted-foreground" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner align="start" sideOffset={8} collisionPadding={8} className="z-50 outline-none">
+          <Popover.Popup className={popup}>
+            <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">For a minute, from now</Popover.Title>
+            <BreakList ways={ways} onDone={() => setOpen(false)} />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 // The few things people do most, next to what they selected.
 export function QuickBar() {
   const selected = useTopologyStore(
@@ -88,16 +120,12 @@ export function QuickBar() {
   const writing = useTopologyStore((s) => s.writing);
   const readOnly = useTopologyStore((s) => s.readOnly);
   const running = useTopologyStore((s) => s.running);
-  const outages = useRun((s) => s.outages);
-  const takeDown = useRun((s) => s.takeDown);
-  const bringBack = useRun((s) => s.bringBack);
   const { duplicate, remove, addGroup } = useDiagram();
   if (writing || !selected.length || selected.some((node) => node.dragging)) return null;
 
   const [node] = selected;
   const several = selected.length > 1;
   const canGroup = !readOnly && several && selected.every((item) => !isArea(item));
-  const down = outages.some((outage) => outage.id === node.id);
   const breakable = running && !several && isPart(node) && lookOf(node.data).preset !== "client";
   const coloured = !readOnly && !several && !isPart(node);
 
@@ -130,16 +158,7 @@ export function QuickBar() {
           </button>
         )}
         {!readOnly && several && <Arrange />}
-        {breakable &&
-          (down ? (
-            <Action label="Bring it back" onClick={() => bringBack(node.id)}>
-              <Power />
-            </Action>
-          ) : (
-            <Action label="Take it down for a minute" onClick={() => takeDown(node.id)}>
-              <PowerOff />
-            </Action>
-          ))}
+        {breakable && <Break key={node.id} id={node.id} />}
         {!readOnly && (
           <Action label="Duplicate" onClick={duplicate}>
             <CopyPlus />

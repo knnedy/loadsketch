@@ -12,6 +12,7 @@ import { idleCopies, partLeft, sharesReads } from "@/lib/simulation/copies";
 import { byPlaces } from "@/lib/simulation/hold";
 import { estimateNodeLatency, formatLatency, latencyTitle } from "@/lib/simulation/latency-display";
 import { healthOf, limitOf, perSecond } from "@/lib/simulation/recording";
+import { asIn } from "@/lib/simulation/slow";
 import type { NodeFrame, SimNode } from "@/lib/simulation/types";
 import type { Kind } from "@/lib/topology/kinds";
 
@@ -90,7 +91,7 @@ function Size({
       </div>
       <p className="mt-1.5 text-xs leading-4.5 text-muted-foreground">
         {alone && "One file on one machine, so it can't have copies. "}
-        {single ? placesText(config, waits) : sizeText(config, waits, now)}
+        {single ? placesText(asIn(config, now), waits) : sizeText(config, waits, now)}
         {idle > 0 && ` There ${useful === 1 ? "is 1 partition" : `are ${useful} partitions`} to read, so ${copiesText(idle)} ${idle === 1 ? "gets" : "get"} no work.`}
         {sharesReads(config) && ` ${writesText(config, now)}`}
         {sharesReads(config) && client && (
@@ -121,7 +122,8 @@ function writesText(config: SimNode, now?: NodeFrame) {
   return `Every copy has to do each write, and ${part}.`;
 }
 
-function sizeText(config: SimNode, waits: boolean, now?: NodeFrame) {
+function sizeText(given: SimNode, waits: boolean, now?: NodeFrame) {
+  const config = asIn(given, now);
   const why = byPlaces(config) ? ` ${placesText(config, waits)}` : "";
   return copiesLine(config, now) + why;
 }
@@ -132,10 +134,11 @@ function copiesLine(config: SimNode, now?: NodeFrame) {
   const starting = now?.starting ? `, ${now.starting} more starting` : "";
   const left = partLeft(now);
   if (left) return `${left.up} of ${left.all} copies up, ${each} each${starting}.`;
+  const slow = now?.slow ? " while slowed down" : "";
   if (config.maxInstances > running) {
-    return `${copiesText(running)} of ${each}${starting}. Grows to ${config.maxInstances} when busy.`;
+    return `${copiesText(running)} of ${each}${starting}${slow}. Grows to ${config.maxInstances} when busy.`;
   }
-  return running === 1 ? `1 copy of ${each}${starting}.` : `${copiesText(running)}, ${each} each${starting}.`;
+  return running === 1 ? `1 copy of ${each}${starting}${slow}.` : `${copiesText(running)}, ${each} each${starting}${slow}.`;
 }
 
 export const Big = ({ value, rest }: { value: string; rest: string }) => (

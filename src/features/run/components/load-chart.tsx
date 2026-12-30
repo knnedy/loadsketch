@@ -30,9 +30,11 @@ export function linePath(values: number[], top: number) {
 const near = (limit: number, peak: number) => Number.isFinite(limit) && limit < peak * 4;
 
 // Whether the chart below draws the limit, so the words beside it agree.
-export const showsLimit = (frames: Frame[], config: SimNode) =>
-  scales(config) ||
-  near(limitOf(config), Math.max(1, ...frames.map((frame) => frame.nodes[config.id]?.offered ?? 0)));
+export function showsLimit(frames: Frame[], config: SimNode) {
+  const nodes = frames.map((frame) => frame.nodes[config.id]);
+  const peak = Math.max(1, ...nodes.map((node) => node?.offered ?? 0));
+  return scales(config) || nodes.some((node) => near(limitOf(config, node), peak));
+}
 
 // One component over the whole run. The dashed line is its limit, and red is
 // the part above it. A queue shows how much is waiting instead.
@@ -62,8 +64,10 @@ export const LoadChart = memo(function LoadChart({
     if (grows) {
       // The limit climbs as copies join, so it is a line of its own.
       const most = peaksOf(frames, (frame) => limitOf(config, frame.nodes[id]));
-      const top = Math.max(peak, ...most) * HEADROOM;
-      return { line: linePath(values, top), limitY: null, limits: linePath(most, top) };
+      const top = Math.max(peak, ...(scales(config) ? most : most.filter((value) => near(value, peak)))) * HEADROOM;
+      // What is far above stays just out of sight.
+      const seen = most.map((value) => Math.min(value, top * 2));
+      return { line: linePath(values, top), limitY: null, limits: linePath(seen, top) };
     }
     const shown = near(limit, peak);
     const top = Math.max(peak, shown ? limit : 0) * HEADROOM;
@@ -81,7 +85,7 @@ export const LoadChart = memo(function LoadChart({
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        className="absolute inset-0 size-full overflow-visible">
+        className={`absolute inset-0 size-full ${limits ? "overflow-hidden" : "overflow-visible"}`}>
         <linearGradient
           id={gradient}
           gradientUnits="userSpaceOnUse"

@@ -43,7 +43,7 @@ test("a load balancer leaves out a server that is down", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await cards(page).filter({ hasText: "API server 1" }).click();
-  await page.getByRole("button", { name: "Take API server 1 down for a minute" }).click();
+  await page.getByRole("button", { name: "Take it down" }).click();
   await expect(cards(page).filter({ hasText: "Client" })).toContainText("20% fail");
   const parts = page.locator(".react-flow__edgelabel-renderer");
   await expect(parts.getByText("100%", { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -61,7 +61,7 @@ test("a cache that goes down sends everything to the database, and comes back em
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await cards(page).filter({ hasText: "Redis" }).click();
   await expect(page.getByText("PostgreSQL gets all of its requests.")).toBeVisible();
-  await page.getByRole("button", { name: "Take Redis down for a minute" }).click();
+  await page.getByRole("button", { name: "Take it down" }).click();
   await expect(page.getByText("PostgreSQL gets everything now")).toBeVisible();
   await expect(page.getByRole("region", { name: "Results" })).toContainText(
     "Redis is down, so its requests come here too.",
@@ -76,10 +76,35 @@ test("one copy can go down while the others go on", async ({ page }) => {
   await openExample(page, "url-shortener", 8);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await cards(page).filter({ hasText: "Redirect API" }).click();
-  await page.getByRole("button", { name: "Take one copy down for a minute" }).click();
+  await page.getByRole("button", { name: "Lose one copy" }).click();
   await expect(page.getByText("1 of 3 copies down. Nobody has noticed yet")).toBeVisible();
   await expect(page.getByText("1 of 3 copies down. The other 2 take over")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Results" })).toContainText("Redirect API loses a copy");
+});
+
+test("something can be slowed down from its card, and the results name it", async ({ page }) => {
+  await openExample(page, "three-tier-web-app", 7);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await cards(page).filter({ hasText: "PostgreSQL" }).click();
+  await page.getByRole("button", { name: "Break it", exact: true }).click();
+  const list = page.getByRole("dialog");
+  await expect(list.getByRole("button")).toHaveText([/^Slow it down/, /^Take it down/]);
+  await list.getByRole("button", { name: /^Slow it down/ }).click();
+  await expect(page.getByText("5 times slower, 25ms each")).toBeVisible();
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("You made it 5 times slower.");
+  await page.getByRole("textbox", { name: "Times slower" }).fill("2");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Each request takes 10ms instead of 5.0ms.")).toBeVisible();
+
+  // The same is in its menu, with the way back.
+  await cards(page).filter({ hasText: "PostgreSQL" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Back to full speed" }).click();
+  await expect(results).toContainText("Everything keeps up");
+  await cards(page).filter({ hasText: "Redis" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Break it for a minute" }).click();
+  await page.getByRole("menuitem", { name: "Take it down" }).click();
+  await expect(page.getByText("PostgreSQL gets everything now")).toBeVisible();
 });
 
 test("copies of a database only share the reading", async ({ page }) => {

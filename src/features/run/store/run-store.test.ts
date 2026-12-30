@@ -38,27 +38,27 @@ beforeEach(() => {
 describe("outages", () => {
   it("start at the second on screen and last a minute", () => {
     store.getState().seek(100);
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     expect(store.getState().outages).toEqual([{ id: DB, from: 99, until: 159 }]);
   });
 
   it("fit in the run when they start near its end", () => {
     store.getState().seek(SECONDS);
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     expect(store.getState().outages[0].until).toBe(SECONDS);
   });
 
   it("replace the one a component already has", () => {
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     store.getState().seek(200);
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     expect(store.getState().outages).toHaveLength(1);
     store.getState().bringBack(DB);
     expect(store.getState().outages).toEqual([]);
   });
 
   it("go when their component is removed, and stay on any other edit", () => {
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     const before = store.getState().outages;
     const rest = sample.nodes.filter((node) => node.id !== "redis-4");
     store.getState().setSubject(subjectOf(rest));
@@ -133,7 +133,7 @@ describe("comparing", () => {
     state().setSubject(bigger(9000));
     finish();
     expect(comparisonOf(state())).toMatchObject({ before: { lost }, changes: [{ kind: "design" }] });
-    state().takeDown(DB);
+    state().breakIt(DB);
     finish();
     expect(comparisonOf(state())?.changes).toMatchObject([{ kind: "test" }]);
     state().bringBack(DB);
@@ -192,7 +192,7 @@ it("forgets what a fix said once the traffic or an outage changes", () => {
   store.getState().setLoad(STEADY);
   expect(says()).toBeNull();
   say();
-  store.getState().takeDown(DB);
+  store.getState().breakIt(DB);
   expect(says()).toBeNull();
   say();
   store.getState().bringBack(DB);
@@ -200,7 +200,7 @@ it("forgets what a fix said once the traffic or an outage changes", () => {
 });
 
 it("saves the traffic and the outages", () => {
-  store.getState().takeDown(DB);
+  store.getState().breakIt(DB);
   const { outages } = store.getState();
   expect(settingsOf(store.getState())).toEqual({ profile: SPIKE, outages });
 });
@@ -224,7 +224,7 @@ describe("looking for the limit", () => {
   });
 
   it("leaves the traffic and outages alone, and goes back to them", () => {
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     const { load, outages } = store.getState();
     climb();
     store.getState().leaveLimit();
@@ -237,7 +237,7 @@ describe("looking for the limit", () => {
     store.getState().setLoad(SPIKE);
     expect(store.getState()).toMatchObject({ climbing: false, playing: true, second: 45 });
     climb();
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     expect(store.getState().climbing).toBe(false);
   });
 
@@ -291,7 +291,7 @@ describe("the moment something breaks", () => {
 
   it("comes at once when someone takes a part down, and brings it back", () => {
     record();
-    store.getState().takeDown(DB);
+    store.getState().breakIt(DB);
     record();
     expect(store.getState().moment?.kind).toBe("break");
     expect(store.getState().moment?.says.has(DB)).toBe(true);

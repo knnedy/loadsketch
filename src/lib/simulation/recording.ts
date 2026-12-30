@@ -5,6 +5,7 @@ import { orderGraph } from "@/lib/simulation/graph";
 import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
 import { relevantTo } from "@/lib/simulation/relevant";
 import { SECONDS, type Outage } from "@/lib/simulation/run-settings";
+import { markSlow, slowing } from "@/lib/simulation/slow";
 import { DT, createState, skip, step } from "@/lib/simulation/step";
 import {
   REFUSAL_FLOOR,
@@ -50,19 +51,22 @@ export function* framesOf(
   outages: Outage[],
 ): Generator<Frame, void, void> {
   let state = createState();
+  const designAt = slowing(graph);
   for (let second = 0; second < SECONDS; second++) {
     for (let i = 1; i <= TICKS_PER_SECOND; i++) {
       const at = state.tick / TICKS_PER_SECOND;
       const now = outages.filter(({ from, until }) => at >= from && at < until);
-      const down = new Set(now.filter(({ copies }) => !copies).map(({ id }) => id));
+      const down = new Set(now.filter(({ copies, slow }) => !copies && !slow).map(({ id }) => id));
       const lost = new Map(now.flatMap(({ id, copies }) => (copies ? [[id, copies]] : [])));
       const load = loadFactorAt(profile, state.tick);
+      const design = designAt(now);
       if (i < TICKS_PER_SECOND) {
-        state = skip(graph, order, state, load, down, lost);
+        state = skip(design, order, state, load, down, lost);
         continue;
       }
-      const result = step(graph, order, state, load, down, lost);
+      const result = step(design, order, state, load, down, lost);
       state = result.state;
+      markSlow(result.frame, now, design);
       yield result.frame;
     }
   }
@@ -218,7 +222,7 @@ export function healthOf(now: NodeFrame | undefined): Health {
   if (now?.down) return "hot";
   if (!now || now.offered < 0.5) return "idle";
   if (now.dropped >= 0.5 || now.timedOut >= 0.5) return "hot";
-  if (now.lost) return "warm";
+  if (now.lost || now.slow) return "warm";
   return now.queue >= 1 || now.utilization >= 0.85 ? "warm" : "fine";
 }
 

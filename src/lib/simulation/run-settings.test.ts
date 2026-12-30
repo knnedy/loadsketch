@@ -7,6 +7,14 @@ const DEFAULTS = { profile: STEADY, outages: [] };
 const whole = (id: string) => ({ id, from: 0, until: SECONDS });
 
 describe("sanitizeRunSettings", () => {
+  it("keeps how slow something gets, within limits, and never with lost copies", () => {
+    const read = (extra: object) => sanitizeRunSettings({ outages: [{ ...whole("a"), ...extra }] }).outages[0];
+    expect(read({ slow: 5 })).toEqual({ ...whole("a"), slow: 5 });
+    expect(read({ slow: 1e9 }).slow).toBe(100);
+    for (const slow of [1, 0, -3, NaN, Infinity * 0, "5", null]) expect(read({ slow })).toEqual(whole("a"));
+    expect(read({ slow: 5, copies: 1 })).toEqual({ ...whole("a"), copies: 1 });
+  });
+
   it("keeps valid settings", () => {
     const settings = {
       profile: SPIKE,

@@ -8,23 +8,36 @@ import {
   Group,
   Maximize,
   Plus,
-  Power,
-  PowerOff,
   Scissors,
   StickyNote,
   Trash2,
+  Unplug,
   AlignStartVertical,
 } from "lucide-react";
-import { Divider, Item, popup } from "@/components/menu";
+import { Divider, Item, popup, Submenu } from "@/components/menu";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import type { Point } from "@/lib/topology/placement";
 import { isArea, isPart, lookOf } from "@/lib/topology/kinds";
-import { useRun } from "@/features/run/run-provider";
+import { useBreak } from "@/features/run/use-break";
 
 export type MenuTarget =
   | { kind: "node" | "edge"; id: string }
   | { kind: "canvas"; at?: Point };
+
+function BreakItems({ id }: { id: string }) {
+  const { ways, mend } = useBreak(id);
+  if (mend) return <Item icon={mend.icon} onSelect={mend.run}>{mend.label}</Item>;
+  return (
+    <Submenu icon={<Unplug />} label="Break it for a minute">
+      {ways.map(({ label, icon, run }) => (
+        <Item key={label} icon={icon} onSelect={run}>
+          {label}
+        </Item>
+      ))}
+    </Submenu>
+  );
+}
 
 function NodeItems({ id }: { id: string }) {
   const node = useTopologyStore((s) => s.nodes.find((item) => item.id === id));
@@ -32,9 +45,6 @@ function NodeItems({ id }: { id: string }) {
   const openLibrary = useTopologyStore((s) => s.openLibrary);
   const readOnly = useTopologyStore((s) => s.readOnly);
   const running = useTopologyStore((s) => s.running);
-  const down = useRun((s) => s.outages.some((outage) => outage.id === id));
-  const takeDown = useRun((s) => s.takeDown);
-  const bringBack = useRun((s) => s.bringBack);
   const { copy, cut, duplicate, remove, addGroup } = useDiagram();
   if (!node) return null;
   const single = count < 2 && isPart(node);
@@ -47,13 +57,7 @@ function NodeItems({ id }: { id: string }) {
           Add after this
         </Item>
       )}
-      {running && single && lookOf(node.data).preset !== "client" && (
-        <Item
-          icon={down ? <Power /> : <PowerOff />}
-          onSelect={() => (down ? bringBack(id) : takeDown(id))}>
-          {down ? "Bring it back" : "Take it down for a minute"}
-        </Item>
-      )}
+      {running && single && lookOf(node.data).preset !== "client" && <BreakItems id={id} />}
       {!readOnly && !isArea(node) && (
         <Item icon={<Group />} keys={["mod", "G"]} onSelect={addGroup}>
           Group

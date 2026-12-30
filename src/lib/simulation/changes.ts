@@ -3,6 +3,7 @@ import { profileLabel, type LoadProfile } from "./load-profile";
 import { clock } from "./recording";
 import { takesOver } from "./health";
 import type { Outage } from "./run-settings";
+import { timesSlower } from "./slow";
 import type { SimEdge, SimGraph, SimNode } from "./types";
 
 // Everything that decides how a run turns out.
@@ -101,9 +102,10 @@ function trafficChange(before: LoadProfile, now: LoadProfile): Change[] {
   return [];
 }
 
-const lostText = ({ copies }: Outage) => (copies ? `${copies === 1 ? "1 copy" : `${copies} copies`} ` : "");
-const down = (outage?: Outage) =>
-  outage ? `${lostText(outage)}down ${clock(outage.from)} to ${clock(outage.until)}` : "";
+const stateOf = ({ copies, slow }: Outage) =>
+  slow ? timesSlower(slow) : copies ? `${copies === 1 ? "1 copy" : `${copies} copies`} down` : "down";
+const broken = (outage?: Outage) =>
+  outage ? `${stateOf(outage)} ${clock(outage.from)} to ${clock(outage.until)}` : "";
 
 // What makes the second run different from the first. The traffic and outages
 // come first, because they can make a design look better than it is.
@@ -115,9 +117,11 @@ export function changesBetween(before: Tested, now: Tested): Change[] {
 
   for (const id of current.keys()) {
     if (!old.has(id)) continue;
-    const [from, to] = [before, now].map(({ outages }) => down(outages.find((o) => o.id === id)));
+    const [was, is] = [before, now].map(({ outages }) => outages.find((o) => o.id === id));
+    const [from, to] = [broken(was), broken(is)];
     if (from === to) continue;
-    const text = !from ? `${now.outages.find((o) => o.id === id)!.copies ? "" : "taken "}${to}` : !to ? "brought back" : `${from} → ${to}`;
+    const back = was?.slow ? "at full speed again" : "brought back";
+    const text = !is ? back : was ? `${from} → ${to}` : is.copies || is.slow ? to : `taken ${to}`;
     changes.push({ kind: "test", subject: nameOf(id), text });
   }
 

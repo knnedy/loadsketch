@@ -394,6 +394,29 @@ describe("some copies go down", () => {
   ])("the engine agrees when %s", (_, input, outages) => agree(input, outages));
 });
 
+describe("a component gets slow for a while", () => {
+  const chain = (rps: number, api: NodeOverrides, db: NodeOverrides, edge: Partial<EdgeInput> = {}): GraphInput => ({
+    nodes: [
+      { id: "client", preset: "client", overrides: { rps } },
+      { id: "api", preset: "compute", overrides: { capacity: 1000, latencyMs: 10, atOnce: 100, buffer: 50, ...api } },
+      { id: "db", preset: "database", overrides: { capacity: 400, latencyMs: 20, buffer: 100, ...db } },
+    ],
+    edges: [
+      { id: "in", source: "client", target: "api", mode: "sync" },
+      { id: "on", source: "api", target: "db", mode: "sync", ...edge },
+    ],
+  });
+  const slow = (id: string, times: number) => [{ id, from: 60, until: 160, slow: times }];
+
+  it.each([
+    ["it still keeps up", chain(100, {}, {}), slow("db", 3)],
+    ["it can't keep up", chain(200, {}, {}), slow("db", 5)],
+    ["its callers fill up first", chain(200, { atOnce: 20, buffer: 0 }, {}), slow("db", 5)],
+    ["callers give up", chain(100, {}, {}, { timeoutMs: 500 }), slow("db", 3)],
+    ["the server itself is slow", chain(200, {}, {}), slow("api", 8)],
+  ])("the engine agrees when %s", (_, input, outages) => agree(input, outages));
+});
+
 // One that is far too small refuses more writes than reads. The engine treats them alike.
 describe("copies of a database only share the reading", () => {
   const replicated = (reading: number, instances: number, rps: number, cache = 0): GraphInput => ({

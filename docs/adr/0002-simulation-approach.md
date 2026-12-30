@@ -268,3 +268,16 @@ A queue whose worker can't keep up loses nothing for a long time, so the run sai
   by an outage and is getting shorter (`src/lib/simulation/verdict.ts`).
 - "Find the right size", the limit on the traffic slider and the headline use that same rule.
 - When nothing is wrong, the headline says what waited in the meantime, and when it was gone.
+
+## Something gets slow, December 2026
+
+Real systems get slow more often than they go down (`src/lib/simulation/slow.ts`, `Outage.slow`).
+
+- Each request takes so many times as long, and the component still does as many at once. So it
+  finishes as many times fewer in a second. Rate limits stay as they are.
+- What it calls keeps its own speed. Whoever calls it waits longer, and can run out of places.
+- A run is played with a slower design for those seconds, so every other rule works as usual.
+- The results name it as the cause for whatever fills up, gives up or falls behind because of it.
+
+Tests hold five such designs within 2 points of the reference on success, among them callers that
+fill up first and callers that give up.

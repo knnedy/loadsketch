@@ -53,7 +53,7 @@
 }
 .react-flow[data-moment="break"]
   :is(
-    .card:not([data-health="hot"], [data-hurt]),
+    .card:not([data-health="hot"], [data-hurt], [data-moment]),
     .note,
     .react-flow__edge:not(:has([data-refused], [data-hurt]))
   ) {

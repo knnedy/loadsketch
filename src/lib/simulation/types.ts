@@ -214,6 +214,8 @@ export interface NodeFrame {
   // The part that only reads, for databases with copies.
   reading?: number;
   starting?: number;
+  // How many times as long each request takes, while it is slowed down.
+  slow?: number;
 }
 
 // `flow` counts every attempt that reached the target, original and retry.

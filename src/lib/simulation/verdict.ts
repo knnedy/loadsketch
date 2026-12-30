@@ -1,5 +1,7 @@
 import { formatRateCompact } from "./capacity";
 import { isAsyncEdge } from "./graph";
+import { estimateNodeLatency, formatLatency } from "./latency-display";
+import { timesSlower } from "./slow";
 import type { Frame, NodeFrame, SimGraph, SimNode } from "./types";
 
 // What there is to say about a run that lost nothing.
@@ -79,22 +81,40 @@ function insteadText({ nodes, edges }: SimGraph, cache: SimNode, nameOf: (id: st
   return names.length === 1 ? `${names[0]} answered its requests in the meantime.` : "";
 }
 
+// How much longer the slowest answers took while something was slow.
+function slowerText({ nodes }: SimGraph, frames: Frame[], id: string) {
+  const from = frames.findIndex((frame) => frame.nodes[id].slow);
+  const until = frames.findLastIndex((frame) => frame.nodes[id].slow) + 1;
+  const slowest = (some: Frame[]) =>
+    Math.max(0, ...some.flatMap((frame) =>
+      nodes.filter(({ role }) => role === "source").map((node) => estimateNodeLatency(frame.nodes[node.id])?.p99 ?? 0),
+    ));
+  const before = slowest(frames.slice(0, from));
+  const then = slowest(frames.slice(from, until));
+  if (before === 0 || then < before * 1.1) return "";
+  return `The slowest 1% of answers took ${formatLatency(then)}, instead of ${formatLatency(before)}.`;
+}
+
 // Says how it got through, because "nothing is wrong" explains nothing.
 export function calmOf(
   { graph, frames }: { graph: SimGraph; frames: Frame[] },
   nameOf: (id: string) => string,
 ): Calm {
   const line = longestText(graph, frames, nameOf);
-  const hit = graph.nodes.filter(({ id }) => frames.some(({ nodes }) => nodes[id].down || nodes[id].lost));
+  const hit = graph.nodes.filter(({ id }) => frames.some(({ nodes }) => nodes[id].down || nodes[id].lost || nodes[id].slow));
   if (hit.length === 0) {
     return { title: "Everything keeps up", why: line || "Every request was answered." };
   }
   const [first] = hit;
   const whole = frames.some(({ nodes }) => nodes[first.id].down);
+  const slow = frames.find(({ nodes }) => nodes[first.id].slow)?.nodes[first.id].slow;
+  const state = whole ? "is down" : slow ? `is ${timesSlower(slow)}` : "loses a copy";
   const title =
     hit.length > 1
       ? `Nothing is lost while ${hit.length} components are hit`
-      : `Nothing is lost ${whole ? "while" : "when"} ${nameOf(first.id)} ${whole ? "is down" : "loses a copy"}`;
-  const instead = whole && hit.length === 1 ? insteadText(graph, first, nameOf) : "";
-  return { title, why: [instead, line].filter(Boolean).join(" ") || "Every request was answered." };
+      : `Nothing is lost ${whole || slow ? "while" : "when"} ${nameOf(first.id)} ${state}`;
+  const instead =
+    hit.length > 1 ? "" : whole ? insteadText(graph, first, nameOf) : slow ? slowerText(graph, frames, first.id) : "";
+  const nothing = slow && hit.length === 1 ? "Answers took about as long as before." : "Every request was answered.";
+  return { title, why: [instead, line].filter(Boolean).join(" ") || nothing };
 }

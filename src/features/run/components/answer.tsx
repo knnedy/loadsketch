@@ -60,6 +60,7 @@ export function useAnswer(): Reply {
   const pending = useRun((s) => s.pending);
   const fixing = useRun((s) => s.fixing);
   const bringBack = useRun((s) => s.bringBack);
+  const outages = useRun((s) => s.outages);
   const setMessage = useRun((s) => s.setMessage);
   const message = useMessage();
   const readOnly = useReadOnly();
@@ -142,6 +143,7 @@ export function useAnswer(): Reply {
   }
   let next: Action | null = null;
   const change = problem?.fix;
+  const slowed = outages.some(({ id, slow }) => slow && id === change?.id);
   if (problem && change?.kind === "grow" && !readOnly) {
     next = {
       label: fixing ? "Finding the right size" : "Find the right size",
@@ -149,7 +151,7 @@ export function useAnswer(): Reply {
       busy: fixing !== null,
     };
   } else if (change?.kind === "revive") {
-    next = { label: "Bring it back", run: () => bringBack(change.id) };
+    next = { label: slowed ? "Back to full speed" : "Bring it back", run: () => bringBack(change.id) };
   }
   let other: Action | null = problem && {
     label: "Show me",

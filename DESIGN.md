@@ -77,6 +77,9 @@ and **Stop** goes back to the design.
 - **When everything keeps up,** the next question is how much more it can take. "Find its
   limit" plays traffic climbing until something is full, stops there, and only then gives
   the answer. The list says what would run out next, and how much traffic reaches it.
+- **"Break it"** is a word on the card's bar, not a sign, because breaking things is what a run is for. It
+  opens the ways with a line on what each does: lose one copy, slow it down, take it down. The
+  right-click menu and the settings have the same ones. Slow is amber and down is red.
 - **Messages that pile up are a warning,** in the warm colour and never red, because nothing is lost
   yet. When a line did clear, or an outage cost nothing, the headline says so and why.
 - **Traffic is chosen by its shape:** four drawings side by side, at one scale and with the
@@ -104,7 +107,7 @@ and **Stop** goes back to the design.
 - **Comparing** has no button. After a change, the results card says "You changed" and turns
   its totals into a table with Before and Now. The player gets a dashed line for before.
 - **A shared diagram** has no tools and no settings. It opens as a design too. People
-  can run it, change the traffic and take things down, in their own tab.
+  can run it, change the traffic and break things, in their own tab.
   **Make a copy** gives them what is on their screen, to change as their own.
 - **The run bar has two halves.** Each has its words on the first line and what they belong to
   below: the time with the timeline, the traffic with its scale. How the traffic changes is

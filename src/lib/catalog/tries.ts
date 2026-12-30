@@ -83,7 +83,7 @@ const SEEN_S = 8;
 
 // Whether it is being done, by its button or by hand, and has been seen.
 export function progressOf({ item, down, set }: NextTry, nodes: AppNode[], { load, outages, second }: Playing) {
-  const outage = outages.find(({ id }) => id === down);
+  const outage = outages.find(({ id, copies, slow }) => id === down && !copies && !slow);
   const isSet = [...set].every(([id, config]) => {
     const data = nodes.find((node) => node.id === id)?.data as TemplateConfig | undefined;
     return Object.entries(config).every(([key, value]) => data?.[key as keyof TemplateConfig] === value);

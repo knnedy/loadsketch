@@ -100,8 +100,8 @@ export interface RunState extends Subject {
   // Forgets the run, not the traffic and outages it was for.
   clearRun: () => void;
   setLoad: (load: LoadProfile) => void;
-  // All of it, or only so many of its copies.
-  takeDown: (id: string, copies?: number) => void;
+  // Takes it down for a minute, unless it only loses copies or gets slow.
+  breakIt: (id: string, how?: Pick<Outage, "copies" | "slow">) => void;
   // Plays this from where it starts to matter, with nothing else going on.
   tryOut: (load: LoadProfile, down: string | null) => void;
   bringBack: (id: string) => void;
@@ -304,7 +304,7 @@ export function createRunStore(
       };
       set({ load, message: null, climbing: false, ...replay });
     },
-    takeDown: (id, copies) => {
+    breakIt: (id, how) => {
       const { outages, second } = get();
       // The second on screen is the first one down, so it shows at once.
       const from = Math.min(second - 1, SECONDS - OUTAGE_SECONDS);
@@ -314,7 +314,7 @@ export function createRunStore(
         climbing: false,
         outages: [
           ...outages.filter((outage) => outage.id !== id),
-          { id, from, until: from + OUTAGE_SECONDS, ...(copies && { copies }) },
+          { id, from, until: from + OUTAGE_SECONDS, ...how },
         ],
       });
     },
@@ -331,13 +331,15 @@ export function createRunStore(
         watching: "soon",
       });
     },
-    bringBack: (id) =>
+    bringBack: (id) => {
+      const slow = get().outages.some((outage) => outage.id === id && outage.slow);
       set({
         message: null,
         climbing: false,
-        coming: { kind: "fix", says: new Map([[id, "Back up"]]) },
+        coming: { kind: "fix", says: new Map([[id, slow ? "At full speed again" : "Back up"]]) },
         outages: get().outages.filter((outage) => outage.id !== id),
-      }),
+      });
+    },
     changeOutage: (next) =>
       set({
         message: null,

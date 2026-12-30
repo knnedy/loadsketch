@@ -81,16 +81,17 @@ export function Scrubber({ compare }: { compare: boolean }) {
           </svg>
         )}
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-(--now) bg-(--card) opacity-55" />
-        {outages.map(({ id, from, until, copies }) => (
+        {outages.map(({ id, from, until, copies, slow }) => (
           <span
             key={id}
+            data-slow={slow ? true : undefined}
             className="outage pointer-events-none absolute inset-y-0 flex items-end overflow-hidden p-0.5 text-tiny leading-4 font-medium whitespace-nowrap"
             style={{
               left: `${(from / SECONDS) * 100}%`,
               width: `${((until - from) / SECONDS) * 100}%`,
             }}>
             <span className="truncate rounded-sm bg-(--raised) px-1">
-              {copies ? `${copies === 1 ? "1 copy" : `${copies} copies`} down, ${names.get(id)}` : `${names.get(id)} down`}
+              {slow ? "Slow" : copies ? `${copies === 1 ? "1 copy" : `${copies} copies`} down` : "Down"}: {names.get(id)}
             </span>
           </span>
         ))}

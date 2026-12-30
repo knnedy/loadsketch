@@ -1,6 +1,7 @@
 import { cacheAt, missingCache } from "./cache";
 import { idleCopies, partLeft } from "./copies";
 import { byPlaces } from "./hold";
+import { asIn, timesSlower } from "./slow";
 import { behindIn, calmOf, leftText, type Calm } from "./verdict";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
@@ -68,11 +69,16 @@ export function causeOf(now: NodeFrame): Cause {
 }
 
 // `ending` is said instead of how the line filled up.
-function whyFull(config: SimNode, offered: number[], failedAt: number, now?: NodeFrame, ending?: string) {
+function whyFull(given: SimNode, { frames }: Run, failedAt: number, ending?: string) {
+  const offered = frames.map(({ nodes }) => nodes[given.id].offered);
+  const now = frames[failedAt - 1].nodes[given.id];
+  const config = asIn(given, now);
   const limit = limitOf(config, now);
   const peak = Math.max(...offered);
   if (peak <= limit) return ending ?? "";
-  const start = offered.findIndex((value) => value > limit);
+  // It only got this limit when it was slowed down.
+  const slowSince = now.slow ? frames.findLastIndex(({ nodes }, i) => i < failedAt && !nodes[given.id].slow) + 1 : 0;
+  const start = Math.max(slowSince, offered.findIndex((value) => value > limit));
   const filling = Math.max(1, failedAt - start);
   const line = ending
     ? ` ${ending}`
@@ -82,7 +88,7 @@ function whyFull(config: SimNode, offered: number[], failedAt: number, now?: Nod
   const why = byPlaces(config)
     ? `, because it takes ${count(config.atOnce)} at once${config.instances > 1 ? " per copy" : ""}, ${formatLatency(config.latencyMs)} each`
     : "";
-  const writes = Math.round((1 - (now?.reading ?? 1)) * 100);
+  const writes = Math.round((1 - (now.reading ?? 1)) * 100);
   const shared = writes > 0 ? ` Every copy has to do each write, and ${writes}% of these are writes.` : "";
   return `It gets up to ${perSecond(peak)} but can handle ${perSecond(limit)}${why}.${shared}${line}`;
 }
@@ -184,7 +190,7 @@ function whyQueueFull(
     }));
   const offered = run.frames.map(({ nodes }) => nodes[config.id].offered);
   const own = {
-    why: whyFull(config, offered, failedAt, frame.nodes[config.id], ending),
+    why: whyFull(config, run, failedAt, ending),
     fix: { kind: "grow", id: config.id } as const,
   };
   const busiest = readers.reduce<(typeof readers)[number] | null>(
@@ -287,7 +293,7 @@ function explain(
         ? whyStuck(config, run, second, nameOf)
         : scales(config)
           ? whyNotEnough(config, run, second)
-          : whyFull(config, offered, second, here),
+          : whyFull(config, run, second),
     ],
     // Said about the link, in `gaveUp`.
     late: ["", ""],
@@ -406,10 +412,25 @@ function fallsBehind(run: Run, outage: boolean, nameOf: (id: string) => string):
     node.role === "queue"
       ? whyQueueFull(node, run, frames.length, nameOf, ending)
       : {
-          why: whyFull(node, frames.map(({ nodes }) => nodes[node.id].offered), frames.length, frames.at(-1)!.nodes[node.id], ending),
+          why: whyFull(node, run, frames.length, ending),
           fix: { kind: "grow", id: node.id } as const,
         };
   return { id: node.id, second, cause: "behind", title: `${nameOf(node.id)} falls behind from ${clock(second)}`, why, fix, covered: true };
+}
+
+// The problems that something slow leads to.
+const SLOWS = new Set<Cause>(["full", "timeout", "late", "behind"]);
+
+// Something that was slowed down on purpose, and that this one waits for.
+function slowedBy({ id, second, cause }: Problem, { frames, graph }: Run) {
+  if (!SLOWS.has(cause)) return null;
+  const { nodes } = frames[second - 1];
+  const below = new Set([id]);
+  for (const at of below) {
+    if (nodes[at].slow) return { id: at, times: nodes[at].slow };
+    for (const { source, target, share } of graph.edges) if (source === at && share > 0) below.add(target);
+  }
+  return null;
 }
 
 const NOTHING: Calm = { title: "Everything keeps up", why: "Every request was answered." };
@@ -539,6 +560,10 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
     if (failed.has(node.id)) continue;
     if (node.downSeconds > 0) {
       warm(node.id, node.firstDownAt ?? 1, `${shortly.down(node)}${refilled(configOf.get(node.id)!, frames)}`);
+    } else if (frames.some(({ nodes }) => nodes[node.id].slow)) {
+      const from = frames.findIndex(({ nodes }) => nodes[node.id].slow);
+      const until = frames.findLastIndex(({ nodes }) => nodes[node.id].slow) + 1;
+      warm(node.id, from + 1, `${timesSlower(frames[from].nodes[node.id].slow!)} from ${clock(from)} to ${clock(until)}`);
     } else if (node.timedOut >= WORTH_NOTING) {
       warm(
         node.id,
@@ -591,7 +616,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   const takeover = main?.cause === "down" && takeovers.find(({ target }) => target === main.id);
   if (takeover) main.why += ` ${takeover.text}`;
   const covered = main && ["errors", "late"].includes(main.cause) && saved;
-  const outage = frames.some(({ nodes }) => Object.values(nodes).some((now) => now.down || now.lost));
+  const outage = frames.some(({ nodes }) => Object.values(nodes).some((now) => now.down || now.lost || now.slow));
   const behind = !main || covered ? fallsBehind(run, outage, name) : null;
   const saying = (): Problem | null => {
     if (!main || !covered) return main ?? behind;
@@ -609,9 +634,18 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   };
   const found = saying();
   const breaker = found && summary.breakers.find(({ target, shortCircuited }) => target === found.id && shortCircuited >= WORTH_NOTING);
-  const problem = breaker
+  const told = breaker
     ? { ...found, why: `${found.why} The circuit breaker held back ${count(breaker.shortCircuited)} more calls.` }
     : found;
+  const slowed = told && slowedBy(told, run);
+  // The cause comes first, because a narrow window cuts off the end.
+  const problem: Problem | null = slowed
+    ? {
+        ...told,
+        why: `You made ${slowed.id === told.id ? "it" : name(slowed.id)} ${timesSlower(slowed.times)}. ${told.why}`,
+        fix: { kind: "revive", id: slowed.id },
+      }
+    : told;
   return {
     problem,
     calm: calmOf(run, name),

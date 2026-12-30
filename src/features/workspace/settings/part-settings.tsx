@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CopyMinus, Power, PowerOff } from "lucide-react";
+import { BreakList } from "@/features/run/components/break-list";
+import { useBreak } from "@/features/run/use-break";
+import { formatLatency } from "@/lib/simulation/latency-display";
 import { useShallow } from "zustand/react/shallow";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import { useTopologyStore } from "@/features/diagram/store/topology-provider";
@@ -289,34 +291,21 @@ function Origin({ data }: { data: TopologyNodeData }) {
   );
 }
 
-function OutageControls({ id, name }: { id: string; name: string }) {
-  const { config, now } = useNow(id);
-  const outage = useRun((s) => s.outages.find((item) => item.id === id));
-  const takeDown = useRun((s) => s.takeDown);
-  const bringBack = useRun((s) => s.bringBack);
+function OutageControls({ id }: { id: string }) {
+  const { config } = useNow(id);
+  const { ways, mend, outage, copies } = useBreak(id);
   const changeOutage = useRun((s) => s.changeOutage);
-  const copies = config ? Math.max(config.instances, (now?.copies ?? 0) + (now?.lost ?? 0)) : 1;
-  const one = config?.oneWriter ? "read copy" : "copy";
-  if (!outage) {
+  if (!outage || !mend) {
     return (
-      <Section title="What if it fails?">
-        {copies > 1 && (
-          <button type="button" onClick={() => takeDown(id, 1)} className={`${secondary} w-full`}>
-            <CopyMinus />
-            Take one {one} down for a minute
-          </button>
-        )}
-        <button type="button" onClick={() => takeDown(id)} className={`${secondary} w-full`}>
-          <PowerOff />
-          {copies > 1 ? `Take all ${copies.toLocaleString("en")} copies down` : `Take ${name} down for a minute`}
-        </button>
+      <Section title="Break it for a minute">
+        <BreakList ways={ways} className="-mx-2.5 -my-1" />
       </Section>
     );
   }
-  const { from, until, copies: gone } = outage;
+  const { from, until, copies: gone, slow } = outage;
   const length = until - from;
   return (
-    <Section title={gone ? "Some copies down" : "Taken down"} aside={`${clock(from)} to ${clock(until)}`}>
+    <Section title={slow ? "Slowed down" : gone ? "Some copies down" : "Taken down"} aside={`${clock(from)} to ${clock(until)}`}>
       {gone && copies > 2 && (
         <Field
           label="Copies down"
@@ -328,8 +317,18 @@ function OutageControls({ id, name }: { id: string; name: string }) {
           onChange={(next) => changeOutage({ ...outage, copies: next })}
         />
       )}
+      {slow && config && (
+        <Field
+          label="Times slower"
+          hint={`Each request takes ${formatLatency(config.latencyMs * slow)} instead of ${formatLatency(config.latencyMs)}.`}
+          min={2}
+          max={20}
+          value={slow}
+          onChange={(next) => changeOutage({ ...outage, slow: next })}
+        />
+      )}
       <Field
-        label="Goes down at"
+        label={slow ? "Gets slow at" : "Goes down at"}
         hint={`${clock(from)} into the run.`}
         unit="s"
         min={0}
@@ -341,8 +340,8 @@ function OutageControls({ id, name }: { id: string; name: string }) {
         }
       />
       <Field
-        label="Stays down for"
-        hint={until === SECONDS ? "It doesn't come back in this run." : `Back at ${clock(until)}.`}
+        label={slow ? "Stays slow for" : "Stays down for"}
+        hint={until === SECONDS ? "It doesn't come back in this run." : `Back${slow ? " to full speed" : ""} at ${clock(until)}.`}
         unit="s"
         min={5}
         max={SECONDS - from}
@@ -350,9 +349,9 @@ function OutageControls({ id, name }: { id: string; name: string }) {
         value={length}
         onChange={(next) => changeOutage({ ...outage, until: from + next })}
       />
-      <button type="button" onClick={() => bringBack(id)} className={`${secondary} w-full`}>
-        <Power />
-        Bring it back
+      <button type="button" onClick={mend.run} className={`${secondary} w-full`}>
+        {mend.icon}
+        {mend.label}
       </button>
     </Section>
   );
@@ -496,7 +495,7 @@ export function PartSettings({ id, data }: { id: string; data: TopologyNodeData 
           />
         )}
       </Connections>
-      {running && !source && <OutageControls id={id} name={data.label} />}
+      {running && !source && <OutageControls id={id} />}
       {!source && <Origin data={data} />}
     </>
   );

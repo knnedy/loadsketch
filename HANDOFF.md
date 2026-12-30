@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** stage 2 is finished. Stage 3, "Break it and fix it", starts with step 17 of the plan: more ways to break a component. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** stage 2 is finished. In stage 3, "Break it and fix it", step 17 is done: "Break it" loses a copy, slows a component down or takes it down (`use-break.tsx`, `slow.ts`). Next is step 18: real choices for a database that is full. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 

@@ -19,8 +19,9 @@ designs and lets you share them with a link.
   a background, or save it as a file to open again.
 - **Run it:** send steady traffic, a spike, a surge or a ramp through it, at up to 20
   times the speed. The results lead with what broke first, when and why.
-- **Fix it:** take a component down, add copies, or let it scale by itself. Tune
-  retries, timeouts, rate limits and circuit breakers, and compare with the run before.
+- **Break it and fix it:** take a component down, slow it down or lose one copy. Add
+  copies, or let it scale by itself. Tune retries, timeouts, rate limits and circuit
+  breakers, and compare with the run before.
 - **Find its limit:** see how much traffic a design can take, and what would have to
   grow for it to keep up.
 - **Share it:** anyone with the link can look around, run it and make a copy.

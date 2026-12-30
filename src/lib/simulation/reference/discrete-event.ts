@@ -153,8 +153,10 @@ export function simulateRequests(
   let succeeded = 0;
   let events = 0;
   const latencies: number[] = [];
+  const slowOf = (id: string) =>
+    outages.find((outage) => outage.id === id && now >= outage.from && now < outage.until)?.slow ?? 1;
   const isDown = (id: string) =>
-    outages.some((outage) => outage.id === id && !outage.copies && now >= outage.from && now < outage.until);
+    outages.some((outage) => outage.id === id && !outage.copies && !outage.slow && now >= outage.from && now < outage.until);
 
   // Two checks in a row have to fail, and as many succeed as take that long. The
   // first comes at any moment, so it is noticed after one to two times between them.
@@ -214,7 +216,8 @@ export function simulateRequests(
 
   // Which items a cache has, for those that go down. They are asked for equally often.
   const kept = new Map<string, Uint8Array>();
-  for (const { id, from, copies } of outages) {
+  for (const { id, from, copies, slow } of outages) {
+    if (slow) continue;
     const node = stations.get(id)!.node;
     if (node.hitRatio === 0 || node.items === 0) continue;
     const items = new Uint8Array(node.items).fill(1);
@@ -298,7 +301,7 @@ export function simulateRequests(
   function repeat(place: Station) {
     const start = () => {
       place.busy += 1;
-      agenda.add(now + exponential(place.serviceS), () => {
+      agenda.add(now + exponential(place.serviceS * slowOf(place.node.id)), () => {
         place.busy -= 1;
         startNext(place);
       });
@@ -321,7 +324,7 @@ export function simulateRequests(
     const start = () => {
       place.busy += 1;
       place.held += 1;
-      agenda.add(now + exponential(place.serviceS), () => {
+      agenda.add(now + exponential(place.serviceS * slowOf(id)), () => {
         place.busy -= 1;
         startNext(place);
         const failed = random() < node.failRate;
