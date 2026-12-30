@@ -1,6 +1,7 @@
 import { cacheAt, missingCache } from "./cache";
 import { idleCopies, partLeft } from "./copies";
 import { byPlaces } from "./hold";
+import { behindIn, calmOf, leftText, type Calm } from "./verdict";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
 import { formatRateCompact } from "@/lib/simulation/capacity";
 import { isAsyncEdge } from "@/lib/simulation/graph";
@@ -16,7 +17,7 @@ const VISIBLE_RATE = 0.5;
 // The share of jobs that has to fail before it is part of the reason.
 const NOTICEABLE = 0.1;
 
-export type Cause = "down" | "limit" | "timeout" | "full" | "late" | "errors";
+export type Cause = "down" | "limit" | "timeout" | "full" | "late" | "errors" | "behind";
 export type Target = { kind: "node" | "edge"; id: string };
 
 export interface Problem {
@@ -28,7 +29,7 @@ export interface Problem {
   why: string;
   // What to change so it doesn't happen, when that is something simple.
   fix: { kind: "grow" | "revive"; id: string } | null;
-  // Some calls failed, but trying them again saved every request.
+  // Nothing was lost: failed calls were tried again, or messages still wait.
   covered?: boolean;
 }
 
@@ -42,6 +43,8 @@ export interface Note {
 
 export interface Findings {
   problem: Problem | null;
+  // What to say when nothing went wrong.
+  calm: Calm;
   // Everything else that failed, waited or came close, worst first.
   notes: Note[];
   // How a component added copies by itself, if one did.
@@ -64,13 +67,16 @@ export function causeOf(now: NodeFrame): Cause {
   return now.dropped >= VISIBLE_RATE ? "full" : "errors";
 }
 
-function whyFull(config: SimNode, offered: number[], failedAt: number, now?: NodeFrame) {
+// `ending` is said instead of how the line filled up.
+function whyFull(config: SimNode, offered: number[], failedAt: number, now?: NodeFrame, ending?: string) {
   const limit = limitOf(config, now);
   const peak = Math.max(...offered);
-  if (peak <= limit) return "";
+  if (peak <= limit) return ending ?? "";
   const start = offered.findIndex((value) => value > limit);
   const filling = Math.max(1, failedAt - start);
-  const line = config.buffer
+  const line = ending
+    ? ` ${ending}`
+    : config.buffer
     ? ` The ${count(config.buffer)} requests it can keep waiting filled up in ${seconds(filling)}.`
     : " It has no waiting line, so the rest is refused at once.";
   const why = byPlaces(config)
@@ -162,6 +168,7 @@ function whyQueueFull(
   run: Run,
   failedAt: number,
   nameOf: (id: string) => string,
+  ending?: string,
 ): Pick<Problem, "why" | "fix"> {
   const { edges, nodes } = run.graph;
   const configs = new Map(nodes.map((node) => [node.id, node]));
@@ -177,7 +184,7 @@ function whyQueueFull(
     }));
   const offered = run.frames.map(({ nodes }) => nodes[config.id].offered);
   const own = {
-    why: whyFull(config, offered, failedAt, frame.nodes[config.id]),
+    why: whyFull(config, offered, failedAt, frame.nodes[config.id], ending),
     fix: { kind: "grow", id: config.id } as const,
   };
   const busiest = readers.reduce<(typeof readers)[number] | null>(
@@ -194,7 +201,9 @@ function whyQueueFull(
   const waiting = run.frames
     .slice(0, failedAt)
     .findLastIndex(({ nodes }) => nodes[config.id].queue < 1);
-  const filled = `The ${count(config.buffer)} messages it can keep filled up in ${seconds(Math.max(1, failedAt - waiting - 1))}.`;
+  const filled =
+    ending ??
+    `The ${count(config.buffer)} messages it can keep filled up in ${seconds(Math.max(1, failedAt - waiting - 1))}.`;
   if (stopped) {
     return {
       why: `Nothing takes its messages while ${nameOf(stopped.id)} is down. ${filled}`,
@@ -220,9 +229,13 @@ function whyQueueFull(
       fix: all ? null : { kind: "grow", id: busiest.id },
     };
   }
+  // A bigger worker doesn't help when what it waits for is full.
+  const slow = whatIsSlow(busiest.id, run.graph, frame);
+  const held = slow !== busiest.id && frame.nodes[slow].utilization >= ALL_TAKEN;
+  const because = held ? `, because ${nameOf(slow)} can't do more` : "";
   return {
-    why: `It gets up to ${perSecond(Math.max(...offered))}, but ${nameOf(busiest.id)} only takes ${perSecond(busiest.takes)}. ${filled}`,
-    fix: { kind: "grow", id: busiest.id },
+    why: `It gets up to ${perSecond(Math.max(...offered))}, but ${nameOf(busiest.id)} only takes ${perSecond(busiest.takes)}${because}. ${filled}`,
+    fix: { kind: "grow", id: held ? slow : busiest.id },
   };
 }
 
@@ -278,6 +291,7 @@ function explain(
     ],
     // Said about the link, in `gaveUp`.
     late: ["", ""],
+    behind: ["", ""],
     errors: [
       `${name} fails some requests`,
       `It is set to fail ${Math.round(config.failRate * 1000) / 10}% of requests, however busy it is.`,
@@ -378,7 +392,27 @@ const shortly: Record<Cause, (node: NodeSummary) => string> = {
   full: (node) => `Lost ${count(node.refused)}`,
   late: () => "Answered too late",
   errors: (node) => `Failed ${count(node.refused)}`,
+  behind: () => "Falls behind",
 };
+
+// Nothing is refused, but more comes in than goes out.
+function fallsBehind(run: Run, outage: boolean, nameOf: (id: string) => string): Problem | null {
+  const behind = behindIn(run, outage);
+  if (!behind) return null;
+  const { node, second } = behind;
+  const { frames } = run;
+  const ending = leftText(node, frames);
+  const { why, fix } =
+    node.role === "queue"
+      ? whyQueueFull(node, run, frames.length, nameOf, ending)
+      : {
+          why: whyFull(node, frames.map(({ nodes }) => nodes[node.id].offered), frames.length, frames.at(-1)!.nodes[node.id], ending),
+          fix: { kind: "grow", id: node.id } as const,
+        };
+  return { id: node.id, second, cause: "behind", title: `${nameOf(node.id)} falls behind from ${clock(second)}`, why, fix, covered: true };
+}
+
+const NOTHING: Calm = { title: "Everything keeps up", why: "Every request was answered." };
 
 // When a cache that was down had everything again.
 function refilled(config: SimNode, frames: Frame[]) {
@@ -390,7 +424,7 @@ function refilled(config: SimNode, frames: Frame[]) {
 // Turns a finished run into what a person needs to know, worst first.
 export function findingsOf(run: Run, names: Map<string, string>): Findings {
   const { summary, frames, graph } = run;
-  if (!summary) return { problem: null, notes: [], growth: null, answered: 1, lost: 0 };
+  if (!summary) return { problem: null, calm: NOTHING, notes: [], growth: null, answered: 1, lost: 0 };
 
   const configOf = new Map(graph.nodes.map((node) => [node.id, node]));
   const name = (id: string) => names.get(id) ?? id;
@@ -456,6 +490,10 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       tone: "warm",
     });
 
+  const leftOver = (id: string) => {
+    const { queue, served } = frames.at(-1)!.nodes[id];
+    return queue >= 10 && queue >= served ? `, ${count(queue)} still at the end` : "";
+  };
   // Workers without a partition are a reason that nobody sees.
   const whyWaiting = (id: string, second: number) => {
     const queue = configOf.get(id)!;
@@ -511,7 +549,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
       warm(
         node.id,
         peakSecond(node.id, "queue"),
-        `Up to ${count(node.peakQueue)} waiting${whyWaiting(node.id, peakSecond(node.id, "queue"))}`,
+        `Up to ${count(node.peakQueue)} waiting${leftOver(node.id)}${whyWaiting(node.id, peakSecond(node.id, "queue"))}`,
       );
     } else {
       const lostAt = frames.findIndex((frame) => frame.nodes[node.id].lost) + 1;
@@ -553,19 +591,31 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
   const takeover = main?.cause === "down" && takeovers.find(({ target }) => target === main.id);
   if (takeover) main.why += ` ${takeover.text}`;
   const covered = main && ["errors", "late"].includes(main.cause) && saved;
-  const problem = covered
-    ? main.cause === "late"
-      ? { ...main, covered, why: `${main.why} The calls were tried again, and that saved every request.` }
-      : {
-          ...main,
-          covered,
-          title: `${name(main.id)} fails some calls, but nothing is lost`,
-          why: `${main.why} Those are tried again, and that saved every request.`,
-        }
-    : (main ?? null);
+  const outage = frames.some(({ nodes }) => Object.values(nodes).some((now) => now.down || now.lost));
+  const behind = !main || covered ? fallsBehind(run, outage, name) : null;
+  const saying = (): Problem | null => {
+    if (!main || !covered) return main ?? behind;
+    // How it went without a component says more than a few failed calls.
+    if (behind || outage) return behind;
+    if (main.cause === "late") {
+      return { ...main, covered, why: `${main.why} The calls were tried again, and that saved every request.` };
+    }
+    return {
+      ...main,
+      covered,
+      title: `${name(main.id)} fails some calls, but nothing is lost`,
+      why: `${main.why} Those are tried again, and that saved every request.`,
+    };
+  };
+  const found = saying();
+  const breaker = found && summary.breakers.find(({ target, shortCircuited }) => target === found.id && shortCircuited >= WORTH_NOTING);
+  const problem = breaker
+    ? { ...found, why: `${found.why} The circuit breaker held back ${count(breaker.shortCircuited)} more calls.` }
+    : found;
   return {
     problem,
-    notes,
+    calm: calmOf(run, name),
+    notes: notes.filter(({ target, text }) => problem?.cause !== "behind" || target.id !== problem.id || !text.startsWith("Up to")),
     growth,
     answered: summary.successRate,
     lost,

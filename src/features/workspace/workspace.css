@@ -12,6 +12,12 @@
     opacity var(--normal) var(--out),
     max-height var(--normal) var(--out);
 }
+/* The run bar reaches below it here, so it ends above that. */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .player ~ .side-panel {
+    max-height: calc(100% - max(100px, var(--player) + 40px));
+  }
+}
 @starting-style {
   .side-panel {
     opacity: 0;

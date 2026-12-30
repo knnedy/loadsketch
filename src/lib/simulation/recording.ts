@@ -13,6 +13,7 @@ import {
 } from "@/lib/simulation/summary";
 import { tooFewPartitions, worthOf } from "@/lib/simulation/copies";
 import { byPlaces, finishes } from "@/lib/simulation/hold";
+import { isBehind } from "@/lib/simulation/verdict";
 import type {
   Frame,
   NodeFrame,
@@ -169,6 +170,7 @@ export function* searchSize(
       node.id === id ? sized(node, key, value) : few.has(node) ? { ...node, partitions: value } : node,
     );
     // The first refusal settles it, so the rest of that run is skipped.
+    const lines: NodeFrame[] = [];
     for (const frame of framesOf({ ...part, nodes }, order, profile, outages)) {
       yield frame;
       const tooMuch = ({ id: link }: SimEdge) => {
@@ -178,8 +180,10 @@ export function* searchSize(
       if (inbound.some(tooMuch)) {
         return false;
       }
+      lines.push(frame.nodes[watch]);
     }
-    return true;
+    // What is left at the end came in faster than it went out.
+    return !isBehind(lines.at(-1)!, lines.at(-11)!, outages.length > 0);
   }
   const found = graph.nodes.find((node) => node.id === id)!;
   const now = key === "maxInstances" ? mostCopies(found) : found[key];

@@ -99,7 +99,9 @@ function followMost(store: RunStore, recorder: Recorder) {
     if (now.run === before.run || !now.run.frames.length) return;
     const about = aboutOf(now);
     if (about === now.most?.about) return;
-    if (!about) return store.setState({ most: null });
+    // The last one was about something else, so it is gone at once.
+    if (now.most) store.setState({ most: null });
+    if (!about) return;
     const total = await recorder.findMost({ graph: now.graph, load: now.load, outages: [] });
     if (total !== undefined) store.setState({ most: { about, total: total && roundDown(total) } });
   });

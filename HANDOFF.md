@@ -165,7 +165,7 @@ The app is called Loadsketch, chosen on 2026-12-28 because it says you can desig
 keeps its name. Settings and designs saved in a browser under the two old names move over (`src/lib/local-settings.ts`).
 Trademarks haven't been checked.
 
-**Next:** stage 2 below, step 16 of the plan: check every template again. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
+**Next:** stage 2 is finished. Stage 3, "Break it and fix it", starts with step 17 of the plan: more ways to break a component. "Made by" on the home page leads to GitHub until kennedymwendwa.com is up. The user has migrated their own database to `0000_init`.
 
 ## The new stages
 
@@ -182,7 +182,7 @@ Trademarks haven't been checked.
      - [x] Home, with the new logo
      - [x] Projects, in the same style and width as home, with the examples as they were
      - [x] Error and "not found" screens. The windows of the canvas stay as they are, which the user chose, apart from Share
-2. **An engine people can trust:** response times behind a cache, slow calls that hold a server, limits on
+2. **An engine people can trust** (done): response times behind a cache, slow calls that hold a server, limits on
    requests at once, health checks, caches that fail and refill, copies that behave like real ones
 3. **Break it and fix it:** more ways to fail, better fixes, a page on how the numbers are made
 4. **A reason to come back:** goals, then challenges
@@ -209,11 +209,13 @@ Every issue found goes in the stage that will fix it. Details are in
   down takes all its copies
 - [x] Lambda at 5 s a call still takes 5,000/s, where its limit allows 200/s
 - [x] "Find its limit" left out the time a server waits for what it calls
-- [ ] A long name breaks in the middle of a word on the small card of a client ("Customer-s")
+- [x] A long name broke in the middle of a word on the small card of a client ("Customer-s")
 - [x] Any number of Kafka workers helps, also more than there are partitions
-- [ ] "Find its limit" says less than a run really takes where a queue is in between: 4K/s for
-  the chat app, which runs at 6K/s
-- [ ] "Find the right size" only raises the limit of a database, without saying what to buy
+- [x] "Find its limit" said less than a run seemed to take where a queue is in between. The run was
+  wrong: messages were piling up. Both now agree within 7% for all 12 templates
+- [x] "Everything keeps up" was said while messages piled up (`src/lib/simulation/verdict.ts`)
+- [x] A server in front of a full database swung between too much and too little (ADR 2)
+- [ ] "Find the right size" only raises the limit of a database, without saying what to buy (stage 3)
 
 **Old stage 5, features**
 

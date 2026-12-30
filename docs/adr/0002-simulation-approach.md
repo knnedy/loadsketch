@@ -242,3 +242,29 @@ Copies used to multiply everything, and going down always took all of them.
 Losing copies stays within 2 points of the reference on success. A database that is far too
 small is within 3, because a real one refuses more writes than reads and the engine treats them
 alike. The reference has no queues that wait, so partitions have tests of their own.
+
+## A full component slows whoever calls it, December 2026
+
+"Slow calls" above was right on average only. A server in front of a full database swung between
+sending far too much and far too little, about twice a second. Success was up to 13 points too low
+and times up to 3.5 times too long.
+
+- A component can't have more calls waiting than it has places. So the line behind it is at most
+  its places, less the ones that are being worked on (`src/lib/simulation/pressure.ts`).
+- It goes as fast as the slowest thing it waits for, and starts only what keeps that line full.
+- When the line behind it is too short for that, the full component refuses the rest, as before.
+- It isn't used when callers stop waiting sooner than that line takes.
+
+Tests hold eight such designs within 2 points of the reference on success and 10% on the
+typical and slowest times. Among them are two servers sharing a database, two tiers and a cache in between.
+
+With 500 components, and a hundred full databases among them, a run takes 7.0 s where it took 6.2 s.
+
+## Messages that pile up, December 2026
+
+A queue whose worker can't keep up loses nothing for a long time, so the run said "Everything keeps up".
+
+- A line that is still there at the end is now a problem, "Kafka falls behind from 2:23", unless it was left
+  by an outage and is getting shorter (`src/lib/simulation/verdict.ts`).
+- "Find the right size", the limit on the traffic slider and the headline use that same rule.
+- When nothing is wrong, the headline says what waited in the meantime, and when it was gone.

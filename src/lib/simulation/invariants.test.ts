@@ -430,6 +430,8 @@ describe("engine invariants", () => {
             continue;
           }
 
+          // Requests that go on without a cache never meet its limiter.
+          if (limiter.passesOn && (node.down || node.lost)) continue;
           // Per tick, no more than a full bucket gets in. A killed node
           // refuses before its limiter sees anything.
           const entering =

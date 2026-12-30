@@ -186,6 +186,46 @@ describe("slow calls keep a server busy, and callers give up", () => {
   });
 });
 
+// What everyone waits for is full, so the lines in front of it decide the times.
+const full = (parts: Part[], links: [string, string, Partial<EdgeInput>?][]): GraphInput => {
+  const input = design(parts.map(([id, set]) => [id, { capacity: 5000, buffer: 100, latencyMs: 20, ...set }]), links);
+  input.nodes[0].overrides = { rps: 1500 };
+  return input;
+};
+const db: Part = ["db", { capacity: 1000, buffer: 1000 }];
+const halfDb: Part = ["db", { capacity: 500, buffer: 1000 }];
+
+describe("a server can't have more calls waiting than it has places", () => {
+  it.each([
+    ["one server", full([["api", { atOnce: 60 }], db], [["client", "api"], ["api", "db"]])],
+    ["just enough places", full([["api", { atOnce: 44 }], db], [["client", "api"], ["api", "db"]])],
+    ["more places than fit in the line", full([["api", { atOnce: 400 }], ["db", { capacity: 1000 }]], [["client", "api"], ["api", "db"]])],
+    [
+      "through a cache",
+      full([["api", { atOnce: 100 }], ["cache", { latencyMs: 2, hitRatio: 0.5 }], halfDb], [["client", "api"], ["api", "cache"], ["cache", "db"]]),
+    ],
+    [
+      "two servers behind each other",
+      full([["web", { atOnce: 200 }], ["api", { atOnce: 60 }], db], [["client", "web"], ["web", "api"], ["api", "db"]]),
+    ],
+    [
+      "the first of the two is small",
+      full([["web", { atOnce: 80 }], ["api", { atOnce: 100 }], db], [["client", "web"], ["web", "api"], ["api", "db"]]),
+    ],
+    [
+      "beside a slow call",
+      full([["api", { atOnce: 150 }], db, ["slow", { latencyMs: 60 }]], [["client", "api"], ["api", "db"], ["api", "slow"]]),
+    ],
+    ["only half of them call it", full([["api", { atOnce: 80 }], halfDb], [["client", "api"], ["api", "db", { share: 0.5 }]])],
+  ])("the engine agrees: %s", (_, input) => {
+    const estimate = flow(input);
+    const measured = simulateRequests(resolveGraph(input), { seconds: 90, warmupSeconds: WARMUP, seed: 7 });
+    expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.02);
+    within(estimate.latency!.p50, measured.p50, 0.1);
+    within(estimate.latency!.p95, measured.p95, 0.1);
+  });
+});
+
 describe("some requests are much faster than others", () => {
   it.each([
     ["a cache that answers half", cached(0.5)],

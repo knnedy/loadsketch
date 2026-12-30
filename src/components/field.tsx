@@ -67,6 +67,8 @@ function NumberBox({
         aria-label={`${label}, exact value`}
         placeholder={mixed ? "Mixed" : undefined}
         value={draft ?? shown}
+        // A long number makes its box wider, so none of it is cut off.
+        style={centred ? undefined : { minWidth: `${shown.length}ch` }}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={(event) => {
           setDraft(isOff ? "0" : String(shown));
@@ -81,7 +83,7 @@ function NumberBox({
             setDraft(null);
           }
         }}
-        className={`w-full min-w-0 bg-transparent font-semibold outline-none! ${centred ? "text-center" : "text-right"}`}
+        className={`${centred ? "w-full" : "w-0 flex-1"} min-w-0 bg-transparent font-semibold outline-none! ${centred ? "text-center" : "text-right"}`}
       />
       {unit && !isOff && !mixed && <span className="text-muted-foreground">{unit}</span>}
     </label>
@@ -89,7 +91,7 @@ function NumberBox({
 }
 
 const boxed =
-  "w-24 rounded-lg border border-(--field) bg-(--well) px-2.5 hover:border-muted-foreground has-focus-visible:border-primary";
+  "min-w-24 rounded-lg border border-(--field) bg-(--well) px-2.5 hover:border-muted-foreground has-focus-visible:border-primary";
 
 export function Counter({
   low,

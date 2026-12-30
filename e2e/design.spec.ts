@@ -186,6 +186,19 @@ test("traffic is dragged in the run bar, and one undo takes it back", async ({ p
   await expect(amount).not.toHaveAccessibleDescription("It can take 3.7K/s.");
 });
 
+test("says when messages pile up although nothing is lost, and sizes the worker for them", async ({ page }) => {
+  await openExample(page, "chat-app", 8);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await shape(page).click();
+  await page.getByText("Ramp", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("Kafka falls behind", { timeout: 15_000 });
+  await expect(page.getByRole("slider", { name: "Requests sent" })).toHaveAccessibleDescription("It can take 2.3K/s.", { timeout: 15_000 });
+  await results.getByRole("button", { name: "Find the right size" }).click();
+  await expect(results).not.toContainText("falls behind", { timeout: 15_000 });
+});
+
 test("a template suggests one thing at a time, until there is nothing left", async ({ page }) => {
   await openExample(page, "three-tier-web-app", 7);
   const suggestion = page.getByRole("region", { name: "Something to try" });
@@ -195,8 +208,10 @@ test("a template suggests one thing at a time, until there is nothing left", asy
   await expect(shape(page)).toContainText("3× spike");
   await expect(suggestion.getByText("Done:")).toBeAttached({ timeout: 15_000 });
 
-  await suggestion.getByRole("button", { name: "Let Redis answer only 40%" }).click({ timeout: 10_000 });
+  await suggestion.getByRole("button", { name: "Take API server 1 down" }).click({ timeout: 10_000 });
   await expect(shape(page)).toContainText(/steady/i);
+  await expect(page.getByRole("region", { name: "Results" })).toContainText("API server 1");
+  await suggestion.getByRole("button", { name: "Let Redis answer only 40%" }).click({ timeout: 20_000 });
   await expect(suggestion).toBeHidden({ timeout: 20_000 });
   // What was done stays done, also after coming back.
   await expect(page.getByText("Saved in this browser")).toBeVisible();

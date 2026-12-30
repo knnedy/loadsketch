@@ -3,6 +3,7 @@ import type { LoadProfile } from "./load-profile";
 import { framesOf, type Work } from "./recording";
 import { REFUSAL_FLOOR } from "./summary";
 import type { Frame, SimGraph } from "./types";
+import { endsBehind } from "./verdict";
 
 // Sets how much is sent in all, with everyone keeping their part of it. When
 // nobody sends anything yet, they start out equal.
@@ -45,7 +46,7 @@ const RANGE = 100;
 const CLOSE_ENOUGH = 1.015;
 
 // The most that can be sent, with this shape, before something turns requests
-// away. Found by running the engine again. Null when that is out of range.
+// away or leaves a line at the end. Null when that is out of range.
 export function* searchMost(graph: SimGraph, profile: LoadProfile): Work<number | null> {
   const ordered = orderGraph(graph);
   const now = sentBy(graph);
@@ -53,11 +54,13 @@ export function* searchMost(graph: SimGraph, profile: LoadProfile): Work<number 
   const { order } = ordered;
   function* works(total: number): Work<boolean> {
     // The first refusal settles it, so the rest of that run is skipped.
+    const frames: Frame[] = [];
     for (const frame of framesOf(sending(graph, total), order, profile, [])) {
       yield frame;
       if (turnsAway(frame)) return false;
+      frames.push(frame);
     }
-    return true;
+    return !endsBehind(frames);
   }
   let low = now;
   let high = now;

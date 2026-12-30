@@ -85,16 +85,15 @@ describe("what the template notes promise", () => {
 
   // What breaks after each button is pressed, one after the other.
   it.each([
-    ["three-tier-web-app", ["PostgreSQL", "PostgreSQL"]],
+    ["three-tier-web-app", ["PostgreSQL", "API server 1", "PostgreSQL"]],
     ["saas-starter", ["Supabase", "Clerk"]],
     ["ai-assistant", ["Claude", null]],
     ["url-shortener", ["PostgreSQL", null]],
-    ["chat-app", ["WebSocket server", null, null]],
+    ["chat-app", ["WebSocket server", "Kafka", null]],
     ["social-feed", ["Posts", null]],
     ["video-streaming", ["Catalog API", null]],
     ["mpesa-checkout", ["Callback API", "M-Pesa (Daraja)"]],
-    // Stripe fails some calls whatever happens, and no order is lost.
-    ["order-pipeline", ["Stripe", "Stripe", "API gateway"]],
+    ["order-pipeline", [null, null, "API gateway"]],
     ["ride-hailing", ["Matching service", "Google Maps"]],
     ["iot-telemetry", [null, null]],
     ["resilient-api", ["PostgreSQL", "Twilio"]],
@@ -209,6 +208,26 @@ describe("what the template notes promise", () => {
     expect(less.breaks).toBe("PostgreSQL");
   });
 
+  it("three-tier: the other server takes over once the load balancer notices", () => {
+    const down = run("three-tier-web-app", STEADY, { down: "API server 1" });
+    expect(down.answered(64)).toBeLessThan(0.85);
+    expect(down.answered(100)).toBeCloseTo(1, 6);
+    expect(down.findings.problem!.why).toContain("sent the rest to API server 2");
+  });
+
+  it.each([
+    ["url-shortener", "Click counter", /^Up to \S+ waited in Kafka, gone by /],
+    ["order-pipeline", "Worker", /^Up to \S+ waited in AWS SQS, gone by /],
+    ["order-pipeline", "Stripe", /^Up to \S+ waited in AWS SQS, gone by /],
+    ["social-feed", "Timelines", /^Older posts answered its requests in the meantime\.$/],
+    ["iot-telemetry", "PagerDuty", /^Up to 60 waited in Alerts, gone by /],
+  ])("%s: says how it gets through without %s", (id, name, why) => {
+    const { breaks, findings } = run(id, STEADY, { down: name });
+    expect(breaks).toBeNull();
+    expect(findings.calm.title).toBe(`Nothing is lost while ${name} is down`);
+    expect(findings.calm.why).toMatch(why);
+  });
+
   it("saas: only signing in stops without Clerk", () => {
     const down = run("saas-starter", STEADY, { down: "Clerk" });
     expect(down.answered(100)).toBeCloseTo(0.9, 6);
@@ -232,7 +251,8 @@ describe("what the template notes promise", () => {
     expect(spike.findings.problem!.why).toBe("It adds copies by itself, but new ones take time to start. 90K requests were lost.");
     expect(spike.peak("WebSocket server", (now) => now.copies!)).toBeGreaterThan(4);
     const ramp = run("chat-app", { kind: "ramp", startS: 60, durationS: 120, from: 1, to: 3 });
-    expect(ramp.breaks).toBeNull();
+    expect(ramp).toMatchObject({ breaks: "Kafka", cause: "behind" });
+    expect(ramp.summary!.dropped + ramp.summary!.lost).toBe(0);
     expect(ramp.peak("WebSocket server", (now) => now.copies!)).toBeGreaterThan(4);
     expect(ramp.findings.growth!.steps[0].text).toMatch(/^It is getting busy, so it adds/);
   });
@@ -244,6 +264,7 @@ describe("what the template notes promise", () => {
     expect(more.breaks).toBeNull();
     expect(more.peak("Kafka", waiting)).toBeGreaterThan(100_000);
     expect(more.at("Delivery worker", 100).utilization).toBe(1);
+    expect(more.findings.calm.why).toMatch(/^Up to \S+ waited in Kafka, gone by [34]:\d\d\.$/);
   });
 
   it("social: posting fails in a spike, and the older posts cover for the timelines", () => {
@@ -316,5 +337,7 @@ describe("what the template notes promise", () => {
     const calls = peak("Twilio", (frame) => frame.offered) / 40;
     expect(calls).toBeGreaterThan(2.2);
     expect(calls).toBeLessThan(3);
+    const { why } = run("resilient-api", STEADY, { change: { Twilio: { failRate: 0.8 } } }).findings.problem!;
+    expect(why).toMatch(/The circuit breaker held back \S+ more calls\.$/);
   });
 });

@@ -54,7 +54,7 @@ function limitText(limits: Limit[], nameOf: (id: string) => string) {
 
 // What the run shows, in one sentence, and the next step.
 export function useAnswer(): Reply {
-  const { problem } = useRun((s) => s.findings);
+  const { problem, calm } = useRun((s) => s.findings);
   const readiness = useRun((s) => s.readiness);
   const summary = useRun((s) => s.run.summary);
   const pending = useRun((s) => s.pending);
@@ -169,11 +169,11 @@ export function useAnswer(): Reply {
   }
   return {
     tone: problem ? (problem.covered ? "warm" : "hot") : "ok",
-    title: problem?.title ?? "Everything keeps up",
+    title: problem?.title ?? calm.title,
     why:
       message?.text ??
       problem?.why ??
-      "Every request was answered or safely queued.",
+      calm.why,
     next,
     other,
   };

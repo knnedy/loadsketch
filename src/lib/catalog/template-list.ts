@@ -23,6 +23,7 @@ export const templates: Template[] = [
     note: "# Three-tier web app\n\nThe CDN and Redis answer most requests, so PostgreSQL sees less than one in ten.",
     tries: [
       { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
+      { asks: "Does anyone notice when one server stops?", does: "Take API server 1 down", down: "api-1" },
       { asks: "How much work is Redis hiding?", does: "Let Redis answer only 40%", set: { redis: { hitRatio: 0.4 } } },
     ],
     components: [
@@ -153,7 +154,7 @@ export const templates: Template[] = [
     note: "# Chat app\n\nServers hold the open connections. More of them start when they get busy. Messages go through Kafka, so none are lost while a worker is busy.",
     tries: [
       { asks: "Do new servers start fast enough for a spike?", does: "Send a 3× spike", load: SPIKE },
-      { asks: "And when the traffic climbs slowly?", does: "Send a ramp instead", load: RAMP },
+      { asks: "And when it climbs slowly, and stays high?", does: "Send a ramp instead", load: RAMP },
       { asks: "What if six servers are always ready?", does: "Spike with at least 6", load: SPIKE, set: { sockets: { instances: 6 } } },
     ],
     components: [
@@ -162,7 +163,7 @@ export const templates: Template[] = [
       { id: "sockets", componentId: "websocket-server", at: [2, 0], group: "live", config: { capacity: 2000, instances: 3, maxInstances: 10, startupS: 15, latencyMs: 5 } },
       { id: "online", componentId: "redis", label: "Who is online", at: [3, 0], group: "live", config: { capacity: 20000, hitRatio: 1, latencyMs: 1 } },
       { id: "stream", componentId: "kafka", at: [3, 1], group: "messages" },
-      { id: "delivery", componentId: "background-worker", label: "Delivery worker", at: [4, 1], group: "messages", config: { atOnce: 65, latencyMs: 10 } },
+      { id: "delivery", componentId: "background-worker", label: "Delivery worker", at: [4, 1], group: "messages", config: { atOnce: 110, latencyMs: 10 } },
       { id: "store", componentId: "cassandra", label: "Message history", at: [5, 1], group: "messages", config: { atOnce: 40 } },
       { id: "push", componentId: "push-notifications", at: [5, 2] },
     ],
@@ -188,7 +189,7 @@ export const templates: Template[] = [
     note: "# Social feed\n\nNine in ten requests read. A new post is copied into timelines in the background.",
     tries: [
       { asks: "Does reading or posting give up first?", does: "Send a 3× spike", load: SPIKE },
-      { asks: "What still works without the timelines?", does: "Take Timelines down", down: "timelines" },
+      { asks: "Can people still read without the timelines?", does: "Take Timelines down", down: "timelines" },
     ],
     components: [
       { id: "people", componentId: "mobile-app", label: "People", at: [0, 0.5], config: { rps: 5000 } },
@@ -225,7 +226,7 @@ export const templates: Template[] = [
     note: "# Video streaming\n\nThe CDN sends almost all the video. Uploads wait in a queue, because converting is slow.",
     tries: [
       { asks: "Does the video or the catalog give up first?", does: "Send a 3× spike", load: SPIKE },
-      { asks: "What if the CDN answers a little less?", does: "Go from 95% to 80%", set: { cdn: { hitRatio: 0.8 } } },
+      { asks: "Can the files take it if the CDN answers less?", does: "Go from 95% to 80%", set: { cdn: { hitRatio: 0.8 } } },
     ],
     components: [
       { id: "viewers", componentId: "browser", label: "Viewers", at: [0, 0], config: { rps: 8000 } },
@@ -410,7 +411,7 @@ export const templates: Template[] = [
     note: "# Resilient API\n\nTwilio fails now and then. Retries hide that, until they make it worse.",
     tries: [
       { asks: "What gives up first at three times the traffic?", does: "Send a 3× spike", load: SPIKE },
-      { asks: "How many extra calls do retries make?", does: "Make 80% of Twilio fail", set: { dep: { failRate: 0.8 } } },
+      { asks: "What happens to retries when most calls fail?", does: "Make 80% of Twilio fail", set: { dep: { failRate: 0.8 } } },
     ],
     components: [
       { id: "client", componentId: "client", at: [0, 0.5], config: { rps: 100 } },

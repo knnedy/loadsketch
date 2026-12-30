@@ -44,6 +44,7 @@ it("goes in round steps, and catches on what means something", () => {
   expect(amountAt(40, 10000, [2345, 3700])).toBe(0);
 });
 
+const RAMP: LoadProfile = { kind: "ramp", startS: 60, durationS: 120, from: 1, to: 3 };
 const SPIKE: LoadProfile = { kind: "spike", startS: 60, durationS: 120, factor: 3 };
 const graphOf = (id: string) => {
   let last = 0;
@@ -56,6 +57,8 @@ it.each([
   ["three-tier-web-app", STEADY],
   ["three-tier-web-app", SPIKE],
   ["chat-app", STEADY],
+  ["chat-app", RAMP],
+  ["url-shortener", SPIKE],
   ["ride-hailing", SPIKE],
 ])("finds the most %s keeps up with", (id, load) => {
   const graph = graphOf(id);

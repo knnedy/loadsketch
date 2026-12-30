@@ -156,6 +156,10 @@ export interface SimState {
   // Measured twice a second: how long a request takes a place, in seconds, and
   // how the calls over a link go.
   holds: Record<string, number>;
+  // The same without any waiting, and what came and was started a second.
+  bare: Record<string, number>;
+  arrived: Record<string, number>;
+  started: Record<string, number>;
   calls: Record<string, CallTimes>;
 }
 

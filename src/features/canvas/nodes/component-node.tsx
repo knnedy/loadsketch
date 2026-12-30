@@ -25,6 +25,9 @@ import { glanceOf } from "@/lib/simulation/glance";
 import { setupOf } from "@/lib/simulation/setup";
 import { useDetail } from "../hooks/use-detail";
 
+// A smaller size keeps a long word in one piece.
+const longWord = (label: string) => Math.max(...label.split(/\s/).map((word) => word.length));
+
 export const ComponentNode = memo(function ComponentNode({
   id,
   data,
@@ -79,7 +82,7 @@ export const ComponentNode = memo(function ComponentNode({
               </div>
             )}
           </div>
-          <div title={data.label} className="-mb-1 line-clamp-2 pb-1 text-xl leading-5 font-semibold tracking-[-0.015em] break-words">
+          <div title={data.label} className={`-mb-1 line-clamp-2 pb-1 leading-5 font-semibold tracking-[-0.015em] break-words ${longWord(data.label) > (source ? 10 : 14) ? "text-base" : "text-xl"}`}>
             {data.label}
           </div>
         </div>
