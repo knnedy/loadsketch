@@ -9,8 +9,9 @@ export const test = base.extend<{ quiet: void }>({
       page.on("pageerror", (error) => problems.push(error.message));
       page.on("console", (message) => {
         const text = message.text();
-        // A test that asks for a missing page expects this one.
-        if (message.type() === "error" && !text.includes("404")) problems.push(text);
+        // Tests ask for missing pages, and give wrong passwords.
+        const expected = text.includes("404") || (/\b40[01]\b/.test(text) && message.location().url.includes("/api/auth/"));
+        if (message.type() === "error" && !expected) problems.push(text);
       });
       await use();
       expect(problems).toEqual([]);
@@ -34,8 +35,10 @@ export async function signUp(page: Page) {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${part()}.${part()}.${part()}` });
   await page.goto("/sign-up?redirect=%2Fprojects");
   await page.getByLabel("Name", { exact: true }).fill("Sam Test");
-  await page.getByLabel("Email", { exact: true }).fill(`sam-${crypto.randomUUID()}@example.test`);
+  const email = `sam-${crypto.randomUUID()}@example.test`;
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("a-long-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/projects$/);
+  return email;
 }

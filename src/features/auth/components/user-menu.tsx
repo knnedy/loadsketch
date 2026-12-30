@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
-import { LayoutGrid, LogOut } from "lucide-react";
+import { LayoutGrid, LogOut, Settings } from "lucide-react";
 import { Divider, Item, popup } from "@/components/menu";
 import { authClient } from "@/lib/auth-client";
 
@@ -14,13 +14,15 @@ export interface AppUser {
 // `named` is for the home page, where nothing else says who is signed in.
 export function UserMenu({ user, named }: { user: AppUser; named?: boolean }) {
   const router = useRouter();
-  const inProjects = usePathname().startsWith("/projects");
+  const path = usePathname();
+  const inProjects = path.startsWith("/projects");
+  const inSettings = path === "/settings";
   const name = user.name || user.email;
 
   async function signOut() {
     await authClient.signOut();
     // Everywhere else can still be seen without an account.
-    if (inProjects) router.push("/");
+    if (inProjects || inSettings) router.push("/");
     router.refresh();
   }
 
@@ -47,6 +49,9 @@ export function UserMenu({ user, named }: { user: AppUser; named?: boolean }) {
             <Divider />
             {!inProjects && (
               <Item icon={<LayoutGrid />} onSelect={() => router.push("/projects")}>Your projects</Item>
+            )}
+            {!inSettings && (
+              <Item icon={<Settings />} onSelect={() => router.push("/settings")}>Account settings</Item>
             )}
             <Item icon={<LogOut />} onSelect={signOut}>Sign out</Item>
           </Menu.Popup>

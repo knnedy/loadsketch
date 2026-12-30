@@ -17,6 +17,8 @@ export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
+export const MAX_USER_NAME_LENGTH = 80;
+export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PROJECT_NAME_LENGTH = 80;
 
 export function normalizeProjectName(raw: unknown): string | null {

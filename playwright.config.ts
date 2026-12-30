@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3113;
+const MAIL_PORT = 3114;
 // Never the database in .env: these tests create accounts and projects.
 const database = process.env.E2E_DATABASE_URL;
 if (!database) throw new Error("Set E2E_DATABASE_URL to an empty database made for tests.");
@@ -22,13 +23,23 @@ export default defineConfig({
   ].map((project) =>
     project.name === "phone" ? project : { ...project, testIgnore: "phone.spec.ts" },
   ),
-  webServer: {
+  webServer: [{
+    command: "node e2e/mailbox.mjs",
+    url: `http://localhost:${MAIL_PORT}/`,
+    env: { PORT: String(MAIL_PORT) },
+  }, {
     command: `pnpm exec drizzle-kit migrate && pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}/sign-in`,
     env: {
       DATABASE_URL: database,
       BASE_URL: `http://localhost:${PORT}`,
       BETTER_AUTH_SECRET: "only-for-browser-tests-0123456789abcdef",
+      // The mailbox stands in for Resend. Google is only asked, never reached.
+      RESEND_API_KEY: "for-tests",
+      RESEND_URL: `http://localhost:${MAIL_PORT}/`,
+      EMAIL_FROM: "Loadsketch <loadsketch@example.test>",
+      GOOGLE_CLIENT_ID: "for-tests",
+      GOOGLE_CLIENT_SECRET: "for-tests",
     },
-  },
+  }],
 });

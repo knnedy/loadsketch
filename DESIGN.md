@@ -167,12 +167,24 @@ and **Stop** goes back to the design.
 
 ## Sign-in and sign-up
 
-- **The form is the page:** one narrow column in the middle, with the mark, a title, the way
-  to the other page, the fields and one button. The mark leads home, so there is no bar.
-- Behind it are soft folds in two corners. They have nothing to read and nothing to do.
+- **One panel on deep petrol, in both themes.** A bundle of lines bends behind it like the link in
+  the logo, and small lights travel along them. They stand still with reduced motion. On a phone
+  they are a band at the top, and the form is a sheet below it. The logo leads home.
+- **Google first,** then email and password as one box, with the names inside the fields. The way
+  to the other page is at the foot of the panel.
 - **No diagrams here.** Four were tried beside, around and behind the form, and all were
-  turned down. What people came for is the form.
+  turned down. What people came for is the form. Pale curves in the corners looked dated.
 - What went wrong is said in our own words, with what to do about it.
+- **Never a dead button:** on a live site without the keys for Google or email, what needs them is
+  hidden. While developing it is shown, and says so.
+- A forgotten password gives the same answer for every address, so it never says who has an account.
+
+## Account settings
+
+- **Whose account it is on the left,** on the same petrol, and rows on the right. A row says what
+  something is now and has one button. Its fields open in place, one row at a time.
+- A new email and deleting the account ask for the password, for a computer that was left open.
+- Deleting names what goes, and keeping it is the main button.
 
 ## The home page
 

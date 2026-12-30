@@ -16,6 +16,7 @@ How the look is built. What goes where, and why, is in `DESIGN.md`. Colours live
 | `--primary` | Actions, the selection and focus |
 | `--answered` | Traffic in charts |
 | `--deep`, `--deep-mark` | The ground that closes the home page, and the logo behind its words |
+| `.deep-ground`, `.deep-card` | Petrol behind sign-in and on the account card, in `strands.css`. Lines on it use `stroke-opacity`, because `opacity` on each makes Chromium draw dark patches |
 | `--mark`, `--mark-load` | The first card of the logo with its link, and the second card |
 | `--ok`, `--warm`, `--hot` | Fine, waiting or nearly full, lost. For text and icons |
 | `--warm-fill`, `--hot-fill` | The same, for lines and areas |

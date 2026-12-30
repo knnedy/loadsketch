@@ -1,0 +1,40 @@
+/* The name of a field lies in it, and moves up once there is something to read. */
+.auth-field input {
+  height: 3.5rem;
+  padding: 1.375rem 0.875rem 0.25rem;
+}
+.auth-field label {
+  position: absolute;
+  top: 1.125rem;
+  left: 0.9375rem;
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: transform var(--quick) var(--out);
+}
+.auth-field input:is(:focus, :not(:placeholder-shown), :autofill) ~ label {
+  transform: translateY(-0.6875rem) scale(0.8);
+}
+.auth-field input:autofill {
+  box-shadow: inset 0 0 0 4rem var(--raised);
+  -webkit-text-fill-color: var(--foreground);
+}
+.auth-field input:focus-visible {
+  z-index: 1;
+  outline-offset: -1px;
+}
+
+/* Fields that belong together are one box with lines in it. */
+.auth-fields > * + * .auth-field input {
+  margin-top: -1px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.auth-fields > :not(:last-child) .auth-field input {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-field label {
+    transition: none;
+  }
+}
