@@ -33,6 +33,16 @@ function useAlign(id: string) {
   });
 }
 
+// Room for the headline of a run, and for a caption between it and a card.
+const HEADLINE = 72;
+const TALL = 64;
+
+function useUnderHeadline(id: string) {
+  const node = useInternalNode(id);
+  const top = node?.internals.positionAbsolute.y ?? 0;
+  return useViewportStore(({ transform: [, y, zoom] }) => y + top * zoom < HEADLINE + TALL);
+}
+
 // Says what a component is doing while it happens. It keeps its size at every
 // zoom, so it can always be read.
 function Caption({ id, raised, hot, children, above }: Place & {
@@ -41,13 +51,14 @@ function Caption({ id, raised, hot, children, above }: Place & {
   above?: ReactNode;
 }) {
   const align = useAlign(id);
+  const below = useUnderHeadline(id);
   return (
     <NodeToolbar
       nodeId={id}
       isVisible
       align={align}
-      position={Position.Top}
-      offset={raised ? 60 : 8}
+      position={below ? Position.Bottom : Position.Top}
+      offset={raised && !below ? 60 : 8}
       // On a phone the settings are open then, and say the same.
       className={`pointer-events-none ${raised ? "max-sm:hidden" : ""}`}>
       <div className="panel caption px-3 py-2 text-name leading-4.5 whitespace-nowrap tabular-nums">
