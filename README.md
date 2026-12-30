@@ -3,9 +3,11 @@
 Design a system, run traffic through it, and see where it breaks.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
-  <img src="docs/images/run-light.png" alt="A web app during a traffic spike. The results say that PostgreSQL runs out of room at 1:06.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
+  <img src="docs/images/demo-light.gif" alt="A URL shortener runs until a traffic spike fills its PostgreSQL. Read copies are added, and everything keeps up.">
 </picture>
+
+<p align="center"><sub>A URL shortener gets three times its traffic. PostgreSQL runs out of room, and two read copies fix it.</sub></p>
 
 Loadsketch is for people learning system design and for engineers planning real
 systems. You don't need an account to design, run, export or share. With one, your
@@ -30,10 +32,42 @@ designs are kept on the server, with earlier versions and templates of your own.
 - **Take it with you:** download or copy the picture in light or dark, with or without
   a background, or save it as a file to open again.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fix-dark.png">
-  <img src="docs/images/fix-light.png" alt="Three ways to fix a full PostgreSQL. Only a bigger machine is enough, because most of what it gets is writing.">
-</picture>
+## See it
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/design-dark.png">
+        <img src="docs/images/design-light.png" alt="The design of an AI assistant with Next.js, Claude, Qdrant and PostgreSQL.">
+      </picture>
+      <br><b>Design with real parts</b><br>An AI assistant, with the settings of Claude open.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
+        <img src="docs/images/run-light.png" alt="Video streaming during a traffic spike. The results say that Catalog API runs out of room at 1:01.">
+      </picture>
+      <br><b>See what breaks first</b><br>Video streaming during a spike.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/fix-dark.png">
+        <img src="docs/images/fix-light.png" alt="Three ways to fix the full database of a social feed.">
+      </picture>
+      <br><b>See which ways out are enough</b><br>A social feed whose posts database is full.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/limit-dark.png">
+        <img src="docs/images/limit-light.png" alt="A chat app handles up to 7.3K requests a second. A list says what runs out first.">
+      </picture>
+      <br><b>Find the limit</b><br>A chat app, and what runs out after that.
+    </td>
+  </tr>
+</table>
 
 ## How far to trust the numbers
 
@@ -87,6 +121,11 @@ Next.js, React, TypeScript, Tailwind CSS, React Flow, Zustand, Drizzle, PostgreS
 and Better Auth. The simulation in `src/lib/simulation` is plain TypeScript without
 React or network access, and gives the same answer every time. How the folders fit
 together is in [docs/adr/0001-feature-structure.md](docs/adr/0001-feature-structure.md).
+
+## Contributing
+
+Reports, questions and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to
+set it up, where things are and what to keep in mind.
 
 ## License
 
