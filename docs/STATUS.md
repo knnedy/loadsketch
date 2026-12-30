@@ -1,18 +1,19 @@
 # Project status
 
-Stage 0 research, 2026-12-24, updated at the end of Stage 5. Loadsketch is a working product with a well-tested
-engine. It is not ready to launch.
+Written on 2026-12-24, last updated on 2026-12-30. Every planned feature is built and tested. What is
+left before launch is hosting, a sending address for emails, and keys for Google sign-in.
 
 Code is grouped by feature, see `docs/adr/0001-feature-structure.md`.
 
 ## Where the project is
 
-- **Finished:** canvas editing, undo, notes, groups, edge routing, JSON and PNG
-  export, projects page, sign-in, sharing, snapshots, templates, and the engine
-  with its run summary.
-- **Half-done:** mobile layout.
-- **Missing:** `.env.example`, LICENSE, security headers. Cost and database replicas are
-  ideas for after launch.
+- **Finished:** the canvas on desktop and phone, runs with their results, breaking and fixing,
+  finding the limit, comparing runs, templates, export, sharing with and without an account,
+  projects, earlier versions, account settings and the privacy page.
+- **Built, but never tried for real:** emails through Resend and signing in with Google. The browser
+  tests use a stand-in for both.
+- **Tried and dropped:** monthly prices, because only 2 of the 12 examples could show a complete total,
+  and goals, because they said nothing the results don't say.
 
 Finished features are not frozen. Each one is reviewed and improved when its
 stage comes up.
@@ -31,8 +32,11 @@ stage comes up.
   network failures every 5 s.
 - **Without an account:** `/design` keeps one design in the browser (`src/lib/draft.ts`),
   checked like any other input when it is read. Signing in makes it a project.
-- **Sharing:** a random 43-character token shows the live diagram read-only.
-  Viewers can run it in their own tab and make their own copy.
+- **Sharing:** with an account, a random 43-character token shows the live diagram read-only.
+  Without one, the whole design is in the part of the link after the "#", which browsers never
+  send to a server. Viewers can run it in their own tab and make their own copy.
+- **Several designs on one canvas:** a run tests one at a time (`src/lib/topology/designs.ts`).
+- **Reports:** "This looks wrong" opens a filled-in GitHub issue (`src/lib/report.ts`). The app sends nothing itself.
 - **Snapshots and templates:** full copies, limited to 30 per project and 50 per
   user. Twelve templates are built in.
 
@@ -51,8 +55,8 @@ The stage that fixes each open one is in `HANDOFF.md`.
 2. **Fixed:** the README and the home page are real now.
 3. **Fixed:** lint crashed because `eslint-plugin-react` 7 calls an API that
    ESLint 10 removed. Setting the React version avoids that call.
-4. **Deferred to the very end:** password reset and email verification need an
-   email provider.
+4. **Built:** password reset and email confirmation. They are sent for real once the
+   email provider has a key.
 5. **Fixed:** every component has its own profile (`src/lib/simulation/profiles.ts`),
    with the maker's published limit where there is one. See ADR 3.
 6. **Fixed:** a loop runs if an async call or a queue closes it, and its work
@@ -69,7 +73,7 @@ The stage that fixes each open one is in `HANDOFF.md`.
 11. **Fixed:** the engine runs in a Web Worker, so it never holds up the page. See
     engine timing below.
 12. **Mostly fixed:** components can add copies by themselves, runs are compared, and the
-    limit of a design can be found. Cost, replicas and shards come after launch.
+    limit of a design can be found. Copies of a database share only the reading. Cost was dropped, and shards are an idea for later.
 
 ### Also found
 
@@ -81,12 +85,12 @@ The stage that fixes each open one is in `HANDOFF.md`.
 - **Fixed: no buffer by default.** Servers keep 511 requests waiting. A component set to
   keep none still loses nothing below 100% load, where single requests would (87% at 80%).
 - **Fixed: latency in retry storms was about 2.5 times too high at p95.**
-- **Open: huge diagrams open slowly (high confidence).** 500 components and 450 links
-  take about 2 to 4 s to appear.
+- **Accepted: huge diagrams open slowly.** 500 components and 450 links take about 2 to 4 s
+  to appear, and 500 is the most there can be.
 - **Fixed: saving a large diagram as an image froze the page.** `src/lib/export-image.ts`
   puts the page's styles in the picture once instead of on every element. 120 components
-  went from 18 s to 1.6 s, and the largest design takes 2.8 s. Checked in Chromium only:
-  try Firefox and Safari before launch.
+  went from 18 s to 1.6 s, and the largest design takes 2.8 s. Checked in Chromium,
+  Firefox and WebKit. Real Safari still has to be tried.
 - **Fixed: diagrams from before the redesign looked cramped.** They are spread out when
   read, and stored that way with the next save. Saves now keep the size of each card. Older
   saves are told apart by where traffic sits, which can be wrong for a diagram made on this
@@ -95,9 +99,11 @@ The stage that fixes each open one is in `HANDOFF.md`.
   again (ADR 2). Results name what makes the jobs fail when that fills the queue.
 - **Fixed: ten saves at once could pass the limits** of 30 snapshots and 50 templates. Tried
   against a real Postgres: 33 and 55 were kept before, 30 and 50 now.
-- **Open: a long link label hides behind the cards** when they are close, as in the
-  Resilient API template during a run.
-- **Tests cover logic only:** no component, server action or browser tests.
+- **Fixed: a long link label hid behind the cards** when they are close. It wraps now.
+- **Fixed: two designs on one canvas were run as one,** which mixed their numbers.
+- **Tests:** the logic has unit tests, and the pages and server actions are tested in real browsers (`e2e`).
+- **Open: scaling follows the work, not the places.** A component that is full of waiting requests but
+  not busy doesn't add copies.
 
 ## Engine timing
 

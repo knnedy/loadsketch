@@ -8,30 +8,42 @@ Design a system, run traffic through it, and see where it breaks.
 </picture>
 
 Loadsketch is for people learning system design and for engineers planning real
-systems. You don't need an account to design, run or export. An account keeps your
-designs and lets you share them with a link.
+systems. You don't need an account to design, run, export or share. With one, your
+designs are kept on the server, with earlier versions and templates of your own.
 
 ## What it does
 
 - **Design:** put real parts like PostgreSQL, Kafka and Stripe on a canvas, link them,
-  group them and write notes. Start from a finished design or an empty canvas.
-- **Take it with you:** download or copy the picture in light or dark, with or without
-  a background, or save it as a file to open again.
-- **Run it:** send steady traffic, a spike, a surge or a ramp through it, at up to 20
-  times the speed. The results lead with what broke first, when and why.
-- **Break it and fix it:** take a component down, slow it down or lose one copy. Add
-  copies, or let it scale by itself. Tune retries, timeouts, rate limits and circuit
-  breakers, and compare with the run before.
+  group them and write notes. Start from one of 12 finished designs or an empty canvas.
+- **Run it:** send steady traffic, a spike, a surge or a ramp through it, and drag the
+  traffic up and down. The results lead with what broke first, when and why.
+- **Break it:** take a component down, slow it down or lose one copy.
+- **Fix it:** see which ways out are enough and which aren't, and why. Add copies, or let
+  it scale by itself. Tune retries, timeouts, rate limits and circuit breakers, and
+  compare with the run before.
 - **Find its limit:** see how much traffic a design can take, and what would have to
   grow for it to keep up.
-- **Share it:** anyone with the link can look around, run it and make a copy.
+- **See where the time goes:** the steps a request takes, which one is slowest, and whether it works or waits.
+- **Put two designs side by side:** a run tests one at a time, or both together.
+- **Share it:** anyone with the link can look around, run it and make a copy. Without an
+  account the whole design is in the link, and nothing is stored on a server.
+- **Take it with you:** download or copy the picture in light or dark, with or without
+  a background, or save it as a file to open again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fix-dark.png">
+  <img src="docs/images/fix-light.png" alt="Three ways to fix a full PostgreSQL. Only a bigger machine is enough, because most of what it gets is writing.">
+</picture>
 
 ## How far to trust the numbers
 
 The engine models average flow, not single requests, so times such as "slowest 1%"
-are estimates. Components start with rounded defaults that you can change. The
-reasoning is written down in [docs/adr](docs/adr), and the state of the project in
-[docs/STATUS.md](docs/STATUS.md).
+are estimates. Components start with rounded defaults that you can change. The app
+says how its numbers are made on its `/numbers` page. The reasoning is written down in
+[docs/adr](docs/adr), and the state of the project in [docs/STATUS.md](docs/STATUS.md).
+
+If a result looks wrong, "This looks wrong" in the results opens an issue here. Your
+design only goes along when you attach it.
 
 ## Run it locally
 
@@ -46,6 +58,9 @@ pnpm dev
 
 Then open <http://localhost:3000>.
 
+Emails and "Continue with Google" need keys of their own, and everything else works
+without them. While developing, emails are printed in the terminal instead.
+
 ## Checks
 
 ```bash
@@ -54,6 +69,9 @@ pnpm lint
 pnpm test
 pnpm build
 ```
+
+The tests take a few minutes, because they compare the engine with a second one that
+follows every request by itself.
 
 The browser tests design, run, export, share and save in Chromium, Firefox and WebKit.
 They create accounts, so give them an empty database of their own:
