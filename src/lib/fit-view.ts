@@ -11,6 +11,8 @@ export type Padding = Partial<Record<"x" | "top" | "bottom" | "left" | "right", 
 
 // The same with a suggestion above the bar.
 export const LINE = 148;
+// One more row above it.
+export const ROW = 41;
 
 // Below this not even a simple card can be read, so the diagram isn't shrunk to fit.
 export const READABLE = 0.5;

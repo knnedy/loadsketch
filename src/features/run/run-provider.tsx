@@ -13,6 +13,7 @@ import { resolveGraph } from "@/lib/simulation/presets";
 import { profileFor } from "@/lib/simulation/profiles";
 import { SECONDS, type RunSettings } from "@/lib/simulation/run-settings";
 import { roundDown, sentBy } from "@/lib/simulation/traffic";
+import { designsIn, designTested, idsAside } from "@/lib/topology/designs";
 import { isPart } from "@/lib/topology/kinds";
 import { analyzeReadiness } from "@/lib/topology/readiness";
 import type { AppNode } from "@/lib/topology/types";
@@ -34,8 +35,8 @@ interface Run {
 const RunContext = createContext<Run | null>(null);
 
 const inputOf = (topology: TopologyStore) => {
-  const { nodes, edges } = topology.getState();
-  return fromTopology(nodes, edges);
+  const { nodes, edges, aside } = topology.getState();
+  return fromTopology(aside.size ? nodes.filter(({ id }) => !aside.has(id)) : nodes, edges);
 };
 export const inputTextOf = (topology: TopologyStore) =>
   JSON.stringify(inputOf(topology));
@@ -44,25 +45,43 @@ export const inputTextOf = (topology: TopologyStore) =>
 const sameParts = (a: AppNode[], b: AppNode[]) =>
   a === b ||
   (a.length === b.length &&
-    a.every((node, i) => node.id === b[i].id && node.data === b[i].data));
+    a.every((node, i) => node.id === b[i].id && node.data === b[i].data && node.parentId === b[i].parentId));
 
 // Tells the run about each change to the diagram that matters to it.
 function followDiagram(topology: TopologyStore, store: RunStore) {
   const read = () => {
-    const { nodes, edges } = topology.getState();
+    const { nodes, edges, running, aside: old } = topology.getState();
+    const { designs: known, design: chosen, input: last } = store.getState();
+    const designs = designsIn(nodes, edges);
+    // Someone who adds a design wants to try that one.
+    const added = last !== "" && designs.some(({ mark }) => !known.some((design) => design.mark === mark));
+    const design = added ? undefined : chosen;
+    const aside = idsAside(designs, running ? designTested(designs, design) : null);
+    if (aside.size || old.size) topology.setState({ aside });
     const input = inputOf(topology);
+    const graph = resolveGraph(input);
     store.getState().setSubject({
       input: JSON.stringify(input),
-      graph: resolveGraph(input),
+      graph,
+      whole: aside.size ? resolveGraph(fromTopology(nodes, edges)) : graph,
+      designs,
+      design,
       names: new Map(nodes.filter(isPart).map((n) => [n.id, n.data.label])),
-      readiness: analyzeReadiness(nodes, edges),
+      readiness: analyzeReadiness(aside.size ? nodes.filter(({ id }) => !aside.has(id)) : nodes, edges),
     });
   };
   read();
-  return topology.subscribe((now, before) => {
-    if (now.edges === before.edges && sameParts(now.nodes, before.nodes)) return;
-    read();
+  const leave = topology.subscribe((now, before) => {
+    const same = now.edges === before.edges && sameParts(now.nodes, before.nodes);
+    if (!same || now.running !== before.running) read();
   });
+  const forget = store.subscribe((now, before) => {
+    if (now.design !== before.design && now.designs === before.designs) read();
+  });
+  return () => {
+    leave();
+    forget();
+  };
 }
 
 // Records again when the diagram, the traffic or an outage changes.
@@ -232,7 +251,7 @@ export function useNow(id: string) {
 // How much of its source's traffic a link takes. A splitter shares one stream
 // between its links, and everything else decides link by link.
 export function useShare(id: string) {
-  const graph = useRun((s) => s.graph);
+  const graph = useRun((s) => s.whole);
   const parts = useRun((s) => s.parts);
   const edge = graph.edges.find((item) => item.id === id);
   if (!edge) return { share: 1, splits: false };

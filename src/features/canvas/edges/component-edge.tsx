@@ -10,6 +10,7 @@ import {
 import type { TopologyEdgeData } from "@/lib/topology/types";
 import { perSecond } from "@/lib/simulation/recording";
 import { useRun, useShare } from "@/features/run/run-provider";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
 import { useDetail } from "../hooks/use-detail";
 import { useEdgeRoute } from "./edge-routes";
 
@@ -58,6 +59,7 @@ export const ComponentEdge = memo(function ComponentEdge({
   const queued = useRun((s) => s.parts.get(source)?.role === "queue");
   const playing = useRun((s) => s.playing);
   const detail = useDetail();
+  const aside = useTopologyStore((s) => s.aside.has(source));
   const [hover, setHover] = useState(false);
   const { share: usual } = useShare(id);
   const share = now?.part ?? usual;
@@ -110,6 +112,7 @@ export const ComponentEdge = memo(function ComponentEdge({
           data-open={open || undefined}
           data-unused={unused || undefined}
           data-async={!waits || undefined}
+          data-aside={aside || undefined}
           style={{ "--width": `${width}px`, "--step": step } as React.CSSProperties}
         />
         {playing && !open && flow >= VISIBLE_RATE && (
@@ -125,6 +128,7 @@ export const ComponentEdge = memo(function ComponentEdge({
       {detail !== "logo" && (chip.length > 0 || open || probing) && (
         <EdgeLabelRenderer>
           <div
+            data-aside={aside || undefined}
             className={`pointer-events-none absolute flex w-max flex-col items-center gap-1 text-center hyphens-auto wrap-anywhere ${detail === "simple" ? "text-sm" : "text-xs"}`}
             style={{
               maxWidth,

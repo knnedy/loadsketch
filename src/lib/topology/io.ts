@@ -90,6 +90,9 @@ function ink(value: unknown): { ink?: string } {
   return id === "matching" ? {} : { ink: id };
 }
 
+const design = ({ design: mark }: Raw) =>
+  Number.isInteger(mark) && Number(mark) > 0 && Number(mark) <= MAX_NODES ? { design: Number(mark) } : {};
+
 const TEMPLATE_ID = /^[a-z0-9-]{1,40}$/;
 const MOST_TRIES = 10;
 function tries({ tries: id, tried }: Raw): { tries?: string; tried?: number[] } {
@@ -124,7 +127,7 @@ function cleanNodeData(type: string, data: Raw): Raw {
         `A note is too long. The limit is ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`,
       );
     }
-    return { text, color: color(data.color, NOTE_COLOR), ...ink(data.ink), ...tries(data) };
+    return { text, color: color(data.color, NOTE_COLOR), ...ink(data.ink), ...tries(data), ...design(data) };
   }
   const item = catalogById.get(String(data.componentId));
   if (!item) throw new Error(`Unknown component: ${String(data.componentId)}.`);
@@ -133,6 +136,7 @@ function cleanNodeData(type: string, data: Raw): Raw {
     label: label(data.label, item.label),
     category: item.category,
     ...sanitizeOverrides(data),
+    ...(item.category === "client" && design(data)),
   };
 }
 

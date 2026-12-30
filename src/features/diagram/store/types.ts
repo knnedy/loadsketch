@@ -125,7 +125,8 @@ export interface AnnotationsSlice {
 }
 
 export interface DiagramSlice {
-  insertTemplate: (template: Template) => void;
+  // Beside everything else, or instead of it.
+  insertTemplate: (template: Template, instead?: boolean) => void;
   // With its top left corner at a point, or beside everything else. Gives the new ids.
   insertTopology: (nodes: AppNode[], edges: AppEdge[], at?: Point) => string[];
   // With their links and what is in them. Gives each one's copy.
@@ -173,6 +174,8 @@ export interface UiSlice {
   write: (id: string | null) => void;
   // Off while designing. On, traffic runs and every card shows its load.
   running: boolean;
+  // What the run leaves alone, because it belongs to another design.
+  aside: ReadonlySet<string>;
   // While running, whether the results are open or closed to one line.
   showRun: boolean;
   setShowRun: (show: boolean) => void;

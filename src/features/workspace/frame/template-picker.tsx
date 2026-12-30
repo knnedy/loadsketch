@@ -53,6 +53,24 @@ function Sheet({ id, preview, children }: { id: string; preview: ProjectPreview 
   );
 }
 
+// On a canvas with a design there are two ways, because both make sense.
+function Use({ empty, pending = false, onUse }: { empty: boolean; pending?: boolean; onUse: (instead: boolean) => void }) {
+  const button = "max-sm:flex-1 disabled:cursor-wait disabled:opacity-70";
+  return (
+    <>
+      {!empty && (
+        <button type="button" disabled={pending} onClick={() => onUse(true)} className={`${secondary} ${button}`}>
+          Replace my design
+        </button>
+      )}
+      <button type="button" disabled={pending} onClick={() => onUse(false)} className={`${primary} ${button}`}>
+        {pending && <LoaderCircle className="animate-spin motion-reduce:animate-none" />}
+        {empty ? "Use this template" : "Add beside it"}
+      </button>
+    </>
+  );
+}
+
 const shelf = "px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground";
 
 // Templates are looked at one at a time: names on one side, and a picture large
@@ -64,7 +82,8 @@ export function TemplatePicker({
   userTemplates?: TemplateSummary[];
   onClose: () => void;
 }) {
-  const { addTemplate, insert } = useDiagram();
+  const { addTemplate, insert, replace } = useDiagram();
+  const say = useTopologyStore((s) => s.say);
   const openPanel = useTopologyStore((s) => s.openPanel);
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   const [ready] = useState(() =>
@@ -74,20 +93,24 @@ export function TemplatePicker({
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const use = empty ? "Use this template" : "Add to your design";
+  // Undo is right there, so replacing doesn't ask first.
+  const done = (instead: boolean) => {
+    if (instead) say("Your design was replaced. Undo brings it back.");
+    onClose();
+  };
 
   const pick = (id: string) => {
     setPicked(id);
     setAsking(false);
     setError(null);
   };
-  const addOwn = (id: string) => {
+  const addOwn = (id: string, instead: boolean) => {
     setError(null);
     startTransition(async () => {
       const result = await getTemplate(id).catch(() => null);
       if (!result?.ok) return setError(describeTemplateError(result?.error));
-      insert(result.nodes, result.edges);
-      onClose();
+      (instead ? replace : insert)(result.nodes, result.edges);
+      done(instead);
     });
   };
   const erase = (id: string) => {
@@ -105,7 +128,7 @@ export function TemplatePicker({
       <header className="flex h-14 shrink-0 items-center gap-3 border-b pr-2.5 pl-4.5">
         <h2 className="text-base font-semibold">Templates</h2>
         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground max-sm:invisible">
-          {!empty && "A template goes beside what is already there."}
+          {!empty && "Beside yours it stays a design of its own, and a run tests one at a time."}
         </p>
         <button
           type="button"
@@ -173,10 +196,7 @@ export function TemplatePicker({
                       className="press grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-(--hover) hover:text-(--hot)">
                       <Trash2 className="size-4" />
                     </button>
-                    <button type="button" disabled={pending} onClick={() => addOwn(id)} className={`${primary} max-sm:flex-1 disabled:cursor-wait disabled:opacity-70`}>
-                      {pending && <LoaderCircle className="animate-spin motion-reduce:animate-none" />}
-                      {use}
-                    </button>
+                    <Use empty={empty} pending={pending} onUse={(instead) => addOwn(id, instead)} />
                   </div>
                 </>
               )}
@@ -190,15 +210,15 @@ export function TemplatePicker({
                   <span className="font-medium text-primary">Find out:</span> {template.tries[0].asks}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  addTemplate(template);
-                  onClose();
-                }}
-                className={`${primary} shrink-0`}>
-                {use}
-              </button>
+              <div className="flex shrink-0 gap-2">
+                <Use
+                  empty={empty}
+                  onUse={(instead) => {
+                    addTemplate(template, instead);
+                    done(instead);
+                  }}
+                />
+              </div>
             </Sheet>
           ))}
           {error && <div className="px-4.5 pb-3.5"><Problem>{error}</Problem></div>}

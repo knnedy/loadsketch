@@ -20,6 +20,8 @@ export interface Outage {
 export interface RunSettings {
   profile: LoadProfile;
   outages: Outage[];
+  // Which design is tested, when there are more on the canvas.
+  design?: number | "all";
 }
 
 const MOST_LOST = 10_000;
@@ -69,5 +71,7 @@ export function sanitizeRunSettings(
     if (!outage || outages.has(outage.id)) continue;
     if (!nodeIds || nodeIds.has(outage.id)) outages.set(outage.id, outage);
   }
-  return { profile, outages: [...outages.values()] };
+  const { design } = settings;
+  const known = design === "all" || (Number.isInteger(design) && Number(design) >= 0 && Number(design) <= MAX_NODES);
+  return { profile, outages: [...outages.values()], ...(known && { design: design as RunSettings["design"] }) };
 }

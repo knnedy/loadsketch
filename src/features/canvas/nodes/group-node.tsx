@@ -25,6 +25,7 @@ export const GroupNode = memo(function GroupNode({
   const readOnly = useTopologyStore((s) => s.readOnly);
   const renameGroup = useTopologyStore((s) => s.renameGroup);
   const { inflow = 0, worst, down } = useGroupNow(id) ?? {};
+  const aside = useTopologyStore((s) => s.aside.has(id));
   const far = useDetail() !== "full";
   return (
     <>
@@ -38,6 +39,7 @@ export const GroupNode = memo(function GroupNode({
       <div
         className={`group-area size-full rounded-2xl border ${selected ? "is-selected" : ""}`}
         data-worst={worst}
+        data-aside={aside || undefined}
         data-area={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>
         <div

@@ -37,6 +37,10 @@
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
+/* Below another row it has no corners of its own. */
+.design-switch + .suggestion {
+  border-radius: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .suggestion {
     transition: none;

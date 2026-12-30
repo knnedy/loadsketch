@@ -11,8 +11,9 @@ import {
 import { componentCatalog, type ComponentDef } from "@/lib/catalog/components";
 import type { Template } from "@/lib/catalog/templates";
 import { nextTry } from "@/lib/catalog/tries";
-import { BAR, FIT, LINE, READABLE, READING, startView, type Padding } from "@/lib/fit-view";
+import { BAR, FIT, LINE, ROW, READABLE, READING, startView, type Padding } from "@/lib/fit-view";
 import type { Target } from "@/lib/simulation/findings";
+import { designsIn } from "@/lib/topology/designs";
 import { cardOf, CLIENT, isNote, isPart, lookOf } from "@/lib/topology/kinds";
 import { entryOf, sends } from "@/lib/topology/entry";
 import { arrange, arrangementsFor, type Arrangement } from "@/lib/topology/arrange";
@@ -91,11 +92,19 @@ function createActions(
 
   // Where the view would be to show everything between what is open. A run
   // leaves the notes out only if that makes the cards clearly larger.
-  const asks = () => topology().running && nextTry(topology().nodes) !== null;
-  const wholeView = (open = beside(), notes = !topology().running, line = asks()) => {
+  // While one of several designs is tested, only that one counts.
+  const tested = <Item extends { id: string }>(nodes: Item[]) =>
+    nodes.filter(({ id }) => !topology().aside.has(id));
+  // The rows above the bar of a run: which design it is, and what to try.
+  const rows = () => {
+    const { nodes, edges, running } = topology();
+    if (!running) return 0;
+    return Number(nextTry(tested(nodes)) !== null) + Number(designsIn(nodes, edges).length > 0);
+  };
+  const wholeView = (open = beside(), notes = !topology().running, lines = rows()) => {
     const pane = paneOf();
     if (!pane) return null;
-    const nodes = flow.getNodes();
+    const nodes = tested(flow.getNodes());
     const system = nodes.filter((node) => !isNote(node));
     const cards = flow.getNodesBounds(system);
     const around = (nodes: AppNode[]) => {
@@ -104,9 +113,10 @@ function createActions(
       const into = (space: Padding) =>
         getViewportForBounds(bounds, width, height, FIT.minZoom, FIT.maxZoom, space);
       const view = into(padding(open));
-      // Makes room for a suggestion only if it would lie over a card.
-      const under = view.y + (cards.y + cards.height) * view.zoom > height - LINE;
-      return line && under ? into({ ...padding(open), bottom: `${LINE}px` }) : view;
+      // Makes room for those rows only if they would lie over a card.
+      const taken = LINE + (lines - 1) * ROW;
+      const under = view.y + (cards.y + cards.height) * view.zoom > height - taken;
+      return lines && under ? into({ ...padding(open), bottom: `${taken}px` }) : view;
     };
     const all = around(nodes);
     if (notes || !system.length || system.length === nodes.length) return all;
@@ -124,8 +134,8 @@ function createActions(
 
   const isWhole = (open = beside()) =>
     // A suggestion can have come or gone since.
-    [true, false].some((line) =>
-      [true, false].some((notes) => isAt(wholeView(open, notes, line))),
+    [0, 1, 2].some((lines) =>
+      [true, false].some((notes) => isAt(wholeView(open, notes, lines))),
     );
 
   const showAll = (notes?: boolean) => {
@@ -141,11 +151,11 @@ function createActions(
   const showStart = (moving = true) => {
     const pane = paneOf();
     const { nodes } = topology();
-    const parts = nodes.filter(isPart).map((node) => boxOf(node, nodes));
+    const parts = tested(nodes.filter(isPart)).map((node) => boxOf(node, nodes));
     if (!pane || !parts.length) return showAll();
     const first = parts.reduce((a, b) => (b.x < a.x ? b : a));
     const size = { width: pane.clientWidth, height: pane.clientHeight };
-    const view = startView(flow.getNodesBounds(flow.getNodes()), first, size);
+    const view = startView(flow.getNodesBounds(tested(flow.getNodes())), first, size);
     void flow.setViewport(view, { duration: moving ? calmly() : 0 });
   };
   const tooSmall = () => {
@@ -340,11 +350,14 @@ function createActions(
     fitAgain,
     showAll: () => showAll(true),
     showStart: () => showStart(),
+    showTested: showNewDesign,
     // Everywhere else a diagram opens whole.
     openSmall: () => tooSmall() && showStart(false),
     isWhole: () => isWhole(),
     toggleRun: () => {
       keepWhole(() => store.setState((s) => ({ running: !s.running, showRun: false, library: null })));
+      // One of several designs, so the view goes to that one.
+      if (topology().running && topology().aside.size) return showNewDesign();
       // A phone was at one part of it, and a run is about all of it.
       if (!phone() || !topology().running) return;
       select([]);
@@ -443,8 +456,8 @@ function createActions(
       reparentNode(id, null, spotOutside(node, nodes));
       setTimeout(() => reveal(id), 60);
     },
-    addTemplate: (template: Template) => {
-      topology().insertTemplate(template);
+    addTemplate: (template: Template, instead = false) => {
+      topology().insertTemplate(template, instead);
       showNewDesign();
     },
     insert: (nodes: AppNode[], edges: AppEdge[]) => {

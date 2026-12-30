@@ -17,6 +17,7 @@ export const createUiSlice: StateCreator<
   placed: null,
   last: null,
   running: false,
+  aside: new Set(),
   showRun: false,
   setShowRun: (showRun) => set({ showRun }),
   message: null,

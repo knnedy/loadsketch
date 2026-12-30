@@ -16,6 +16,7 @@ import {
   type RunSettings,
 } from "@/lib/simulation/run-settings";
 import type { SimGraph, SimNode } from "@/lib/simulation/types";
+import type { Design, Testing } from "@/lib/topology/designs";
 import { analyzeReadiness, type Readiness } from "@/lib/topology/readiness";
 
 
@@ -27,6 +28,12 @@ export interface Subject {
   // The graph as text, to tell whether anything the engine reads changed.
   input: string;
   graph: SimGraph;
+  // With the designs that are not tested now.
+  whole: SimGraph;
+  // Every design on the canvas, if there is more than one, and the one chosen
+  // to test. Without a choice it is the newest.
+  designs: Design[];
+  design?: Testing;
   names: Map<string, string>;
   readiness: Readiness;
 }
@@ -109,6 +116,7 @@ export interface RunState extends Subject {
   tryOut: (load: LoadProfile, down: string | null) => void;
   bringBack: (id: string) => void;
   changeOutage: (outage: Outage) => void;
+  chooseDesign: (design: Testing) => void;
   loadSettings: (settings: RunSettings) => void;
   setMessage: (message: Message | null) => void;
   setFixing: (id: string | null) => void;
@@ -172,9 +180,11 @@ export const isEarly = (state: RunState) =>
 export const settingsOf = ({
   load,
   outages,
-}: Pick<RunState, "load" | "outages">): RunSettings => ({
+  design,
+}: Pick<RunState, "load" | "outages" | "design">): RunSettings => ({
   profile: load,
   outages,
+  ...(design !== undefined && { design }),
 });
 
 export function createRunStore(
@@ -183,6 +193,9 @@ export function createRunStore(
   return createStore<RunState>()((set, get) => ({
     input: "",
     graph: EMPTY,
+    whole: EMPTY,
+    designs: [],
+    design: settings.design,
     names: new Map(),
     readiness: analyzeReadiness([], []),
     load: settings.profile,
@@ -212,7 +225,8 @@ export function createRunStore(
       const { input, outages, run } = get();
       const findings = findingsOf(run, subject.names);
       if (subject.input === input) {
-        set({ names: subject.names, readiness: subject.readiness, findings });
+        const { graph: _, ...rest } = subject;
+        set({ ...rest, parts: byId(subject.whole), findings });
         return;
       }
       // An outage goes with its component. Traffic can't be taken down.
@@ -225,7 +239,7 @@ export function createRunStore(
       set({
         ...subject,
         coming: null,
-        parts: byId(subject.graph),
+        parts: byId(subject.whole),
         findings,
         outages: kept.length === outages.length ? outages : kept,
       });
@@ -294,6 +308,11 @@ export function createRunStore(
         playing: true,
       });
     },
+    // Another design has nothing to do with the last run, so it starts afresh.
+    chooseDesign: (design) => {
+      get().clearRun();
+      set({ design, before: null });
+    },
     findLimit: () => set({ climbing: true, message: null }),
     leaveLimit: () =>
       set({ climbing: false, message: null, second: startOf(get().load), playing: true, watching: "soon" }),
@@ -352,8 +371,8 @@ export function createRunStore(
           outage.id === next.id ? next : outage,
         ),
       }),
-    loadSettings: ({ profile, outages }) =>
-      set({ load: profile, outages, climbing: false, second: startOf(profile) }),
+    loadSettings: ({ profile, outages, design }) =>
+      set({ load: profile, outages, design, climbing: false, second: startOf(profile) }),
     setMessage: (message) =>
       set({ message, ...(message?.says && { coming: { kind: "fix", says: message.says } }) }),
     endMoment: () => set({ moment: null }),

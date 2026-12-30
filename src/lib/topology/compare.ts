@@ -32,6 +32,9 @@ const sizeOf = (node: AppNode) => [
   node.height ?? node.style?.height,
 ];
 
+// Which design it came with is not something anybody set.
+const settingsOf = ({ data }: AppNode) => ({ ...data, design: undefined });
+
 const byId = <T extends { id: string }>(items: T[]) =>
   new Map(items.map((item) => [item.id, item]));
 
@@ -44,7 +47,7 @@ export function compareDesigns(from: Design, to: Design): Difference {
   const added = to.nodes.filter((node) => !before.has(node.id));
   const removed = from.nodes.filter((node) => !after.has(node.id));
   const kept = to.nodes.filter((node) => before.has(node.id));
-  const changed = kept.filter((node) => !alike(before.get(node.id)!.data, node.data));
+  const changed = kept.filter((node) => !alike(settingsOf(before.get(node.id)!), settingsOf(node)));
   const moved = kept.some((node) => {
     const old = before.get(node.id)!;
     return (

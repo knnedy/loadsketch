@@ -42,6 +42,8 @@ export interface TopologyNodeData extends Record<string, unknown> {
   items?: number;
   reading?: number;
   partitions?: number;
+  // On a client: which of the designs on this canvas it came with. See `designs.ts`.
+  design?: number;
 }
 
 export interface TopologyGroupData extends Record<string, unknown> {
@@ -60,6 +62,7 @@ export interface TopologyNoteData extends Record<string, unknown> {
   // which of those are done.
   tries?: string;
   tried?: number[];
+  design?: number;
 }
 
 export interface TopologyEdgeData extends Record<string, unknown> {

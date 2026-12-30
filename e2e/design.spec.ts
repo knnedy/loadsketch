@@ -371,6 +371,38 @@ test("a template suggests one thing at a time, until there is nothing left", asy
   await expect(suggestion).toBeHidden();
 });
 
+test("a template replaces the design or goes beside it, and a run tests one of them", async ({ page }) => {
+  await openExample(page, "saas-starter", 6);
+  const use = async (button: string) => {
+    await page.getByRole("button", { name: "Templates" }).click();
+    await page.getByRole("tab", { name: /^Three-tier web app/ }).click();
+    await page.getByRole("button", { name: button }).click();
+  };
+  await use("Replace my design");
+  await expect(cards(page)).toHaveCount(7);
+  await page.keyboard.press("Control+z");
+  await expect(cards(page)).toHaveCount(6);
+
+  await use("Add beside it");
+  await expect(cards(page)).toHaveCount(13);
+  const choice = page.getByRole("group", { name: "What to test" });
+  await expect(choice).toHaveCount(0);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(choice.getByRole("button", { name: "Three-tier web app" })).toHaveAttribute("aria-pressed", "true");
+  const left = page.locator(".react-flow__node-component [data-aside]");
+  // The run is close to the tested one, and cards off screen aren't drawn.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await expect(left).toHaveCount(6, { timeout: 500 });
+  }).toPass();
+  await left.filter({ hasText: "Supabase" }).click();
+  await expect(choice.getByRole("button", { name: "SaaS starter" })).toHaveAttribute("aria-pressed", "true");
+
+  await choice.getByRole("button", { name: "Both together" }).click();
+  await expect(left).toHaveCount(0);
+  await expect(page.getByText("Their requests are added up.")).toBeVisible();
+});
+
 test("cards are copied to another design with their links, and cut out of the first", async ({ page, browser }) => {
   await openExample(page, "three-tier-web-app", 7);
   await cards(page).filter({ hasText: "Redis" }).click();

@@ -3,6 +3,7 @@ import type { AppEdge, AppNode } from "@/lib/topology/types";
 import { buildTemplate } from "@/lib/catalog/templates";
 import { withoutTries } from "@/lib/catalog/tries";
 import { partOf, renumbered } from "@/lib/topology/copy";
+import { apart } from "@/lib/topology/designs";
 import { CARD } from "@/lib/topology/kinds";
 import { boxOf, growGroup, intoGroups, type Point } from "@/lib/topology/placement";
 import { tidyLayout } from "@/lib/topology/tidy/layout";
@@ -53,7 +54,8 @@ export const createDiagramSlice =
       const placed = made.nodes.map((node) =>
         node.parentId ? node : { ...node, position: moved(node.position, by) },
       );
-      const all = [...nodes, ...(nodes.length ? placed.map(withoutTries) : placed)];
+      const { there, coming } = apart({ nodes, edges }, { nodes: placed, edges: made.edges });
+      const all = [...there, ...(nodes.length ? coming.map(withoutTries) : coming)];
       const ids = placed.map((node) => node.id);
       set({
         nodes: at ? intoGroups(all, new Set(ids)) : all,
@@ -73,7 +75,8 @@ export const createDiagramSlice =
         // What is in a copied group moves with it.
         position: copied.has(node.parentId ?? "") ? node.position : moved(node.position, by),
       }));
-      set({ nodes: [...nodes, ...copies], edges: [...edges, ...made.edges] });
+      const { there, coming } = apart({ nodes, edges }, { nodes: copies, edges: made.edges });
+      set({ nodes: [...there, ...coming], edges: [...edges, ...made.edges] });
       return made.ids;
     },
     moveNodes: (places) => {
@@ -92,7 +95,12 @@ export const createDiagramSlice =
       const together = homes.size === 1 && home;
       set({ nodes: together ? growGroup(next, home) : intoGroups(next, new Set(places.keys())) });
     },
-    insertTemplate: (template) => {
+    insertTemplate: (template, instead) => {
+      if (instead) {
+        const { nodes, edges } = buildTemplate(template, counters.next, { x: 0, y: 0 });
+        set({ nodes: nodes as AppNode[], edges: edges as AppEdge[] });
+        return;
+      }
       const built = buildTemplate(template, counters.next, { x: 0, y: 0 });
       const incoming = built.nodes as AppNode[];
       const anchor = freeSpot(get().nodes);
@@ -109,13 +117,10 @@ export const createDiagramSlice =
             },
       );
 
-      set({
-        nodes: [...get().nodes, ...placed],
-        edges: [
-          ...get().edges,
-          ...(built.edges as AppEdge[]),
-        ],
-      });
+      const { nodes, edges } = get();
+      const added = built.edges as AppEdge[];
+      const { there, coming } = apart({ nodes, edges }, { nodes: placed, edges: added });
+      set({ nodes: [...there, ...coming], edges: [...edges, ...added] });
     },
     tidyLayout: () => set({ nodes: tidyLayout(get().nodes, get().edges) }),
     replaceTopology: (nodes, edges) => {

@@ -37,7 +37,9 @@ export const ComponentNode = memo(function ComponentNode({
   const { config, now } = useNow(id);
   const detail = useDetail();
   const { icon, kind, type, preset } = lookOf(data);
-  const running = useTopologyStore((s) => s.running);
+  // Another design is tested, so this one looks as it does while designing.
+  const aside = useTopologyStore((s) => s.aside.has(id));
+  const running = useTopologyStore((s) => s.running) && !aside;
   const part = useRun((s) => s.parts.get(id));
   const reading = config ? readingOf(config, now) : null;
   const health = reading?.health ?? "idle";
@@ -60,6 +62,8 @@ export const ComponentNode = memo(function ComponentNode({
       data-health={health}
       data-hurt={hurt || undefined}
       data-down={now?.down || undefined}
+      data-aside={aside || undefined}
+      title={aside ? "Test this design" : undefined}
       data-moment={moment}
       data-far={detail === "logo" || undefined}
       style={{ ...cardOf(preset), "--step": step } as React.CSSProperties}

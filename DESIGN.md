@@ -64,6 +64,10 @@ and **Stop** goes back to the design.
   whether it works or waits, because only waiting is helped by more room.
 - **When a service is slow by itself,** "Speed" says what the wait costs and offers not to wait for it, with
   what is given up. Only when the engine saw that it helps and nothing more is lost. A dot on the view says so.
+- **A run tests one design at a time.** When a canvas holds several, the first row of the player says which
+  one, and the others fade. A click on a faded one tests that. "Both together" adds their requests up. Added up
+  without asking, one headline spoke for two systems, and only one of two breaks was named. Linking them
+  makes them one design, and the row goes away.
 - **"What happened"** is one line from cause to effect: the traffic, what broke, what came close and what
   added copies. It follows the player, and each step goes to its moment. It opens first when copies were added.
 - **Lost** is every request without an answer, plus messages lost after a hand-off. When
@@ -247,6 +251,8 @@ and **Stop** goes back to the design.
 - **Templates are looked at one at a time,** like the examples on the projects page: names and
   logos on one side, and on the other a picture large enough to read. Your own come first.
   A grid of small pictures was tried, and nobody could tell them apart.
+- On a canvas with a design a template offers two ways, "Replace my design" and "Add beside it". Nothing
+  warns or asks again, because undo brings the old one back.
 
 Scrollbars are thin, float over the content and show only while in use. Lists fade where
 there is more to see.

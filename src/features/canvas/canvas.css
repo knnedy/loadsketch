@@ -46,6 +46,18 @@
   cursor: copy;
 }
 
+/* Another design than the one that is tested. A click tests this one. */
+.react-flow :is(.card, .note, .group-area, .react-flow__edgelabel-renderer > div)[data-aside],
+.react-flow__edge:has([data-aside]) {
+  opacity: 0.35;
+}
+.react-flow .react-flow__node:has([data-aside]) {
+  cursor: pointer;
+}
+.react-flow .react-flow__node:hover > [data-aside].card {
+  opacity: 0.75;
+}
+
 /* The moment something breaks. The damage travels back to where the traffic comes
    from, a step at a time, and what isn't touched steps back until it is over. */
 .react-flow[data-moment] :is(.card, .link) {
@@ -104,7 +116,9 @@
 .react-flow .group-area {
   border-color: var(--area-line);
   background: var(--area);
-  transition: border-color var(--normal) ease;
+  transition:
+    border-color var(--normal) ease,
+    opacity var(--slow) ease;
 }
 .react-flow .group-area[data-worst="hot"] {
   border-color: var(--hot-fill);

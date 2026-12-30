@@ -51,7 +51,7 @@ function Row({ limit, place }: { limit: Limit; place: number }) {
 // What stops the traffic from growing, in the order it would.
 export function Limits() {
   const { climb, rising } = useClimb();
-  const grows = useRun((s) => [...s.parts.values()].some((node) => node.maxInstances > 0));
+  const grows = useRun((s) => s.graph.nodes.some((node) => node.maxInstances > 0));
   const sources = useRun((s) => sendersIn(s.graph).length);
   // Until the new ones are there, these are about the design before a change.
   const old = useRun((s) => s.pending);

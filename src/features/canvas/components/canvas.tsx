@@ -16,6 +16,7 @@ import {
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
 import { useRun } from "@/features/run/run-provider";
+import { useDesigns } from "@/features/run/use-designs";
 import { componentCatalog } from "@/lib/catalog/components";
 import { FIT } from "@/lib/fit-view";
 import { DRAG_TYPE, isConnectionValid } from "@/lib/topology/connection";
@@ -63,6 +64,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
   const snapToGrid = useTopologyStore((s) => s.snapToGrid);
   const { guides, handleNodesChange, clearGuides } = useAlignmentGuides();
   const { select, addComponent, openSmall } = useDiagram();
+  const { testDesignOf } = useDesigns();
   const { screenToFlowPosition } = useReactFlow();
   const drag = useDrag({ copies: !inPage });
   const [target, setTarget] = useState<MenuTarget>({ kind: "canvas" });
@@ -150,6 +152,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
             zoomOnDoubleClick={!inPage}
             zoomOnScroll={!inPage}
             preventScrolling={!inPage}
+            onNodeClick={(_, node) => testDesignOf(node.id)}
             onNodeContextMenu={(event, node) => {
               // Someone viewing a design has nothing to do to one item.
               if (readOnly && !(running && isPart(node))) {

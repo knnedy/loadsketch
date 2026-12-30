@@ -12,6 +12,7 @@ import {
   useTopologyStore,
   useTopologyStoreApi,
 } from "@/features/diagram/store/topology-provider";
+import { DesignSwitch } from "@/features/run/components/design-switch";
 import { Player } from "@/features/run/components/player";
 import { ResultCard } from "@/features/run/components/result-card";
 import { Suggestion } from "@/features/run/components/suggestion";
@@ -113,6 +114,7 @@ function Workspace(
         </div>
         <ResultCard />
         <Player>
+          <DesignSwitch />
           <Suggestion />
         </Player>
         <Dock />

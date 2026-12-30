@@ -29,6 +29,7 @@ export const NoteNode = memo(function NoteNode({
   const editing = useTopologyStore((s) => s.writing === id);
   const write = useTopologyStore((s) => s.write);
   const readOnly = useTopologyStore((s) => s.readOnly);
+  const aside = useTopologyStore((s) => s.aside.has(id));
   const far = useDetail() === "logo";
   const empty = !data.text.trim();
 
@@ -62,6 +63,7 @@ export const NoteNode = memo(function NoteNode({
         onClickCapture={tick}
         onDoubleClick={() => !readOnly && write(id)}
         data-far={(far && !editing && !empty) || undefined}
+        data-aside={aside || undefined}
         className={`note relative min-h-24 rounded-lg px-4.5 py-4 ${selected || editing ? "is-selected" : ""} ${editing ? "nopan" : ""}`}
         data-paper={paperOf(data.color).id}
         data-ink={inkOf(data.ink)}>

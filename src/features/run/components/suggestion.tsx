@@ -18,7 +18,9 @@ const keyOf = ({ note, index }: NextTry) => `${note} ${index}`;
 // button or by hand, and once it was seen the next one takes its place.
 export function Suggestion() {
   const running = useTopologyStore((s) => s.running);
-  const nodes = useTopologyStore((s) => s.nodes);
+  const all = useTopologyStore((s) => s.nodes);
+  const aside = useTopologyStore((s) => s.aside);
+  const nodes = useMemo(() => (aside.size ? all.filter(({ id }) => !aside.has(id)) : all), [all, aside]);
   const setTried = useTopologyStore((s) => s.setTried);
   const topology = useTopologyStoreApi();
   const { edit } = useDiagram();

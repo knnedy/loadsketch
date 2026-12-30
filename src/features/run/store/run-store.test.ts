@@ -24,6 +24,8 @@ function subjectOf(nodes: AppNode[] = sample.nodes, edges = sample.edges): Subje
   return {
     input: JSON.stringify(input),
     graph: resolveGraph(input),
+    whole: resolveGraph(input),
+    designs: [],
     names: new Map(nodes.filter(isPart).map((n) => [n.id, n.data.label])),
     readiness: analyzeReadiness(nodes, edges),
   };
