@@ -75,8 +75,8 @@ export default async function Home() {
           <div className="relative mx-auto w-full max-w-440 px-5 py-20 sm:px-8 sm:py-32">
             <h2 className="text-hero font-semibold tracking-[-0.045em]">Now draw yours.</h2>
             <p className="mt-5 max-w-110 text-base text-pretty text-white/80">
-              Run it when you want to, or just download the picture. You only
-              need an account to save it online and share the link.
+              Run it when you want to, share it with a link, or just download
+              the picture. You only need an account to keep more than one.
             </p>
             <Link
               href={user ? "/projects" : "/design"}

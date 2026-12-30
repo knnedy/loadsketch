@@ -17,7 +17,10 @@ import { useEdgeRoute } from "./edge-routes";
 type LinkEdge = Edge<TopologyEdgeData, "component">;
 
 // What a label leaves free between two cards, and what it needs at least.
-const LABEL = { margin: 2, least: 56 };
+// From further away the letters are larger, so the least is too.
+const LABEL = { margin: 2, least: { simple: 70, other: 56 } };
+// A "/" is a place to break a line, unless this follows it.
+const whole = (rate: string) => rate.replace("/", "/\u2060");
 const VISIBLE_RATE = 0.5;
 const ANGLE = { left: 0, right: 180, top: 90, bottom: 270 };
 
@@ -88,14 +91,14 @@ export const ComponentEdge = memo(function ComponentEdge({
 
   // Cards are drawn over labels, so between two of them a long one wraps.
   const between = sourcePosition === "right" && targetPosition === "left" ? targetX - sourceX : 0;
-  const maxWidth = between > 0 ? Math.max(between - LABEL.margin * 2, LABEL.least) : undefined;
+  const maxWidth = between > 0 ? Math.max(between - LABEL.margin * 2, LABEL.least[detail === "simple" ? "simple" : "other"]) : undefined;
 
   const chip = [
     data?.label,
     (share < 0.995 || now?.part !== undefined) &&
       `${Number((share * 100).toPrecision(share < 0.01 ? 1 : 2))}%`,
-    now && !unused && (hover || selected) && perSecond(flow),
-    retrying && (queued ? `${perSecond(now.retry)} back` : `+${perSecond(now.retry)} retries`),
+    now && !unused && (hover || selected) && whole(perSecond(flow)),
+    retrying && (queued ? `${whole(perSecond(now.retry))} back` : `+${whole(perSecond(now.retry))} retries`),
   ].filter(Boolean);
 
   return (

@@ -136,7 +136,7 @@
   --raised: oklch(0.31 0.013 218);
   --well: oklch(0.182 0.009 218);
   --foreground: oklch(0.94 0.008 200);
-  --muted-foreground: oklch(0.71 0.015 205);
+  --muted-foreground: oklch(0.74 0.015 205);
   --border: oklch(0.36 0.014 216);
   --field: oklch(0.585 0.016 214);
   --primary: oklch(0.8 0.115 192);
@@ -356,6 +356,7 @@
 
 /* Switches */
 .switch {
+  position: relative;
   flex-shrink: 0;
   width: 36px;
   height: 21px;
@@ -364,6 +365,12 @@
   background: var(--field);
   cursor: pointer;
   transition: background-color var(--quick) ease;
+}
+/* A finger needs more room than it takes up. */
+.switch::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 .switch[data-checked] {
   background: var(--primary);

@@ -81,7 +81,7 @@ export function ShareViewer({
                   <span className="ml-1 flex"><RunButton /></span>
                   <span aria-hidden className="mx-2 h-6 w-px bg-border max-sm:hidden" />
                   <ThemeButton className={account ? "max-sm:hidden" : ""} />
-                  {account && <span className="flex sm:ml-1">{account}</span>}
+                  {account && <span className="flex max-sm:ml-2 sm:ml-1">{account}</span>}
                 </div>
               </header>
               <main className="relative min-h-0 flex-1 bg-(--canvas)">

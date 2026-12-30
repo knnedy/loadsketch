@@ -33,7 +33,7 @@ export function Systems({ signedIn }: { signedIn: boolean }) {
             key={template.id}
             value={template.id}
             onPointerEnter={(event) => event.pointerType === "mouse" && setPicked(template.id)}
-            className="shrink-0 rounded-md text-left text-xl font-semibold tracking-tight whitespace-nowrap text-muted-foreground/80 transition-colors duration-(--quick) hover:text-foreground data-active:text-foreground lg:py-1 lg:text-[27px] lg:leading-9">
+            className="shrink-0 rounded-md text-left text-xl font-semibold tracking-tight whitespace-nowrap text-muted-foreground transition-colors duration-(--quick) hover:text-foreground data-active:text-foreground lg:py-1 lg:text-[27px] lg:leading-9">
             {template.name}
           </Tabs.Tab>
         ))}

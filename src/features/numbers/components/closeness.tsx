@@ -24,7 +24,7 @@ export function Closeness({ groups }: { groups: Group[] }) {
         {MEASURES.map((measure) => (
           <label
             key={measure.id}
-            className="press flex h-9 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:text-foreground has-checked:bg-(--raised) has-checked:text-foreground has-checked:shadow-low has-focus-visible:outline-2 has-focus-visible:outline-ring max-sm:px-2 max-sm:text-xs">
+            className="press flex h-9 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:text-foreground has-checked:bg-(--raised) has-checked:text-foreground has-checked:shadow-low has-focus-visible:outline-2 has-focus-visible:outline-ring max-sm:px-2 max-sm:text-xs max-sm:whitespace-nowrap max-sm:tracking-tight">
             <input type="radio" name={name} checked={measure.id === chosen} onChange={() => setChosen(measure.id)} className="sr-only" />
             {measure.name}
           </label>

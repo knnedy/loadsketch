@@ -89,7 +89,7 @@ export function Dock() {
         aria-pressed={library?.tab === "components"}
         title={`Add a component (${keyText("mod", "K")})`}
         onClick={() => show("components")}
-        className="press flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary/12 pr-3.5 pl-2.5 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary/20 aria-pressed:bg-primary/20">
+        className="press flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary/12 pr-3.5 pl-2.5 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary/18 aria-pressed:bg-primary/18">
         <Plus className="size-4.5" />
         <span>
           Add<span className="max-md:hidden"> component</span>

@@ -106,14 +106,14 @@ export function Comparison({ runs, looks }: { runs: Played[]; looks: Record<stri
               </li>
             ))}
           </ol>
-          <dl className="flex gap-6">
+          <dl className="flex gap-x-6 gap-y-3 max-[374px]:flex-col">
             {ways.map((way) => (
               <div key={way.name} className="flex flex-col-reverse">
                 <dt className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span aria-hidden className={`w-4 rounded-full ${way.line}`} />
                   {way.name}
                 </dt>
-                <dd className="text-xl font-semibold tracking-tight">
+                <dd className="text-xl font-semibold tracking-tight whitespace-nowrap">
                   {percent(way.share)} <span className="text-sm font-normal tracking-normal text-muted-foreground">answered</span>
                 </dd>
               </div>

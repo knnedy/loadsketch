@@ -11,13 +11,13 @@ export function NewProjectButton({ className = "" }: { className?: string }) {
       type="button"
       onClick={create}
       disabled={pending}
-      className={`${primary} disabled:cursor-wait disabled:opacity-70 ${className}`}>
+      className={`${primary} whitespace-nowrap disabled:cursor-wait disabled:opacity-70 ${className}`}>
       {pending ? (
         <LoaderCircle className="animate-spin motion-reduce:animate-none" />
       ) : (
         <Plus />
       )}
-      New project
+      <span>New<span className="max-[389px]:sr-only"> project</span></span>
     </button>
   );
 }

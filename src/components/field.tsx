@@ -208,7 +208,7 @@ export function Field({
               type="button"
               aria-label={`Reset ${label}`}
               onClick={onReset}
-              className="ml-2 text-xs text-primary hover:underline">
+              className="relative ml-2 text-xs text-primary after:absolute after:-inset-2 hover:underline">
               Reset
             </button>
           )}

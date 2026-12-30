@@ -55,7 +55,7 @@ function Sheet({ id, preview, children }: { id: string; preview: ProjectPreview 
 
 // On a canvas with a design there are two ways, because both make sense.
 function Use({ empty, pending = false, onUse }: { empty: boolean; pending?: boolean; onUse: (instead: boolean) => void }) {
-  const button = "max-sm:flex-1 disabled:cursor-wait disabled:opacity-70";
+  const button = "whitespace-nowrap max-sm:flex-1 max-sm:px-2 disabled:cursor-wait disabled:opacity-70";
   return (
     <>
       {!empty && (

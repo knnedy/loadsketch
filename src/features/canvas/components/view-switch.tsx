@@ -13,7 +13,9 @@ export function ViewSwitch() {
   const { isWhole, showAll, showStart } = useDiagram();
   const empty = useTopologyStore((s) => s.nodes.length === 0);
   const far = zoom < READABLE;
-  if (empty || (!far && isWhole())) return null;
+  // The open results cover the design, and on a low screen this button too.
+  const covered = useTopologyStore((s) => s.running && s.showRun);
+  if (empty || covered || (!far && isWhole())) return null;
   return (
     <button
       type="button"
