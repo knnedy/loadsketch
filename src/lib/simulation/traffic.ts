@@ -55,7 +55,7 @@ export function* searchMost(graph: SimGraph, profile: LoadProfile): Work<number 
   function* works(total: number): Work<boolean> {
     // The first refusal settles it, so the rest of that run is skipped.
     const frames: Frame[] = [];
-    for (const frame of framesOf(sending(graph, total), order, profile, [])) {
+    for (const frame of framesOf(sending(graph, total), order, profile, [], false)) {
       yield frame;
       if (turnsAway(frame)) return false;
       frames.push(frame);

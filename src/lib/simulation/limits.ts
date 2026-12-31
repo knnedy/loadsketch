@@ -57,7 +57,7 @@ function* demandOf(graph: SimGraph): Work<Frame[]> {
   if (!ordered.ok) return [];
   const patient = graph.edges.some((edge) => edge.retries > 0 || edge.breakerThreshold > 0);
   const frames: Frame[] = [];
-  for (const frame of framesOf(graph, ordered.order, STEADY, [])) {
+  for (const frame of framesOf(graph, ordered.order, STEADY, [], false)) {
     frames.push(frame);
     yield frame;
     const past = frames[frames.length - 1 - SETTLED_S];

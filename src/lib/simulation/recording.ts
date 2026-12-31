@@ -45,11 +45,13 @@ export function finish<T>(work: Work<T>): T {
   return next.value;
 }
 
+// Without `timed` the frames have no response times, which most searches don't need.
 export function* framesOf(
   graph: SimGraph,
   order: string[],
   profile: LoadProfile,
   outages: Outage[],
+  timed = true,
 ): Generator<Frame, void, void> {
   let state = createState();
   const sending = new Set(sendersIn(graph));
@@ -66,7 +68,7 @@ export function* framesOf(
       const lost = new Map(now.flatMap(({ id, copies }) => (copies ? [[id, copies]] : [])));
       const load = loadFactorAt(profile, state.tick);
       const design = designAt(now);
-      const result = (i < TICKS_PER_SECOND ? count : step)(design, order, state, load, down, lost);
+      const result = (timed && i === TICKS_PER_SECOND ? step : count)(design, order, state, load, down, lost);
       state = result.state;
       ticks.push(result.frame);
       if (i < TICKS_PER_SECOND) continue;
@@ -166,7 +168,7 @@ export function* keepsUp(
 ): Work<boolean> {
   const inbound = graph.edges.filter(({ target }) => watched.includes(target));
   const lines: NodeFrame[] = [];
-  for (const frame of framesOf(graph, order, profile, outages)) {
+  for (const frame of framesOf(graph, order, profile, outages, false)) {
     yield frame;
     const tooMuch = ({ id }: SimEdge) => {
       const { rejected, late = 0, flow } = frame.edges[id];
