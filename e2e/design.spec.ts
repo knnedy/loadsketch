@@ -4,6 +4,11 @@ import { cards, everywhere, expect, openExample, test } from "./test";
 // Small screens have a button of their own for it.
 const shape = (page: Page) => page.getByTitle("What happens to traffic").filter({ visible: true });
 
+// The key that adds to a selection. The app goes by the computer a browser
+// says it is on, and WebKit says a Mac everywhere.
+const adding = async (page: Page) =>
+  (await page.evaluate(() => navigator.userAgent.includes("Mac"))) ? "Meta" : "Control";
+
 // About a second, but several browsers at once share the processor.
 const WORKING_OUT = { timeout: 30_000 };
 
@@ -393,7 +398,7 @@ test("a template replaces the design or goes beside it, and a run tests one of t
 test("cards are copied to another design with their links, and cut out of the first", everywhere, async ({ page, browser }) => {
   await openExample(page, "three-tier-web-app", 7);
   await cards(page).filter({ hasText: "Redis" }).click();
-  await cards(page).filter({ hasText: "API server 1" }).click({ modifiers: ["ControlOrMeta"] });
+  await cards(page).filter({ hasText: "API server 1" }).click({ modifiers: [await adding(page)] });
   await page.keyboard.press("ControlOrMeta+x");
   await expect(cards(page)).toHaveCount(5);
 
@@ -460,7 +465,7 @@ test("several cards are lined up from the bar above them, and looked at closely"
   const one = cards(page).filter({ hasText: "API server 1" });
   const two = cards(page).filter({ hasText: "API server 2" });
   await one.click();
-  await two.click({ modifiers: ["ControlOrMeta"] });
+  await two.click({ modifiers: [await adding(page)] });
   await page.getByRole("button", { name: "Arrange" }).click();
   // Two cards have nothing to even out.
   await expect(page.getByRole("button", { name: /Space evenly/ })).toBeHidden();
