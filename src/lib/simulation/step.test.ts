@@ -72,8 +72,8 @@ describe("S1 healthy path", () => {
     const { nodes } = last(frames);
     near(nodes.api.utilization, 0.8);
     near(nodes.db.latencyMs, 25 / 3);
-    near(nodes.api.latencyMs, 100 + 25 / 3);
-    near(nodes.client.latencyMs, 100 + 25 / 3);
+    near(nodes.api.latencyMs, 20 + 25 / 3);
+    near(nodes.client.latencyMs, 20 + 25 / 3);
   });
 });
 
@@ -127,10 +127,9 @@ describe("S3a queue absorbs, then fails", () => {
     1600,
   );
 
-  it("grows by 40 per second with matching lag", () => {
+  it("grows by 40 per second", () => {
     near(frames[599].t, 60);
     near(frames[599].nodes.queue.queue, 2400);
-    near(frames[599].nodes.queue.lagSeconds, 60);
     near(frames[599].totals.goodput, 80);
   });
 
@@ -184,7 +183,7 @@ describe("S3b queue behind an async edge", () => {
 describe("S4 spike absorbed", () => {
   const spike = (tick: number) => (tick < 100 ? 4 : 1);
 
-  it("peaks at 1,000 deep and 10 s of lag, then drains with no drops", () => {
+  it("peaks at 1,000 deep, then drains with no drops", () => {
     const frames = run(
       {
         nodes: [
@@ -202,7 +201,6 @@ describe("S4 spike absorbed", () => {
     );
 
     near(Math.max(...frames.map((f) => f.nodes.queue.queue)), 1000);
-    near(Math.max(...frames.map((f) => f.nodes.queue.lagSeconds)), 10);
     near(frames[298].nodes.queue.queue, 5);
     near(frames[299].nodes.queue.queue, 0);
     expect(
@@ -310,6 +308,32 @@ describe("S7 async decoupling", () => {
     near(totals.goodput, 40);
     near(totals.dropped, 60);
     near(totals.lost, 0);
+  });
+});
+
+describe("what fails after a hand-off", () => {
+  const scenario = (mode: EdgeMode, nodes: GraphInput["nodes"], edges: EdgeInput[]) =>
+    last(run({ nodes: [{ id: "client", preset: "client", overrides: { rps: 100 } }, { id: "api", preset: "compute", overrides: { capacity: 500 } }, ...nodes], edges: [edge("client", "api"), edge("api", "sms", mode), ...edges] }, 20)).totals;
+  const sms = (overrides = {}) => ({ id: "sms", preset: "external" as const, overrides: { capacity: 500, failRate: 0.05, ...overrides } });
+
+  it("is lost, because nobody is told", () => {
+    const { goodput, lost } = scenario("async", [sms()], []);
+    near(goodput, 100);
+    near(lost, 5);
+    near(scenario("sync", [sms()], []).lost, 0);
+  });
+
+  it("counts once, also when some is refused or fails further on", () => {
+    // 60 get in, 40 are refused, and 3 of those that got in fail.
+    near(scenario("async", [sms({ capacity: 60, buffer: 0 })], []).lost, 43);
+    const db = { id: "db", preset: "database" as const, overrides: { capacity: 500, failRate: 0.1 } };
+    near(scenario("async", [sms({ failRate: 0 }), db], [edge("sms", "db")]).lost, 10);
+  });
+
+  it("is tried again when it comes from a queue", () => {
+    const queue = { id: "queue", preset: "queue" as const };
+    const worker = { id: "worker", preset: "compute" as const, overrides: { capacity: 500, failRate: 0.05 } };
+    near(scenario("async", [{ ...sms({ failRate: 0 }) }, queue, worker], [edge("api", "queue", "async"), edge("queue", "worker", "async")]).lost, 0);
   });
 });
 

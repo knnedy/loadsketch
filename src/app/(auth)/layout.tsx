@@ -1,39 +1,28 @@
 import Link from "next/link";
-import { CanvasIllustration } from "@/components/canvas-illustration";
+import { Mark } from "@/components/brand";
+import { Strands } from "@/features/auth/components/strands";
 
-const canvasBackground = {
-  backgroundImage: [
-    "linear-gradient(to right, color-mix(in oklch, var(--canvas-dot) 35%, transparent) 1px, transparent 1px)",
-    "linear-gradient(to bottom, color-mix(in oklch, var(--canvas-dot) 35%, transparent) 1px, transparent 1px)",
-    "radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px)",
-  ].join(", "),
-  backgroundSize: "120px 120px, 120px 120px, 24px 24px",
-};
-
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// On a phone the ground is a band at the top, and the form is a sheet below it.
+export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="grid flex-1 lg:grid-cols-2">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
+    <div className="deep-ground relative isolate flex flex-1 flex-col overflow-hidden">
+      <div aria-hidden className="absolute top-0 right-0 left-36 -z-10 h-44 sm:left-0 sm:h-full">
+        <Strands moving />
+      </div>
+      <header className="dark px-5 pt-5 sm:px-8 sm:pt-7">
         <Link
           href="/"
-          className="w-fit text-base font-semibold tracking-tight text-foreground">
-          Loadscape
+          aria-label="Loadsketch, home page"
+          className="press flex h-9 w-fit items-center gap-2.5 rounded-lg text-base font-semibold tracking-tight text-foreground">
+          <Mark className="size-6.5" />
+          Loadsketch
         </Link>
-        <main className="flex flex-1 items-center justify-center py-12">
-          <div className="w-full max-w-sm">{children}</div>
-        </main>
-      </div>
-
-      <aside
-        aria-hidden="true"
-        className="hidden items-center justify-center overflow-hidden border-l border-border bg-muted/30 p-10 lg:flex"
-        style={canvasBackground}>
-        <CanvasIllustration />
-      </aside>
+      </header>
+      <main className="flex flex-1 flex-col pt-16 sm:items-center sm:justify-center sm:px-5 sm:pt-6 sm:pb-22">
+        <div className="flex w-full flex-1 flex-col overflow-hidden rounded-t-2xl bg-(--card) shadow-high sm:max-w-105 sm:flex-none sm:rounded-2xl">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

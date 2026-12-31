@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .l { fill: none; stroke: #00666d; stroke-width: 4.4 }
+    .a { fill: #00666d }
+    .b { fill: #1fa79f }
+    @media (prefers-color-scheme: dark) {
+      .l { stroke: #5fdccf }
+      .a { fill: #5fdccf }
+      .b { fill: #2f9d96 }
+    }
+  </style>
+  <path class="l" d="M8 9V20.5A3.5 3.5 0 0 0 11.5 24H23" />
+  <rect class="a" x="2" y="2.5" width="12" height="12" rx="3.6" />
+  <rect class="b" x="18" y="18" width="12" height="12" rx="3.6" />
+</svg>

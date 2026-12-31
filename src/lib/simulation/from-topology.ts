@@ -1,6 +1,6 @@
-import type { TopologyNodeData } from "@/lib/types/topology";
-import { presetFor } from "./catalog-presets";
+import type { TopologyNodeData } from "@/lib/topology/types";
 import type { EdgeInput, GraphInput, NodeInput } from "./presets";
+import { profileFor } from "./profiles";
 
 interface TopologyNodeLike {
   id: string;
@@ -27,12 +27,14 @@ function numberOrUndefined(value: unknown): number | undefined {
 }
 
 function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
+  const { preset, defaults, alone } = profileFor(data.componentId, data.category);
   return {
     id,
-    preset: presetFor(data.componentId, data.category),
+    preset,
+    defaults,
     overrides: {
       capacity: data.capacity,
-      instances: data.instances,
+      instances: alone ? undefined : data.instances,
       buffer: data.buffer,
       hitRatio: data.hitRatio,
       fanout: data.fanout,
@@ -40,8 +42,24 @@ function toNodeInput(id: string, data: TopologyNodeData): NodeInput {
       failRate: data.failRate,
       rps: data.rps,
       timeoutMs: data.timeoutMs,
+      atOnce: data.atOnce,
       rateLimit: data.rateLimit,
       rateBurst: data.rateBurst,
+      // Only servers and workers offer it.
+      ...(preset === "compute" && {
+        maxInstances: data.maxInstances,
+        targetBusy: data.targetBusy,
+        startupS: data.startupS,
+        quietS: data.quietS,
+      }),
+      ...(preset === "client" && { reading: data.reading }),
+      ...(defaults.partitions && { partitions: data.partitions }),
+      ...(preset === "cache" && { passesOn: data.passesOn, items: data.items }),
+      ...(preset === "loadBalancer" && {
+        takesOver: data.takesOver,
+        noticeS: data.noticeS,
+        returnS: data.returnS,
+      }),
     },
   };
 }
@@ -72,6 +90,7 @@ export function fromTopology(
       share: numberOrUndefined(edge.data?.share),
       retries: numberOrUndefined(edge.data?.retries),
       backoffMs: numberOrUndefined(edge.data?.backoffMs),
+      timeoutMs: numberOrUndefined(edge.data?.timeoutMs),
       breakerThreshold: numberOrUndefined(edge.data?.breakerThreshold),
       breakerCooldownMs: numberOrUndefined(edge.data?.breakerCooldownMs),
     });

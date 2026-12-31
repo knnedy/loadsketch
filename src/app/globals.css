@@ -1,7 +1,8 @@
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@xyflow/react/dist/style.css" layer(base);
+@import "@xyflow/react/style.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -11,20 +12,24 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-jetbrains-mono);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-canvas-dot: var(--canvas-dot);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  /* The only text sizes there are. The first two are for what is drawn on the canvas. */
+  --text-*: initial;
+  --text-tiny: 11px;
+  --text-name: 13px;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  --text-display: clamp(2.25rem, 1.8rem + 2vw, 3rem);
+  --text-display--line-height: 1.1;
+  --text-hero: var(--hero);
+  --text-hero--line-height: 1.02;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -41,153 +46,350 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-ok: var(--ok);
-  --color-warn: var(--warn);
-  --color-crit: var(--crit);
-  --color-cat-client: var(--cat-client);
-  --color-cat-networking: var(--cat-networking);
-  --color-cat-compute: var(--cat-compute);
-  --color-cat-database: var(--cat-database);
-  --color-cat-cache: var(--cat-cache);
-  --color-cat-messaging: var(--cat-messaging);
-  --color-cat-auth: var(--cat-auth);
-  --color-cat-storage: var(--cat-storage);
-  --color-cat-search: var(--cat-search);
-  --color-cat-monitoring: var(--cat-monitoring);
-  --color-cat-ai: var(--cat-ai);
-  --color-cat-integrations: var(--cat-integrations);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Marks, small things, inside a button, buttons, cards and panels, groups. */
+  --radius-*: initial;
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --shadow-*: initial;
+  --shadow-knob: var(--knob);
+  --shadow-low: var(--low);
+  --shadow-high: var(--high);
 }
 
 :root {
-  --background: oklch(0.978 0.003 247.9);
-  --foreground: oklch(0.244 0.018 252);
+  /* White tools around a grey canvas, so the cards on it stand out. */
+  --background: oklch(0.997 0.001 205);
+  --canvas: oklch(0.962 0.004 205);
+  --dot: oklch(0.79 0.014 205);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.244 0.018 252);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.244 0.018 252);
-  --primary: oklch(0.666 0.118 234.3);
-  --primary-foreground: oklch(0.99 0.005 240);
-  --secondary: oklch(0.955 0.006 240);
-  --secondary-foreground: oklch(0.244 0.018 252);
-  --muted: oklch(0.955 0.006 240);
-  --muted-foreground: oklch(0.5 0.012 245);
-  --accent: oklch(0.912 0.01 238.5);
-  --accent-foreground: oklch(0.244 0.018 252);
-  --destructive: oklch(0.597 0.186 26.1);
-  --border: oklch(0.912 0.01 238.5);
-  --input: oklch(0.912 0.01 238.5);
-  --ring: oklch(0.666 0.118 234.3);
-  --ok: oklch(0.725 0.172 153.1);
-  --warn: oklch(0.718 0.147 77.6);
-  --crit: oklch(0.597 0.186 26.1);
-  --canvas-dot: oklch(0.75 0.01 245);
+  --raised: oklch(1 0 0);
+  --well: oklch(0.976 0.003 205);
+  --foreground: oklch(0.23 0.022 215);
+  --muted-foreground: oklch(0.485 0.016 210);
+  --border: oklch(0.898 0.007 205);
+  /* The edge of a field has to be seen for the field to be found. */
+  --field: oklch(0.648 0.014 205);
+  --primary: oklch(0.49 0.085 202);
+  --answered: oklch(0.55 0.095 202);
+  --mark: oklch(0.46 0.082 202);
+  --mark-load: oklch(0.66 0.112 190);
+  --primary-foreground: oklch(1 0 0);
+  /* Our own colour as a ground, for the one part of a page that closes it. */
+  --deep: oklch(0.31 0.057 206);
+  --deep-mark: oklch(0.36 0.064 204);
+  --line: oklch(0.73 0.018 205);
+  --track: oklch(0.918 0.006 205);
+  --ok: oklch(0.6 0.14 150);
+  --ok-tint: oklch(0.92 0.05 150);
+  --warm: oklch(0.5 0.115 62);
+  --warm-fill: oklch(0.76 0.15 72);
+  --hot: oklch(0.52 0.2 27);
+  --hot-fill: oklch(0.6 0.21 27);
+  --hot-tint: oklch(0.945 0.03 22);
 
-  --cat-client: oklch(0.56 0.07 248);
-  --cat-networking: oklch(0.6 0.13 234);
+  /* The same colours under the names shadcn components use. */
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--track);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--track);
+  --accent: var(--hover);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--hot);
+  --input: var(--border);
+  --ring: var(--primary);
+  --hover: color-mix(in oklch, var(--foreground) 6%, transparent);
 
-  --cat-compute: oklch(0.55 0.16 295);
-  --cat-ai: oklch(0.6 0.18 308);
-
-  --cat-cache: oklch(0.66 0.16 48);
-  --cat-database: oklch(0.62 0.13 75);
-  --cat-storage: oklch(0.6 0.11 100);
-  --cat-search: oklch(0.62 0.13 125);
-
-  --cat-messaging: oklch(0.6 0.18 350);
-
-  --cat-auth: oklch(0.58 0.19 25);
-  --cat-monitoring: oklch(0.5 0.055 25);
-
-  --cat-integrations: oklch(0.54 0.09 270);
-
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.99 0.002 247.9);
-  --sidebar-foreground: oklch(0.244 0.018 252);
-  --sidebar-primary: oklch(0.666 0.118 234.3);
-  --sidebar-primary-foreground: oklch(0.99 0.005 240);
-  --sidebar-accent: oklch(0.955 0.006 240);
-  --sidebar-accent-foreground: oklch(0.244 0.018 252);
-  --sidebar-border: oklch(0.912 0.01 238.5);
-  --sidebar-ring: oklch(0.666 0.118 234.3);
+  --slot: var(--track);
+  --slot-on: var(--raised);
+  /* What slides, what lies on the canvas, and what floats or is being dragged. */
+  --knob: 0 1px 3px oklch(0 0 0 / 25%);
+  --low: 0 1px 2px oklch(0.2 0.02 215 / 5%), 0 4px 12px oklch(0.2 0.02 215 / 4%);
+  --high: 0 1px 2px oklch(0.2 0.02 215 / 6%), 0 8px 24px oklch(0.2 0.02 215 / 10%);
+  --quick: 150ms;
+  --normal: 200ms;
+  --slow: 400ms;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* How far the run on screen has come. */
+  --now: 0%;
+  /* The settings and both ends of the run share one width, so they line up. */
+  --side: 336px;
+  /* The headline: two lines on a small screen, and one as wide as the page on a large one. */
+  --hero: min(9.8vw, 2.4rem + 2.64vw, 4.5rem);
+}
+@media (width >= 64rem) {
+  :root {
+    --hero: min((100vw - 4rem) / 16.9, 6.75rem);
+  }
 }
 
 .dark {
-  --background: oklch(0.161 0.011 248.5);
-  --foreground: oklch(0.905 0.014 241);
-  --card: oklch(0.206 0.017 252.5);
-  --card-foreground: oklch(0.905 0.014 241);
-  --popover: oklch(0.206 0.017 252.5);
-  --popover-foreground: oklch(0.905 0.014 241);
-  --primary: oklch(0.745 0.113 233.4);
-  --primary-foreground: oklch(0.161 0.011 248.5);
-  --secondary: oklch(0.285 0.02 251.6);
-  --secondary-foreground: oklch(0.905 0.014 241);
-  --muted: oklch(0.285 0.02 251.6);
-  --muted-foreground: oklch(0.65 0.015 245);
-  --accent: oklch(0.285 0.02 251.6);
-  --accent-foreground: oklch(0.905 0.014 241);
-  --destructive: oklch(0.657 0.173 23.1);
-  --border: oklch(0.285 0.02 251.6);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.745 0.113 233.4);
-  --ok: oklch(0.793 0.18 154);
-  --warn: oklch(0.776 0.14 76.9);
-  --crit: oklch(0.657 0.173 23.1);
-  --canvas-dot: oklch(0.32 0.015 250);
+  --background: oklch(0.208 0.01 218);
+  --canvas: oklch(0.16 0.009 218);
+  --dot: oklch(0.308 0.012 215);
+  --card: oklch(0.268 0.012 218);
+  --raised: oklch(0.31 0.013 218);
+  --well: oklch(0.182 0.009 218);
+  --foreground: oklch(0.94 0.008 200);
+  --muted-foreground: oklch(0.74 0.015 205);
+  --border: oklch(0.36 0.014 216);
+  --field: oklch(0.585 0.016 214);
+  --primary: oklch(0.8 0.115 192);
+  --answered: oklch(0.7 0.115 196);
+  --mark: oklch(0.82 0.115 188);
+  --mark-load: oklch(0.62 0.1 192);
+  --primary-foreground: oklch(0.2 0.035 205);
+  --deep: oklch(0.27 0.047 206);
+  --deep-mark: oklch(0.315 0.054 204);
+  --line: oklch(0.49 0.022 210);
+  --track: oklch(0.365 0.015 216);
+  --ok: oklch(0.76 0.16 150);
+  --ok-tint: oklch(0.36 0.055 152);
+  --warm: oklch(0.82 0.13 78);
+  --warm-fill: oklch(0.79 0.14 75);
+  --hot: oklch(0.73 0.16 24);
+  --hot-fill: oklch(0.65 0.2 26);
+  --hot-tint: oklch(0.33 0.066 25);
 
-  --cat-client: oklch(0.68 0.06 248);
-  --cat-networking: oklch(0.745 0.113 233);
+  --slot: var(--well);
+  --slot-on: var(--track);
+  --low: 0 1px 2px oklch(0 0 0 / 25%);
+  --high: 0 1px 2px oklch(0 0 0 / 30%), 0 10px 28px oklch(0 0 0 / 40%);
+}
 
-  --cat-compute: oklch(0.7 0.15 295);
-  --cat-ai: oklch(0.72 0.17 308);
+@media (min-width: 1600px) {
+  :root {
+    --side: 360px;
+  }
+}
 
-  --cat-cache: oklch(0.76 0.15 48);
-  --cat-database: oklch(0.73 0.13 75);
-  --cat-storage: oklch(0.71 0.11 100);
-  --cat-search: oklch(0.73 0.12 125);
-
-  --cat-messaging: oklch(0.72 0.17 350);
-
-  --cat-auth: oklch(0.68 0.18 25);
-  --cat-monitoring: oklch(0.62 0.045 25);
-
-  --cat-integrations: oklch(0.66 0.08 270);
-
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.206 0.017 252.5);
-  --sidebar-foreground: oklch(0.905 0.014 241);
-  --sidebar-primary: oklch(0.745 0.113 233.4);
-  --sidebar-primary-foreground: oklch(0.161 0.011 248.5);
-  --sidebar-accent: oklch(0.285 0.02 251.6);
-  --sidebar-accent-foreground: oklch(0.905 0.014 241);
-  --sidebar-border: oklch(0.285 0.02 251.6);
-  --sidebar-ring: oklch(0.745 0.113 233.4);
+/* The app's own background shows through in both themes. */
+.react-flow {
+  --xy-background-color: transparent;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    @apply font-sans tabular-nums;
   }
   body {
     @apply bg-background text-foreground;
   }
-  html {
-    @apply font-sans;
+  :is(button, a, input, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* The few things that float: menus, the library and the bar on a selection. */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--high);
+}
+.panel .panel {
+  box-shadow: none;
+}
+
+.press {
+  transition:
+    transform var(--quick) var(--out),
+    background-color var(--quick) ease,
+    border-color var(--quick) ease,
+    color var(--quick) ease;
+}
+.press:active {
+  transform: scale(0.97);
+}
+.pop {
+  transition:
+    transform var(--quick) var(--out),
+    opacity var(--quick) var(--out);
+}
+.pop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.pop[data-instant] {
+  transition: none;
+}
+
+/* Health sets the colours, and each part decides where they go. */
+[data-health] {
+  --health: var(--border);
+  --health-text: var(--muted-foreground);
+}
+[data-health="warm"] {
+  --health: var(--warm-fill);
+  --health-text: var(--warm);
+}
+[data-health="hot"] {
+  --health: var(--hot-fill);
+  --health-text: var(--hot);
+}
+
+/* One soft tint per kind. None is red or amber, which mean trouble. */
+[data-kind] {
+  --hue: 215;
+  --tint: oklch(0.93 0.04 var(--hue));
+  --tint-line: oklch(0.84 0.07 var(--hue));
+  --tint-text: oklch(0.36 0.09 var(--hue));
+}
+.dark [data-kind] {
+  --tint: oklch(0.33 0.06 var(--hue));
+  --tint-line: oklch(0.44 0.075 var(--hue));
+  --tint-text: oklch(0.92 0.045 var(--hue));
+}
+[data-kind="traffic"] {
+  --tint: oklch(0.94 0.008 215);
+  --tint-line: oklch(0.86 0.014 215);
+}
+.dark [data-kind="traffic"] {
+  --tint: oklch(0.33 0.014 215);
+  --tint-line: oklch(0.44 0.018 215);
+}
+[data-kind="network"] {
+  --hue: 240;
+}
+[data-kind="compute"] {
+  --hue: 295;
+}
+[data-kind="data"] {
+  --hue: 160;
+}
+[data-kind="cache"] {
+  --hue: 205;
+}
+[data-kind="queue"] {
+  --hue: 345;
+}
+
+/* A thin bar over the content while it is in use, and faded edges where there
+   is more to see. */
+.scroll-view {
+  outline-offset: -2px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black min(20px, var(--scroll-area-overflow-y-start, 0px)),
+    black calc(100% - min(20px, var(--scroll-area-overflow-y-end, 0px))),
+    transparent
+  );
+}
+.scroll-bar {
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  width: 9px;
+  margin: 4px 1px;
+  opacity: 0;
+  transition: opacity var(--normal) ease;
+}
+.scroll-bar:is([data-hovering], [data-scrolling]) {
+  opacity: 1;
+  transition-duration: 80ms;
+}
+.scroll-thumb {
+  width: 4px;
+  border-radius: 99px;
+  background: color-mix(in oklch, var(--foreground) 26%, transparent);
+}
+.scroll-bar:hover .scroll-thumb {
+  width: 6px;
+  background: color-mix(in oklch, var(--foreground) 42%, transparent);
+}
+
+/* Sliders */
+.slider {
+  --fill: 50%;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--fill),
+    var(--track) var(--fill)
+  );
+}
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--knob);
+}
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--knob);
+}
+
+/* Switches */
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 21px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--field);
+  cursor: pointer;
+  transition: background-color var(--quick) ease;
+}
+/* A finger needs more room than it takes up. */
+.switch::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.switch[data-checked] {
+  background: var(--primary);
+}
+.switch-thumb {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--knob);
+  transition: transform var(--quick) var(--out);
+}
+.switch-thumb[data-checked] {
+  transform: translateX(15px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.press, .pop, .switch-thumb) {
+    transition: none;
   }
 }

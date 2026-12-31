@@ -1,0 +1,377 @@
+/* The card's edge carries its state. */
+.react-flow .card {
+  border-color: var(--border);
+  box-shadow: var(--low);
+  transition:
+    background-color var(--normal) ease,
+    border-color var(--normal) ease,
+    box-shadow var(--quick) ease,
+    opacity var(--slow) ease;
+}
+.react-flow .card[data-health="warm"] {
+  border-color: var(--warm-fill);
+}
+.react-flow .card[data-health="hot"] {
+  background: var(--hot-tint);
+  border-color: var(--hot-fill);
+}
+.react-flow .card[data-health="hot"][data-far] {
+  background: color-mix(in oklab, var(--hot-fill) 42%, var(--card));
+}
+/* It still works, but some of what passes through it fails further on. */
+.react-flow .card[data-hurt] {
+  border-color: color-mix(in oklab, var(--hot-fill) 55%, var(--border));
+}
+.react-flow .card[data-down] {
+  background: var(--canvas);
+  border-style: dashed;
+}
+/* What a card shows at another distance fades in, but not in a saved picture. */
+.react-flow .face {
+  transition: opacity var(--normal) ease;
+}
+.react-flow:not([data-drawing]) .face {
+  @starting-style {
+    opacity: 0;
+  }
+}
+.react-flow .is-selected.is-selected {
+  border-color: var(--primary);
+  border-style: solid;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+/* Alt is held during a drag. */
+.react-flow[data-copying] .react-flow__node {
+  cursor: copy;
+}
+
+/* Another design than the one that is tested. A click tests this one. */
+.react-flow :is(.card, .note, .group-area, .react-flow__edgelabel-renderer > div)[data-aside],
+.react-flow__edge:has([data-aside]) {
+  opacity: 0.35;
+}
+.react-flow .react-flow__node:has([data-aside]) {
+  cursor: pointer;
+}
+.react-flow .react-flow__node:hover > [data-aside].card {
+  opacity: 0.75;
+}
+
+/* The moment something breaks. The damage travels back to where the traffic comes
+   from, a step at a time, and what isn't touched steps back until it is over. */
+.react-flow[data-moment] :is(.card, .link) {
+  transition-delay: calc(var(--step, 0) * 90ms);
+}
+.react-flow[data-moment="break"]
+  :is(
+    .card:not([data-health="hot"], [data-hurt], [data-moment]),
+    .note,
+    .react-flow__edge:not(:has([data-refused], [data-hurt]))
+  ) {
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .react-flow .card[data-moment] {
+    --pulse: var(--hot-fill);
+    animation: struck 900ms var(--out);
+  }
+  .react-flow .card[data-moment="fix"] {
+    --pulse: var(--ok);
+    animation-name: mended;
+  }
+  /* Whoever sends the traffic notices last. */
+  .react-flow[data-moment="break"] .fails {
+    animation: noticed var(--normal) ease calc(var(--step) * 90ms) backwards;
+  }
+}
+@keyframes noticed {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes struck {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--pulse);
+  }
+  18% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 36px transparent;
+  }
+}
+@keyframes mended {
+  0% {
+    box-shadow: 0 0 0 0 var(--pulse);
+  }
+  100% {
+    box-shadow: 0 0 0 24px transparent;
+  }
+}
+
+/* Its colours, like those of notes, are in `src/components/colours.css`. */
+.react-flow .group-area {
+  border-color: var(--area-line);
+  background: var(--area);
+  transition:
+    border-color var(--normal) ease,
+    opacity var(--slow) ease;
+}
+.react-flow .group-area[data-worst="hot"] {
+  border-color: var(--hot-fill);
+}
+
+/* A note is coloured paper, so it is never taken for a component. It is as tall
+   as its text. */
+.react-flow__node-note {
+  height: auto !important;
+}
+.react-flow .note {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--matching) 12%, transparent),
+    var(--low);
+  transition:
+    box-shadow var(--quick) ease,
+    background-color var(--quick) ease,
+    color var(--quick) ease,
+    opacity var(--slow) ease;
+}
+.react-flow__edge {
+  transition: opacity var(--slow) ease;
+}
+.react-flow .react-flow__node.dragging :is(.card, .note) {
+  box-shadow: var(--high);
+}
+.react-flow .note.is-selected {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.react-flow .note-prose {
+  --foreground: var(--ink);
+  --muted-foreground: var(--soft);
+  --note: var(--soft);
+  --border: color-mix(in oklab, var(--ink) 22%, transparent);
+  --muted: color-mix(in oklab, var(--ink) 10%, transparent);
+  line-height: 1.5;
+}
+.react-flow .note-prose ::selection {
+  background: color-mix(in oklab, var(--ink) 24%, transparent);
+}
+.react-flow .note-prose h1 {
+  font-size: var(--text-base);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.react-flow .note-prose h2 {
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--text-name);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.react-flow .note-prose ol > li::before {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.react-flow .note-prose input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--soft);
+  border-radius: var(--radius-sm);
+  pointer-events: auto;
+  transition: background-color var(--quick) ease;
+}
+.react-flow .note-prose input[type="checkbox"]:hover {
+  background: var(--muted);
+}
+.react-flow .note-prose input[type="checkbox"]:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.react-flow .note-prose input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--paper);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+/* From far away only its title is kept, drawn larger. */
+.react-flow .note[data-far] > :first-child {
+  visibility: hidden;
+}
+.react-flow .note-title {
+  position: absolute;
+  inset: 16px 18px;
+  overflow: hidden;
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.15;
+}
+/* A note is resized by its sides, with a grip in the middle of each. */
+.react-flow .resize-side {
+  z-index: 1;
+  width: 14px;
+  border: 0 !important;
+}
+.react-flow .resize-side::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 5px;
+  height: 26px;
+  border: 1.5px solid var(--primary);
+  border-radius: 99px;
+  background: var(--card);
+  transform: translate(-50%, -50%);
+}
+/* The item draws its own rounded outline, so the resizer's stays unseen. */
+.react-flow .resize-line {
+  border-color: transparent !important;
+}
+.react-flow .resize-handle {
+  width: 9px !important;
+  height: 9px !important;
+  border: 1.5px solid var(--primary) !important;
+  border-radius: var(--radius-xs);
+  background: var(--card) !important;
+}
+
+/* Links */
+.react-flow .link {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: var(--width, 1.5);
+  transition:
+    stroke var(--normal) ease,
+    stroke-width var(--normal) linear;
+}
+.react-flow .link[data-async] {
+  stroke-dasharray: 7 5;
+}
+.react-flow .flow {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 26;
+  animation: flow 900ms linear infinite;
+}
+.react-flow :is(.link, .flow)[data-refused],
+.react-flow .link[data-open] {
+  stroke: var(--hot-fill);
+}
+.react-flow .link[data-hurt] {
+  stroke: color-mix(in oklab, var(--hot-fill) 65%, var(--line));
+}
+.react-flow .link[data-open] {
+  stroke-dasharray: 2 6;
+}
+.react-flow .link[data-unused] {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 2 5;
+}
+.react-flow .arrow {
+  fill: var(--line);
+  pointer-events: none;
+}
+.react-flow .arrow[data-refused] {
+  fill: var(--hot-fill);
+}
+.react-flow__edge:hover .link {
+  stroke: var(--muted-foreground);
+}
+.react-flow__edge.selected .link {
+  stroke: var(--primary);
+}
+.react-flow__edge.selected .arrow {
+  fill: var(--primary);
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+/* Connection points appear when you reach for a component. */
+.react-flow__handle {
+  width: 11px;
+  height: 11px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  opacity: 0;
+  transition: opacity var(--quick) ease;
+}
+.react-flow__handle::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.react-flow
+  :is(
+    .react-flow__node:hover,
+    .react-flow__node.selected,
+    .react-flow__node:focus-visible
+  )
+  .react-flow__handle,
+.react-flow__handle.connectingto {
+  opacity: 1;
+}
+.react-flow__connection-path {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+}
+.react-flow__selection {
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.react-flow__attribution {
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+.react-flow__node:focus-visible > :last-child {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-flow :is(.card, .link) {
+    transition: none;
+  }
+  .react-flow .flow {
+    animation: none;
+  }
+}
+
+/* A finger on the canvas still scrolls the page it is part of. */
+.react-flow.in-page .react-flow__pane {
+  touch-action: pan-y pinch-zoom;
+}
+.react-flow.in-page .react-flow__attribution {
+  margin: 0 0 6px 12px;
+  background: none;
+}
+
+/* The usual squares behind a picture without a background, as light or dark as
+   the page it is meant for. */
+.see-through[data-clear] {
+  --square: oklch(0.93 0.006 205);
+  background: repeating-conic-gradient(var(--square) 0% 25%, var(--paper, white) 0% 50%) 0 0 / 16px 16px;
+}
+.see-through[data-clear="dark"] {
+  --square: oklch(0.27 0.012 212);
+  --paper: oklch(0.21 0.012 212);
+}

@@ -4,6 +4,15 @@
 export interface Moments {
   mean: number;
   variance: number;
+  // Set when requests fall into groups that take clearly different times, like
+  // cache hits and misses. Shares add up to 1.
+  groups?: Group[];
+}
+
+export interface Group {
+  share: number;
+  mean: number;
+  variance: number;
 }
 
 export interface LatencyEstimate {
@@ -14,9 +23,18 @@ export interface LatencyEstimate {
 
 export const ZERO: Moments = { mean: 0, variance: 0 };
 
+// Keeps the wait finite as load nears capacity.
+const MIN_HEADROOM = 0.05;
+
+// More groups cost time and stop making the percentiles any better.
+const MOST_GROUPS = 4;
+// Groups closer than this are one.
+const SAME = 1e-3;
+
 const LARGE_SHAPE = 500;
 const MIN_SHAPE = 0.01;
 const DETERMINISTIC = 1e-9;
+const WIDE = 1.05;
 const SERIES_LIMIT = 500;
 const FRACTION_LIMIT = 500;
 const EPSILON = 1e-12;
@@ -39,76 +57,152 @@ export function exponential(mean: number): Moments {
   return { mean: m, variance: m * m };
 }
 
+// How long a request waits for a free worker, short of overload. Workers are
+// capacity x latency (Little's law), and Sakasegawa's formula gives the wait.
+export function waitForWorker(load: {
+  capacity: number;
+  latencyMs: number;
+  utilization: number;
+  maxWaitMs: number;
+}): Moments {
+  const { capacity, latencyMs, maxWaitMs } = load;
+  if (!Number.isFinite(capacity) || !(capacity > 0)) return ZERO;
+
+  const workers = Math.max(1, Math.round((capacity * latencyMs) / 1000));
+  const busy = Math.min(1, Math.max(0, load.utilization));
+  const wait = 1000 / (capacity * Math.max(1 - busy, MIN_HEADROOM));
+  const chance = busy ** (Math.sqrt(2 * (workers + 1)) - 1);
+  // Not two groups: with the work itself, waiting or not blends into one curve.
+  const { mean, variance } = thin(exponential(Math.min(wait, maxWaitMs)), chance);
+  return { mean, variance };
+}
+
 // Two independent steps one after the other.
 export function sum(a: Moments, b: Moments): Moments {
-  return { mean: a.mean + b.mean, variance: a.variance + b.variance };
+  const mean = a.mean + b.mean;
+  const variance = a.variance + b.variance;
+  if (!a.groups && !b.groups) return { mean, variance };
+  return grouped(
+    mean,
+    variance,
+    groupsOf(a).flatMap((x) =>
+      groupsOf(b).map((y) => ({
+        share: x.share * y.share,
+        mean: x.mean + y.mean,
+        variance: x.variance + y.variance,
+      })),
+    ),
+  );
+}
+
+const groupsOf = ({ mean, variance, groups }: Moments): Group[] =>
+  groups ?? [{ share: 1, mean, variance }];
+
+// How much is lost by treating two groups as one: how far apart they are, and
+// how many requests are in the smaller one.
+function costOf(a: Group, b: Group): number {
+  const apart = (a.mean - b.mean) ** 2;
+  if (!(apart > 0)) return 0;
+  const size = (a.mean + b.mean) ** 2 + a.variance + b.variance;
+  return Math.sqrt(Math.min(a.share, b.share)) * (apart / size);
+}
+
+// Keeps the mean and the variance of the two together.
+function join(a: Group, b: Group): Group {
+  const share = a.share + b.share;
+  const mean = (a.share * a.mean + b.share * b.mean) / share;
+  const second =
+    (a.share * (a.variance + a.mean ** 2) + b.share * (b.variance + b.mean ** 2)) / share;
+  return { share, mean, variance: Math.max(0, second - mean ** 2) };
+}
+
+// Joins the neighbours that differ least until few enough are left.
+function grouped(mean: number, variance: number, all: Group[]): Moments {
+  const groups = all.filter(({ share }) => share > EPSILON).sort((a, b) => a.mean - b.mean);
+  const costs = groups.slice(1).map((group, i) => costOf(groups[i], group));
+  while (groups.length > 1) {
+    let least = 0;
+    for (let i = 1; i < costs.length; i++) if (costs[i] < costs[least]) least = i;
+    if (groups.length <= MOST_GROUPS && costs[least] > SAME) break;
+    groups.splice(least, 2, join(groups[least], groups[least + 1]));
+    costs.splice(least, 1);
+    if (least > 0) costs[least - 1] = costOf(groups[least - 1], groups[least]);
+    if (least < costs.length) costs[least] = costOf(groups[least], groups[least + 1]);
+  }
+  return groups.length > 1 ? { mean, variance, groups } : { mean, variance };
 }
 
 // The same independent step done `count` times in a row.
 export function repeat(moments: Moments, count: number): Moments {
-  return { mean: moments.mean * count, variance: moments.variance * count };
+  let all = ZERO;
+  for (let i = 0; i < count; i++) all = sum(all, moments);
+  return all;
+}
+
+// A fixed time and then an exponential one, with the same mean and variance.
+// Exact for both on their own, and the last of two such steps is a formula.
+function lastOf(x: Group, y: Group): Group {
+  const share = x.share * y.share;
+  const [first, second] = [x, y]
+    .map(({ mean, variance }) => {
+      const spread = Math.sqrt(variance);
+      return { from: mean - spread, spread };
+    })
+    .sort((a, b) => a.from - b.from);
+  const gap = second.from - first.from;
+  const p = first.spread;
+  const q = second.spread;
+  // How often the first is still going when the second can end at all.
+  const still = p > 0 ? Math.exp(-gap / p) : 0;
+  const both = p + q > 0 ? (p * q) / (p + q) : 0;
+  const past = still * p + q - still * both;
+  const square = 2 * (still * p * p + q * q - still * both * both);
+  return { share, mean: second.from + past, variance: Math.max(0, square - past * past) };
+}
+
+// Two independent steps at the same time, until the last one is done.
+export function last(a: Moments, b: Moments): Moments {
+  if (!(a.mean > 0)) return b;
+  if (!(b.mean > 0)) return a;
+  const all = groupsOf(a).flatMap((x) => groupsOf(b).map((y) => lastOf(x, y)));
+  if (all.length === 1) return { mean: all[0].mean, variance: all[0].variance };
+  return mixture(
+    all.map(({ share, mean, variance }) => ({ weight: share, moments: { mean, variance } })),
+  );
 }
 
 // With the given probability the latency is `moments`, and otherwise it is 0:
 // a cache hit that never reaches the next hop, for example.
 export function thin(moments: Moments, probability: number): Moments {
   const p = Math.min(1, Math.max(0, probability));
-  return {
-    mean: p * moments.mean,
-    variance: p * moments.variance + p * (1 - p) * moments.mean ** 2,
-  };
+  return mixture([
+    { weight: p, moments },
+    { weight: 1 - p, moments: ZERO },
+  ]);
 }
 
 // A request that takes one of several paths, picked by weight.
 export function mixture(
   parts: { weight: number; moments: Moments }[],
 ): Moments {
-  const total = parts.reduce((s, part) => s + Math.max(0, part.weight), 0);
-  if (!(total > 0)) return ZERO;
+  const taken = parts.filter(({ weight }) => weight > 0);
+  if (taken.length === 0) return ZERO;
+  if (taken.length === 1) return taken[0].moments;
+  if (taken.every(({ moments }) => moments.mean <= 0)) return ZERO;
+  const total = taken.reduce((sum, { weight }) => sum + weight, 0);
 
   let mean = 0;
   let second = 0;
-  for (const { weight, moments } of parts) {
-    const share = Math.max(0, weight) / total;
+  const groups: Group[] = [];
+  for (const { weight, moments } of taken) {
+    const share = weight / total;
     mean += share * moments.mean;
     second += share * (moments.variance + moments.mean ** 2);
-  }
-  return { mean, variance: Math.max(0, second - mean ** 2) };
-}
-
-// The latency of a call that may be retried. Every attempt takes `attempt`
-// and fails with probability `failShare`; a failed attempt is followed by a
-// fixed wait before the next one, with one retry allowed per entry in
-// `delaysMs`. The number of retries used is geometric and capped, so the call
-// is a mixture over that number: n + 1 attempts and the first n waits.
-export function withRetries(
-  attempt: Moments,
-  failShare: number,
-  delaysMs: number[],
-): Moments {
-  if (delaysMs.length === 0) return attempt;
-
-  const fail = Number.isFinite(failShare)
-    ? Math.min(1, Math.max(0, failShare))
-    : 0;
-  const parts: { weight: number; moments: Moments }[] = [];
-  let reach = 1;
-  let waited = 0;
-
-  for (let n = 0; n <= delaysMs.length; n++) {
-    const last = n === delaysMs.length;
-    const weight = last ? reach : reach * (1 - fail);
-    if (weight > 0) {
-      parts.push({
-        weight,
-        moments: sum(repeat(attempt, n + 1), constant(waited)),
-      });
+    for (const group of groupsOf(moments)) {
+      groups.push({ ...group, share: share * group.share });
     }
-    reach *= fail;
-    if (!last) waited += Math.max(0, delaysMs[n]);
   }
-
-  return parts.length === 1 ? parts[0].moments : mixture(parts);
+  return grouped(mean, Math.max(0, second - mean ** 2), groups);
 }
 
 function logGamma(x: number): number {
@@ -200,15 +294,82 @@ export function gammaQuantile(shape: number, p: number): number {
   return (low + high) / 2;
 }
 
+// How often a normal variable is below z.
+const normalP = (z: number) => (1 + Math.sign(z) * gammaP(0.5, (z * z) / 2)) / 2;
+
 // A gamma distribution is fitted to the mean and variance, which is exact for
 // a single exponential and for equal exponentials in series.
 export function quantile(moments: Moments, p: number): number {
-  const { mean, variance } = moments;
+  const { mean, variance, groups } = moments;
   if (!(mean > 0)) return 0;
+  if (groups) return groupedQuantile(groups, p);
   if (!(variance > mean * mean * DETERMINISTIC)) return mean;
 
-  const shape = Math.max(MIN_SHAPE, (mean * mean) / variance);
-  return (variance / mean) * gammaQuantile(shape, p);
+  const spread = variance / (mean * mean);
+  const shape = Math.max(MIN_SHAPE, 1 / spread);
+  const gamma = (variance / mean) * gammaQuantile(shape, p);
+  if (spread < WIDE) return gamma;
+
+  // A rare slow path makes a gamma crowd towards zero. A lognormal with the same
+  // moments keeps the usual case realistic.
+  const deviation = Math.sqrt(Math.log(1 + spread));
+  const usual = mean / Math.sqrt(1 + spread);
+  return Math.max(gamma, usual * Math.exp(normalQuantile(p) * deviation));
+}
+
+// The share of a group that is done within `ms`, by the same two curves.
+function doneWithin({ mean, variance }: Group, ms: number): number {
+  if (!(variance > mean * mean * DETERMINISTIC)) return ms >= mean ? 1 : 0;
+  const spread = variance / (mean * mean);
+  const gamma = gammaP(Math.max(MIN_SHAPE, 1 / spread), (ms * mean) / variance);
+  if (spread < WIDE) return gamma;
+  const usual = mean / Math.sqrt(1 + spread);
+  return Math.min(gamma, normalP(Math.log(ms / usual) / Math.sqrt(Math.log(1 + spread))));
+}
+
+// Beyond this many deviations over the mean, nothing is left.
+const FAR = 15;
+
+// The share that is done within `ms`, and how long those take.
+export function within(moments: Moments, ms: number): { share: number; moments: Moments } {
+  const all = groupsOf(moments);
+  if (all.every(({ mean, variance }) => mean + FAR * Math.sqrt(variance) <= ms)) {
+    return { share: 1, moments };
+  }
+  const parts = all.map((group) => {
+    const { mean, variance } = group;
+    if (!(variance > mean * mean * DETERMINISTIC)) {
+      return { weight: mean <= ms ? group.share : 0, moments: { mean, variance } };
+    }
+    const shape = (mean * mean) / variance;
+    const x = (ms * mean) / variance;
+    const done = gammaP(shape, x);
+    if (!(done > EPSILON)) return { weight: 0, moments: ZERO };
+    const first = (mean * gammaP(shape + 1, x)) / done;
+    const second = ((variance + mean * mean) * gammaP(shape + 2, x)) / done;
+    return {
+      weight: group.share * done,
+      moments: { mean: first, variance: Math.max(0, second - first * first) },
+    };
+  });
+  return {
+    share: Math.min(1, parts.reduce((sum, { weight }) => sum + weight, 0)),
+    moments: mixture(parts),
+  };
+}
+
+// The answer lies between the fastest and the slowest group's own.
+function groupedQuantile(groups: Group[], p: number): number {
+  const each = groups.map(({ mean, variance }) => quantile({ mean, variance }, p));
+  let low = Math.min(...each);
+  let high = Math.max(...each);
+  for (let i = 0; i < BISECTION_STEPS && high - low > high * 1e-6; i++) {
+    const middle = (low + high) / 2;
+    const done = groups.reduce((sum, group) => sum + group.share * doneWithin(group, middle), 0);
+    if (done < p) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 export function estimateLatency(moments: Moments): LatencyEstimate {

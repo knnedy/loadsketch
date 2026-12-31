@@ -49,7 +49,7 @@ function flaky(
   return {
     nodes: [
       { id: "client", preset: "client", overrides: { rps: 100 } },
-      { id: "service", preset: "external", overrides: { failRate: 0.5 } },
+      { id: "service", preset: "external", overrides: { failRate: 0.5, latencyMs: 0 } },
     ],
     edges: [edge("client", "service", mode, retries, backoffMs)],
   };

@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import { Brand } from "./brand";
+import { dots } from "./diagram-preview";
+import { Numerals } from "./numerals";
+import { ThemeButton } from "./theme-button";
+
+// For when there is nothing to show. The number is the page, and it works like
+// everything else here: it can be moved and broken.
+export function MessagePage({
+  number,
+  title,
+  code,
+  children,
+  action,
+}: {
+  number: "404" | "500";
+  title: string;
+  code?: string;
+  children: ReactNode;
+  action: ReactNode;
+}) {
+  return (
+    <div className={`flex min-h-dvh flex-1 flex-col overflow-x-clip ${dots}`}>
+      <header className="mx-auto flex h-16 w-full max-w-440 shrink-0 items-center justify-between px-5 sm:px-8">
+        <Brand />
+        <ThemeButton />
+      </header>
+      <main className="mx-auto flex w-full max-w-440 flex-1 flex-col justify-center gap-y-10 px-5 py-8 sm:px-8">
+        <div className="mx-auto w-full max-w-[min(100%,145dvh)]">
+          <Numerals text={number} />
+        </div>
+        <div className="flex items-end justify-between gap-x-12 gap-y-6 max-md:flex-col max-md:items-start">
+          <div className="bg-(--canvas)">
+            <h1 className="text-display font-semibold tracking-tighter text-balance">
+              {title}
+            </h1>
+            <p className="mt-3 max-w-125 text-base leading-6 text-pretty text-muted-foreground">
+              {children}
+            </p>
+            {code && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Error code <span className="font-mono text-foreground">{code}</span>
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">{action}</div>
+        </div>
+      </main>
+    </div>
+  );
+}

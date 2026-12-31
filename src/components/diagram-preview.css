@@ -1,0 +1,28 @@
+/* Traffic on the lines of a picture. It moves in the large ones, and in a small
+   one while someone points at it. */
+.drawing .traffic {
+  fill: none;
+  stroke: var(--answered);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 24;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawing[data-live] .traffic,
+  a:focus-visible .drawing .traffic {
+    opacity: 1;
+    animation: traffic 1100ms linear infinite;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .group:hover .drawing .traffic {
+    opacity: 1;
+    animation: traffic 1100ms linear infinite;
+  }
+}
+@keyframes traffic {
+  to {
+    stroke-dashoffset: -24;
+  }
+}

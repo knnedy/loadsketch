@@ -1,0 +1,17 @@
+/* Drawn from left to right, the way the run went. */
+.both-ways {
+  animation: both-ways 700ms var(--out);
+}
+@keyframes both-ways {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .both-ways {
+    animation: none;
+  }
+}

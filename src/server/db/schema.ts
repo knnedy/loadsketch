@@ -1,6 +1,8 @@
 import {
+  bigint,
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -8,10 +10,8 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import type {
-  AppNode,
-  AppEdge,
-} from "@/app/projects/[id]/_store/topology-store";
+import type { RunSettings } from "@/lib/simulation/run-settings";
+import type { AppNode, AppEdge } from "@/lib/topology/types";
 import { relations } from "drizzle-orm";
 
 export const users = pgTable("users", {
@@ -55,6 +55,12 @@ export const topologies = pgTable("topologies", {
     .references(() => projects.id, { onDelete: "cascade" }),
   nodes: jsonb("nodes").$type<AppNode[]>().notNull().default([]),
   edges: jsonb("edges").$type<AppEdge[]>().notNull().default([]),
+  runSettings: jsonb("run_settings")
+    .$type<Partial<RunSettings>>()
+    .notNull()
+    .default({}),
+  // Goes up by one with every save, so a tab can tell its copy is out of date.
+  version: integer("version").notNull().default(1),
   updatedAt: timestamp("updated_at", { precision: 6, withTimezone: true })
     .defaultNow()
     .$onUpdate(() => new Date())
@@ -187,6 +193,14 @@ export const verifications = pgTable(
   },
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
+
+// How often an address tried to sign in or up lately. Better Auth keeps it.
+export const rateLimits = pgTable("rate_limits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
 
 export const usersRelations = relations(users, ({ many }) => ({
   projects: many(projects),

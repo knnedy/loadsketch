@@ -1,3 +1,7 @@
+import { SCALING } from "./autoscale";
+import { COPIES, mostUseful, usualReading } from "./copies";
+import { CHECKS } from "./health";
+import { finishes } from "./hold";
 import type { EdgeMode, Fanout, SimEdge, SimGraph, SimNode } from "./types";
 
 export type PresetKey =
@@ -10,13 +14,19 @@ export type PresetKey =
   | "queue"
   | "external";
 
-type Behaviour = Omit<SimNode, "id">;
+type Behaviour = Omit<
+  SimNode,
+  "id" | "atOnce" | "power" | "chosen" | keyof typeof SCALING | keyof typeof CHECKS | keyof typeof COPIES
+> &
+  Partial<typeof CHECKS>;
 
-export type NodeOverrides = Partial<Omit<SimNode, "id" | "role">>;
+export type NodeOverrides = Partial<Omit<SimNode, "id" | "role" | "power" | "chosen">>;
 
 export interface NodeInput {
   id: string;
   preset: PresetKey;
+  // What this kind of component does unless someone changes it.
+  defaults?: NodeOverrides;
   overrides?: NodeOverrides;
 }
 
@@ -28,6 +38,7 @@ export interface EdgeInput {
   share?: number;
   retries?: number;
   backoffMs?: number;
+  timeoutMs?: number;
   breakerThreshold?: number;
   breakerCooldownMs?: number;
 }
@@ -50,11 +61,22 @@ const RANGES = {
   failRate: { min: 0, max: 1 },
   rps: { min: 0, max: MAX_RATE },
   timeoutMs: { min: 0, max: 60_000 },
+  atOnce: { min: 0, max: 1_000_000 },
   rateLimit: { min: 0, max: MAX_RATE },
   rateBurst: { min: 0, max: MAX_RATE },
+  maxInstances: { min: 0, max: MAX_INSTANCES },
+  targetBusy: { min: 0.1, max: 1 },
+  startupS: { min: 0, max: 600 },
+  quietS: { min: 0, max: 3600 },
+  noticeS: { min: 0, max: 600 },
+  returnS: { min: 0, max: 600 },
+  items: { min: 0, max: MAX_RATE },
+  reading: { min: 0, max: 1 },
+  partitions: { min: 0, max: MAX_INSTANCES },
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
   backoffMs: { min: 0, max: 5000 },
+  patienceMs: { min: 0, max: 600_000 },
   // A smoothed failure share never quite reaches 1, so the threshold stops
   // short of it.
   breakerThreshold: { min: 0, max: 0.95 },
@@ -70,14 +92,28 @@ const NUMERIC_KEYS = [
   "failRate",
   "rps",
   "timeoutMs",
+  "atOnce",
   "rateLimit",
   "rateBurst",
+  "maxInstances",
+  "targetBusy",
+  "startupS",
+  "quietS",
+  "noticeS",
+  "returnS",
+  "items",
+  "reading",
+  "partitions",
 ] as const;
+
+const WHOLE = new Set<string>(["instances", "maxInstances", "atOnce", "items", "partitions"]);
 
 export const EDGE_DEFAULTS = {
   share: 1,
   retries: 0,
   backoffMs: 100,
+  // As long as Heroku waits before it answers for a server that doesn't.
+  timeoutMs: 30_000,
   breakerThreshold: 0,
   breakerCooldownMs: 5000,
 } as const;
@@ -96,6 +132,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   cache: {
     role: "service",
@@ -110,6 +148,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: true,
+    items: 10_000,
   },
   loadBalancer: {
     role: "service",
@@ -118,12 +158,15 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     buffer: 0,
     hitRatio: 0,
     fanout: "split",
+    takesOver: true,
     latencyMs: 1,
     failRate: 0,
     rps: 0,
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   gateway: {
     role: "service",
@@ -138,6 +181,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   compute: {
     role: "service",
@@ -152,6 +197,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   database: {
     role: "service",
@@ -166,6 +213,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   queue: {
     role: "queue",
@@ -180,6 +229,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
   external: {
     role: "service",
@@ -194,6 +245,8 @@ export const PRESETS: Record<PresetKey, Behaviour> = {
     timeoutMs: 0,
     rateLimit: 0,
     rateBurst: 0,
+    passesOn: false,
+    items: 0,
   },
 };
 
@@ -211,12 +264,14 @@ export function sanitizeOverrides(raw: Record<string, unknown>): NodeOverrides {
   for (const key of NUMERIC_KEYS) {
     const value = bounded(raw[key], RANGES[key]);
     if (value === undefined) continue;
-    clean[key] = key === "instances" ? Math.round(value) : value;
+    clean[key] = WHOLE.has(key) ? Math.round(value) : value;
   }
 
   if (raw.fanout === "all" || raw.fanout === "split") {
     clean.fanout = raw.fanout as Fanout;
   }
+  if (typeof raw.passesOn === "boolean") clean.passesOn = raw.passesOn;
+  if (typeof raw.takesOver === "boolean") clean.takesOver = raw.takesOver;
 
   return clean;
 }
@@ -234,6 +289,10 @@ export function sanitizeBackoff(value: unknown): number | undefined {
   return bounded(value, RANGES.backoffMs);
 }
 
+export function sanitizePatience(value: unknown): number | undefined {
+  return bounded(value, RANGES.patienceMs);
+}
+
 export function sanitizeBreakerThreshold(value: unknown): number | undefined {
   return bounded(value, RANGES.breakerThreshold);
 }
@@ -243,10 +302,24 @@ export function sanitizeBreakerCooldown(value: unknown): number | undefined {
 }
 
 export function resolveNode(input: NodeInput): SimNode {
+  const base = { ...SCALING, ...CHECKS, ...COPIES, atOnce: 0, ...PRESETS[input.preset], ...input.defaults };
+  const overrides = sanitizeOverrides(input.overrides ?? {});
+  const node = { ...base, ...overrides, id: input.id };
+  // Only what it runs at once limits it, so a speed set beside that is left out.
+  const byPlaces = base.atOnce > 0 && base.capacity === Infinity;
+  if (byPlaces && overrides.atOnce) node.capacity = Infinity;
+  // Unless someone sets it, a bigger server also holds more. A slower one doesn't.
+  if (overrides.atOnce === undefined && base.atOnce > 0 && Number.isFinite(node.capacity)) {
+    const needs = byPlaces
+      ? (node.capacity * node.latencyMs) / 1000
+      : (base.atOnce * node.capacity) / base.capacity;
+    node.atOnce = Math.max(base.atOnce, Math.ceil(needs));
+  }
   return {
-    ...PRESETS[input.preset],
-    ...sanitizeOverrides(input.overrides ?? {}),
-    id: input.id,
+    ...node,
+    chosen: overrides.atOnce !== undefined,
+    power: node.capacity,
+    capacity: finishes(node.capacity, node),
   };
 }
 
@@ -259,6 +332,7 @@ export function resolveEdge(input: EdgeInput): SimEdge {
     share: sanitizeShare(input.share) ?? EDGE_DEFAULTS.share,
     retries: sanitizeRetries(input.retries) ?? EDGE_DEFAULTS.retries,
     backoffMs: sanitizeBackoff(input.backoffMs) ?? EDGE_DEFAULTS.backoffMs,
+    timeoutMs: sanitizePatience(input.timeoutMs) ?? EDGE_DEFAULTS.timeoutMs,
     breakerThreshold:
       sanitizeBreakerThreshold(input.breakerThreshold) ??
       EDGE_DEFAULTS.breakerThreshold,
@@ -269,8 +343,13 @@ export function resolveEdge(input: EdgeInput): SimEdge {
 }
 
 export function resolveGraph(input: GraphInput): SimGraph {
-  return {
-    nodes: input.nodes.map(resolveNode),
-    edges: input.edges.map(resolveEdge),
-  };
+  const graph = { nodes: input.nodes.map(resolveNode), edges: input.edges.map(resolveEdge) };
+  const reading = usualReading(graph);
+  const split = new Set(graph.nodes.filter(({ partitions }) => partitions > 0).map(({ id }) => id));
+  const queued = new Set(graph.edges.filter(({ source }) => split.has(source)).map(({ target }) => target));
+  return { ...graph, nodes: graph.nodes.map((node) => ({
+      ...node,
+      reading: reading.get(node.id)!,
+      useful: queued.has(node.id) ? mostUseful(node.id, graph) : Infinity,
+    })) };
 }

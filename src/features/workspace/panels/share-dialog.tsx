@@ -1,0 +1,137 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { Check, Copy, Link2, LoaderCircle } from "lucide-react";
+import { primary, secondary } from "@/components/buttons";
+import { Picture, Problem, Window } from "@/components/window";
+import { useTopologyStore } from "@/features/diagram/store/topology-provider";
+import {
+  disableSharing,
+  enableSharing,
+  regenerateShareLink,
+  type ShareActionError,
+} from "../actions/share-actions";
+import { LinkField, NOT_COPIED, useCopyLink } from "./link-field";
+import { useDesignPicture } from "./use-design-picture";
+
+const PROBLEMS: Record<ShareActionError, string> = {
+  unauthorized: "You were signed out. Sign in again in another tab, then try again.",
+  not_found: "This project no longer exists.",
+  invalid: "Something went wrong. Reload the page and try again.",
+};
+const OFFLINE = "Couldn't reach the server. Check your connection and try again.";
+
+const linkOf = (token: string) => `${window.location.origin}/share/${token}`;
+
+type Asking = "change" | "stop";
+const QUESTIONS: Record<Asking, { text: string; yes: string }> = {
+  change: { text: "You get a new link, and the old one stops working for everyone who has it.", yes: "Change it" },
+  stop: { text: "The link stops working for everyone who has it. Copies they made stay theirs.", yes: "Stop sharing" },
+};
+
+function Share({
+  projectId,
+  token,
+  onToken,
+  onClose,
+}: {
+  projectId: string;
+  token: string | null;
+  onToken: (token: string | null) => void;
+  onClose: () => void;
+}) {
+  const picture = useDesignPicture();
+  const first = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const { copied, write } = useCopyLink();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const attempt = (
+    action: () => Promise<{ ok: true; token?: string } | { ok: false; error: ShareActionError }>,
+    then?: (token: string) => Promise<void>,
+  ) =>
+    startTransition(async () => {
+      setError(null);
+      const result = await action().catch(() => null);
+      setAsking(null);
+      if (!result?.ok) return setError(result ? PROBLEMS[result.error] : OFFLINE);
+      onToken(result.token ?? null);
+      if (result.token) await then?.(result.token);
+    });
+
+  // Not allowed this long after the click in every browser. The button is there.
+  const create = () => attempt(() => enableSharing(projectId), (made) => write(linkOf(made)).catch(() => {}));
+  const copy = () => {
+    setError(null);
+    write(linkOf(token!)).catch(() => setError(NOT_COPIED));
+  };
+
+  return (
+    <Window title="Share" first={first} onClose={onClose}>
+      {/* On a low screen the picture gives way, never the buttons. */}
+      <Picture preview={picture} className="h-52 shrink-[999]! border-b" />
+      <div className="min-h-0 overflow-y-auto [scrollbar-width:none]">
+        <div className="p-5">
+          <p className="flex items-center gap-2 text-sm leading-5 font-medium">
+            <span aria-hidden className={`size-2 rounded-full ${token ? "bg-(--ok)" : "bg-(--line)"}`} />
+            {token ? "Anyone with the link can see this" : "Only you can see this"}
+          </p>
+          <p className="mt-1 leading-5 text-pretty text-muted-foreground">
+            {token
+              ? "They see your latest changes, and can run it or make a copy. They can't change yours."
+              : "With a link, anyone can look at it, run it and make a copy, without an account. They can't change yours."}
+          </p>
+          {token && <LinkField link={linkOf(token)} />}
+          <button
+            ref={first}
+            type="button"
+            disabled={pending}
+            onClick={token ? copy : create}
+            className={`${primary} mt-3 h-10! w-full disabled:opacity-60`}>
+            {pending && !token ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : copied ? <Check /> : token ? <Copy /> : <Link2 />}
+            <span aria-live="polite">{copied ? "Link copied" : token ? "Copy link" : "Create a link and copy it"}</span>
+          </button>
+          {error && <div className="mt-3"><Problem>{error}</Problem></div>}
+        </div>
+        {token && (
+          <div className="border-t p-5">
+            {asking ? (
+              <div role="group" aria-label={QUESTIONS[asking].yes}>
+                <p className="leading-5 text-pretty">{QUESTIONS[asking].text}</p>
+                <div className="mt-3 flex gap-2">
+                  <button autoFocus type="button" onClick={() => setAsking(null)} className={`${secondary} flex-1`}>
+                    Keep the link
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => attempt(() => (asking === "change" ? regenerateShareLink : disableSharing)(projectId))}
+                    className={`${secondary} flex-1 text-(--hot) disabled:opacity-60`}>
+                    {QUESTIONS[asking].yes}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setAsking("change")} className={`${secondary} flex-1`}>
+                  Change the link
+                </button>
+                <button type="button" onClick={() => setAsking("stop")} className={`${secondary} flex-1`}>
+                  Stop sharing
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Window>
+  );
+}
+
+export function ShareDialog({ projectId, initialToken }: { projectId: string; initialToken: string | null }) {
+  const open = useTopologyStore((s) => s.activePanel === "share");
+  const closePanel = useTopologyStore((s) => s.closePanel);
+  const [token, setToken] = useState(initialToken);
+  return open ? <Share projectId={projectId} token={token} onToken={setToken} onClose={closePanel} /> : null;
+}

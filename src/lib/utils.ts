@@ -1,43 +1,13 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Our own text sizes, which it would take for colours.
+const twMerge = extendTailwindMerge({
+  extend: { theme: { text: ["tiny", "name", "title", "display", "hero"] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-export function throttle<Args extends unknown[]>(
-  fn: (...args: Args) => void,
-  waitMs: number,
-): (...args: Args) => void {
-  let lastCall = 0;
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-  let pendingArgs: Args | null = null;
-
-  function invoke(args: Args) {
-    lastCall = Date.now();
-    fn(...args);
-  }
-
-  return (...args: Args) => {
-    const now = Date.now();
-    const remaining = waitMs - (now - lastCall);
-    if (remaining <= 0) {
-      if (timeout) {
-        clearTimeout(timeout);
-        timeout = null;
-      }
-      invoke(args);
-    } else {
-      pendingArgs = args;
-      if (!timeout) {
-        timeout = setTimeout(() => {
-          timeout = null;
-          if (pendingArgs) invoke(pendingArgs);
-          pendingArgs = null;
-        }, remaining);
-      }
-    }
-  };
 }
 
 const UUID_PATTERN =
@@ -47,6 +17,8 @@ export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
+export const MAX_USER_NAME_LENGTH = 80;
+export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PROJECT_NAME_LENGTH = 80;
 
 export function normalizeProjectName(raw: unknown): string | null {

@@ -4,15 +4,15 @@ import { getProjectWithTopology } from "@/server/projects";
 import { getShareToken } from "@/server/shares";
 import { listSnapshots } from "@/server/snapshots";
 import { listTemplates } from "@/server/templates";
-import { WorkspaceShell } from "./_components/workspace-shell";
+import { WorkspaceShell } from "@/features/workspace/components/workspace-shell";
 
 export default async function ProjectPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { user } = await requireSession();
   const { id } = await params;
+  const { user } = await requireSession(`/projects/${id}`);
 
   const [project, userTemplates, snapshots, shareToken] = await Promise.all([
     getProjectWithTopology(user.id, id),
@@ -25,13 +25,17 @@ export default async function ProjectPage({
   return (
     <WorkspaceShell
       key={project.id}
-      projectId={project.id}
       projectName={project.name}
-      user={{ name: user.name, email: user.email }}
       initialTopology={{ nodes: project.nodes, edges: project.edges }}
-      userTemplates={userTemplates}
-      snapshots={snapshots}
-      shareToken={shareToken}
+      initialRun={project.run}
+      initialVersion={project.version}
+      account={{
+        projectId: project.id,
+        user: { name: user.name, email: user.email },
+        userTemplates,
+        snapshots,
+        shareToken,
+      }}
     />
   );
 }

@@ -7,7 +7,7 @@ import {
 import type { EdgeFrame, Frame, SimGraph } from "./types";
 
 const FAILING_SHARE = 0.02;
-const REFUSAL_FLOOR = 0.5;
+export const REFUSAL_FLOOR = 0.5;
 const SATURATED = 0.95;
 const NEAR_LIMIT = 0.85;
 const MIN_REFUSED_VOLUME = 1;
@@ -30,7 +30,6 @@ export interface NodeSummary {
   peakUtilization: number;
   saturatedSeconds: number;
   peakQueue: number;
-  peakLagSeconds: number;
   fullAt: number | null;
 }
 
@@ -55,17 +54,18 @@ export interface BreakerSummary {
   shortCircuited: number;
 }
 
-// One step on the slowest path: the delay the node adds by itself, and how
-// busy it was.
+// One step on the slowest path: the delay the node adds by itself, how much of
+// it is work and not waiting for a turn, and how busy it was.
 export interface LatencyHop {
   id: string;
   ownMs: number;
+  workMs: number;
   utilization: number;
 }
 
-// All of this is an estimate. It assumes exponential service times and
-// independent nodes, and covers every request as the model sees it,
-// including those that fail fast. The run-wide figures mix the seconds of the
+// All of this is an estimate. It assumes capacity x latency workers per
+// node, exponential service times and independent nodes, and covers the requests
+// that were answered. The run-wide figures mix the seconds of the
 // run in proportion to the traffic each carried.
 export interface LatencySummary {
   meanMs: number;
@@ -104,11 +104,11 @@ interface PeakSecond {
   frame: Frame;
 }
 
-// Follows the slowest synchronous callee from the slowest client, the same
-// rule the engine uses for parallel calls. Async edges, edges leaving a
+// Follows the slowest synchronous callee from the slowest client. Async edges, edges leaving a
 // queue and open breakers carry no latency, so they are skipped.
 function criticalPath(frame: Frame, graph: SimGraph): LatencyHop[] {
   const roles = new Map(graph.nodes.map((node) => [node.id, node.role]));
+  const work = new Map(graph.nodes.map((node) => [node.id, node.latencyMs]));
   const outgoing = new Map<string, typeof graph.edges>();
   for (const edge of graph.edges) {
     const list = outgoing.get(edge.source);
@@ -151,6 +151,7 @@ function criticalPath(frame: Frame, graph: SimGraph): LatencyHop[] {
     hops.push({
       id: next.id,
       ownMs: node.ownLatencyMs,
+      workMs: Math.min(node.ownLatencyMs, work.get(next.id) ?? 0),
       utilization: node.utilization,
     });
     current = next.id;
@@ -203,7 +204,6 @@ export function summarizeRun(
       peakUtilization: 0,
       saturatedSeconds: 0,
       peakQueue: 0,
-      peakLagSeconds: 0,
       fullAt: null,
     });
     buffers.set(node.id, node.buffer);
@@ -279,10 +279,12 @@ export function summarizeRun(
     // one sent this second.
     const parts = sources
       .map((id) => ({
-        weight: frame.nodes[id]?.offered ?? 0,
+        weight:
+          (frame.nodes[id]?.offered ?? 0) * (frame.nodes[id]?.success ?? 0),
         moments: {
           mean: frame.nodes[id]?.latencyMs ?? 0,
           variance: frame.nodes[id]?.latencyVariance ?? 0,
+          groups: frame.nodes[id]?.latencyGroups,
         },
       }))
       .filter((part) => part.weight > 0);
@@ -316,7 +318,6 @@ export function summarizeRun(
       );
       if (nodeFrame.utilization >= SATURATED) node.saturatedSeconds += 1;
       node.peakQueue = Math.max(node.peakQueue, nodeFrame.queue);
-      node.peakLagSeconds = Math.max(node.peakLagSeconds, nodeFrame.lagSeconds);
       const buffer = buffers.get(id) ?? 0;
       if (
         node.fullAt === null &&

@@ -1,0 +1,53 @@
+/* A number big enough to be the page. Its traffic uses the same dots as every
+   other picture of a diagram. */
+.numerals .part {
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+}
+.numerals .part:active {
+  cursor: grabbing;
+}
+.numerals .part .face {
+  transition:
+    stroke 160ms ease,
+    fill 160ms ease;
+}
+@media (hover: hover) {
+  .numerals .part:hover .face {
+    stroke: var(--primary);
+  }
+}
+.numerals .part:focus-visible .face {
+  stroke: var(--ring);
+  stroke-width: 4;
+}
+.numerals .traffic {
+  stroke-width: 6;
+}
+.numerals .traffic.lost {
+  stroke: var(--hot-fill);
+}
+.numerals .band {
+  transition: stroke var(--normal) ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .numerals .band {
+    animation: draw 700ms var(--out) both;
+    animation-delay: calc(var(--i) * 25ms);
+  }
+  .numerals .part {
+    animation: arrive var(--slow) var(--out) both;
+    animation-delay: calc(var(--i) * 25ms);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,4 +1,4 @@
-import { estimateLatency, type LatencyEstimate } from "./latency-estimate";
+import { estimateLatency, type Group, type LatencyEstimate } from "./latency-estimate";
 
 // Short, fixed-precision text for a latency in milliseconds, built to fit in
 // a narrow readout: 8.3ms, 69ms, 1.2s, 12s, 1.5m.
@@ -25,14 +25,15 @@ export function formatLatency(ms: number): string {
 export function estimateNodeLatency(node: {
   latencyMs: number;
   latencyVariance: number;
+  latencyGroups?: Group[];
 }): LatencyEstimate | null {
   if (!Number.isFinite(node.latencyMs) || !(node.latencyMs > 0)) return null;
   const variance = Number.isFinite(node.latencyVariance)
     ? Math.max(0, node.latencyVariance)
     : 0;
-  return estimateLatency({ mean: node.latencyMs, variance });
+  return estimateLatency({ mean: node.latencyMs, variance, groups: node.latencyGroups });
 }
 
 export function latencyTitle(estimate: LatencyEstimate): string {
-  return `Estimated latency from this node down: p50 ${formatLatency(estimate.p50)}, p95 ${formatLatency(estimate.p95)}, p99 ${formatLatency(estimate.p99)}. Assumes exponential service times and independent nodes.`;
+  return `Estimated time for answered requests, from this node down: p50 ${formatLatency(estimate.p50)}, p95 ${formatLatency(estimate.p95)}, p99 ${formatLatency(estimate.p99)}. Assumes each component works on capacity × latency requests at once, exponential service times and independent nodes.`;
 }

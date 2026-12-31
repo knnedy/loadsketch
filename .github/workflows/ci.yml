@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    # The engine is compared with a second one, which takes several minutes.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: typecheck
+            run: pnpm typecheck
+          - check: lint
+            run: pnpm lint --max-warnings 0
+          - check: test
+            run: pnpm test
+          - check: build
+            run: pnpm build
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      # Placeholders: the build loads the server code but never connects.
+      DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+      BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
+
+  browsers:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            projects: --project=chromium
+          - browser: firefox
+            projects: --project=firefox
+          # The phone in the tests is an iPhone, which uses WebKit too.
+          - browser: webkit
+            projects: --project=webkit --project=phone
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      E2E_DATABASE_URL: postgres://postgres:ci@localhost:5432/e2e
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/e2e
+      BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere
+      BASE_URL: http://localhost:3113
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm build
+      - run: pnpm test:browser ${{ matrix.projects }}

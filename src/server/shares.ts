@@ -1,8 +1,11 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projects, projectShares, topologies } from "@/server/db/schema";
+import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
+import { makeRoom } from "@/lib/topology/card-size";
 import { isUuid } from "@/lib/utils";
 
 // 32 random bytes encoded as base64url are always 43 characters.
@@ -30,7 +33,7 @@ export async function getShareToken(userId: string, projectId: string) {
 
 // Public lookup: whoever holds the token may read the diagram, so this
 // returns only what the viewer needs and never selects the owner.
-export async function getSharedProject(token: string) {
+export const getSharedProject = cache(async (token: string) => {
   if (!TOKEN_PATTERN.test(token)) return null;
 
   const [row] = await db
@@ -38,6 +41,7 @@ export async function getSharedProject(token: string) {
       name: projects.name,
       nodes: topologies.nodes,
       edges: topologies.edges,
+      run: topologies.runSettings,
     })
     .from(projectShares)
     .innerJoin(projects, eq(projects.id, projectShares.projectId))
@@ -45,5 +49,7 @@ export async function getSharedProject(token: string) {
     .where(eq(projectShares.token, token))
     .limit(1);
 
-  return row ?? null;
-}
+  return row
+    ? { ...row, nodes: makeRoom(row.nodes), run: sanitizeRunSettings(row.run) }
+    : null;
+});

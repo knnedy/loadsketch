@@ -14,7 +14,7 @@ function flaky(mode: EdgeMode, retries?: number): GraphInput {
   return {
     nodes: [
       { id: "client", preset: "client", overrides: { rps: 100 } },
-      { id: "service", preset: "external", overrides: { failRate: 0.5 } },
+      { id: "service", preset: "external", overrides: { failRate: 0.5, latencyMs: 0 } },
     ],
     edges: [
       {

@@ -1,0 +1,97 @@
+/* Floats over the canvas, as tall as what it says and never over the zoom bar. */
+.side-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+  width: var(--side);
+  max-height: calc(100% - 100px);
+  overflow: hidden;
+  transition:
+    transform var(--normal) var(--out),
+    opacity var(--normal) var(--out),
+    max-height var(--normal) var(--out);
+}
+/* The run bar reaches below it here, so it ends above that. */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .player ~ .side-panel {
+    max-height: calc(100% - max(100px, var(--player) + 40px));
+  }
+}
+@starting-style {
+  .side-panel {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@media (max-width: 1023px) {
+  .side-panel {
+    position: fixed;
+    inset: auto 8px 8px;
+    z-index: 40;
+    width: auto;
+    --sheet-tall: calc(100dvh - 72px);
+    max-height: min(54dvh, 480px);
+  }
+  .side-panel[data-tall] {
+    max-height: var(--sheet-tall);
+  }
+  @starting-style {
+    .side-panel {
+      transform: translateY(24px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-panel {
+    transition: none;
+  }
+}
+
+/* One block for each copy, filled as far as it is busy. */
+.copy {
+  position: relative;
+  flex: 1;
+  max-width: 34px;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid var(--tint-line);
+  border-radius: var(--radius-sm);
+  background: var(--tint);
+}
+.copy[data-spare] {
+  border: 1px dashed var(--line);
+  background: transparent;
+}
+.copy[data-gone] {
+  border-color: var(--hot-fill);
+  background: transparent;
+}
+.copy > span {
+  position: absolute;
+  inset: 0;
+  background: var(--fill);
+  transform-origin: bottom;
+  transition: transform var(--normal) linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy > span {
+    transition: none;
+  }
+}
+
+/* The kinds stand beside the components, or in a row above them on a phone. */
+.picker-shelves {
+  overflow: auto;
+  scrollbar-width: none;
+}
+.picker-group [cmdk-group-heading] {
+  padding: 12px 6px 6px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.picker-group [cmdk-group-items] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 2px;
+}

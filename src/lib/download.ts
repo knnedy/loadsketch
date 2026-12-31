@@ -5,8 +5,12 @@ export function downloadUrl(url: string, filename: string) {
   link.click();
 }
 
-export function downloadText(text: string, filename: string, mimeType: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
   downloadUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+export function downloadText(text: string, filename: string, mimeType: string) {
+  downloadBlob(new Blob([text], { type: mimeType }), filename);
 }

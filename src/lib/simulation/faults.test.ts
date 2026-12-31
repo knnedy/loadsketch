@@ -219,7 +219,7 @@ describe("a killed caller", () => {
       nodes: [
         { id: "client", preset: "client", overrides: { rps: 80 } },
         { id: "api", preset: "compute", overrides: { capacity: 100 } },
-        { id: "db", preset: "external", overrides: { failRate: 1 } },
+        { id: "db", preset: "external", overrides: { failRate: 1, latencyMs: 0 } },
       ],
       edges: [
         edge("client", "api"),

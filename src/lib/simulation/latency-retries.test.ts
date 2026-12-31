@@ -5,8 +5,9 @@ import {
   estimateLatency,
   exponential,
   repeat,
-  withRetries,
+  type Moments,
 } from "./latency-estimate";
+import { latencyOf, withRetries as retry } from "./outcome";
 import { resolveGraph, type EdgeInput, type GraphInput } from "./presets";
 import { createState, step } from "./step";
 import type { Frame } from "./types";
@@ -21,19 +22,20 @@ describe("repeat", () => {
   });
 });
 
+// A call whose attempts take equally long, whether they fail or not.
+const withRetries = (attempt: Moments, fail: number, delaysMs: number[]) =>
+  latencyOf(retry({ ok: 1 - fail, good: attempt, bad: attempt }, delaysMs));
+
 describe("withRetries", () => {
   const attempt = exponential(100);
 
   it("is the attempt itself when there are no retries", () => {
-    expect(withRetries(attempt, 0.5, [])).toBe(attempt);
+    const call = { ok: 0.5, good: attempt, bad: attempt };
+    expect(retry(call, [])).toBe(call);
   });
 
   it("is the attempt itself when nothing ever fails", () => {
     expect(withRetries(attempt, 0, [300, 600])).toEqual(attempt);
-  });
-
-  it("treats a failure share that is not a number as no failures", () => {
-    expect(withRetries(attempt, Number.NaN, [300])).toEqual(attempt);
   });
 
   it("uses every retry and waits out every delay when everything fails", () => {
@@ -60,6 +62,16 @@ describe("withRetries", () => {
 
     near(result.mean, 200);
     near(result.variance, 25_000);
+  });
+
+  it("costs only the waits when a failure is instant", () => {
+    const call = retry(
+      { ok: 0.5, good: constant(100), bad: constant(0) },
+      [300, 600],
+    );
+    near(call.ok, 0.875);
+    near(call.good.mean, (0.5 * 100 + 0.25 * 400 + 0.125 * 1000) / 0.875);
+    near(call.bad.mean, 900);
   });
 
   it("adds no wait when the delays are zero", () => {
@@ -137,8 +149,12 @@ describe("latency of a retried call in the engine", () => {
   it("adds the attempts and waits a failing call goes through", () => {
     const frame = run(flaky({ retries: 2, backoffMs: 300 }));
 
-    near(frame.nodes.client.latencyMs, 475);
-    near(frame.nodes.client.latencyVariance, 219_375);
+    // Only answered requests count: 1, 2 or 3 attempts, 0.5, 0.25 and 0.125.
+    near(frame.nodes.client.latencyMs, 325 / 0.875);
+    near(
+      frame.nodes.client.latencyVariance,
+      261_250 / 0.875 - (325 / 0.875) ** 2,
+    );
   });
 
   it("leaves the service's own latency alone", () => {
@@ -150,12 +166,12 @@ describe("latency of a retried call in the engine", () => {
   });
 
   it("uses the whole-tick waits the engine schedules", () => {
-    // A 20 ms backoff is one 100 ms tick, so one retry adds 100 ms half the
-    // time: 100 plus 0.5 x (100 + 100).
+    // A 20 ms backoff is one 100 ms tick. Two in three answers take one attempt,
+    // and one in three takes two with that wait between them.
     const frame = run(flaky({ retries: 1, backoffMs: 20 }));
 
-    near(frame.nodes.client.latencyMs, 200);
-    near(frame.nodes.client.latencyVariance, 25_000);
+    near(frame.nodes.client.latencyMs, 500 / 3);
+    near(frame.nodes.client.latencyVariance, 50_000 - (500 / 3) ** 2);
   });
 
   it("ignores a retry policy on an async edge", () => {

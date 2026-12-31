@@ -1,0 +1,43 @@
+/* Always on our own dark ground, in both themes. */
+.deep-ground {
+  background: radial-gradient(70rem 50rem at 22% 78%, #065a5f, #04282d 70%);
+}
+.deep-card {
+  background: linear-gradient(165deg, #04282d, #06474c);
+}
+.strands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.strand,
+.strand-light {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.strand {
+  stroke: #45bdb9;
+  stroke-width: 1.25;
+}
+.strand-light {
+  stroke: rgb(178 247 241 / 42%);
+  stroke-width: 2;
+}
+.strand-moving {
+  animation: strand-travel linear infinite;
+}
+@keyframes strand-travel {
+  from {
+    stroke-dashoffset: 104;
+  }
+  to {
+    stroke-dashoffset: 4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strand-moving {
+    animation: none;
+  }
+}
