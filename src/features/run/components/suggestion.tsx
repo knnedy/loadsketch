@@ -7,6 +7,7 @@ import { useTopologyStore, useTopologyStoreApi } from "@/features/diagram/store/
 import { nextTry, progressOf, type NextTry } from "@/lib/catalog/tries";
 import { STEADY } from "@/lib/simulation/load-profile";
 import { isEarly } from "../store/run-store";
+import { useDesigns } from "../use-designs";
 import { useClimb, useRun, useRunApi } from "../run-provider";
 
 // How long it stays ticked before the next one.
@@ -25,6 +26,7 @@ export function Suggestion() {
   const topology = useTopologyStoreApi();
   const { edit } = useDiagram();
   const { climb } = useClimb();
+  const { test } = useDesigns();
   const run = useRunApi();
   // Undoing a change brings back an older note, but not what was seen.
   const [past, setPast] = useState<ReadonlySet<string>>(new Set());
@@ -32,8 +34,9 @@ export function Suggestion() {
   const load = useRun((s) => s.load);
   const outages = useRun((s) => s.outages);
   const second = useRun((s) => s.second);
+  const both = useRun((s) => s.design === "all");
   const ready = useRun((s) => !s.pending && !s.moment && !isEarly(s) && s.run.summary !== null);
-  const progress = next && progressOf(next, nodes, { load, outages, second });
+  const progress = next && progressOf(next, nodes, { load, outages, second, both });
   const key = next && keyOf(next);
   const [ticked, setTicked] = useState<string | null>(null);
   if (running && ready && progress === "seen" && ticked !== key) setTicked(key);
@@ -58,6 +61,7 @@ export function Suggestion() {
   const { item, down, set, note } = next;
   const doing = !done && progress !== "waiting";
   const start = () => {
+    if (item.both) test("all");
     run.getState().tryOut(item.load ?? STEADY, down);
     if (set.size) edit(`try ${key}`, () => topology.getState().updateNodeConfigs(set));
   };

@@ -78,8 +78,8 @@ describe.each(templates)("$name", (item) => {
     const graph = resolveGraph(fromTopology(built.nodes, built.edges));
 
     expect(orderGraph(graph).ok).toBe(true);
-    expect(graph.nodes).toHaveLength(item.components.length);
-    expect(graph.edges).toHaveLength(item.edges.length);
+    expect(graph.nodes).toHaveLength(item.components.length + (item.beside?.components.length ?? 0));
+    expect(graph.edges).toHaveLength(item.edges.length + (item.beside?.edges.length ?? 0));
   });
 
   it("gives every node a unique id and lists groups before their children", () => {

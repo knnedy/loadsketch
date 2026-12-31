@@ -1,11 +1,25 @@
 import type { LoadProfile } from "@/lib/simulation/load-profile";
 import { GROUP_COLORS } from "./colors";
-import type { Template } from "./templates";
+import type { Template, TemplateEdgeConfig } from "./templates";
 
 const [blue, purple, green, amber, cyan, pink] = GROUP_COLORS;
 
 const SPIKE: LoadProfile = { kind: "spike", startS: 60, durationS: 120, factor: 3 };
 const RAMP: LoadProfile = { kind: "ramp", startS: 60, durationS: 120, from: 1, to: 3 };
+
+const SHORT: LoadProfile = { kind: "spike", startS: 60, durationS: 30, factor: 3 };
+
+const shop = (mark: string, row: number, calls: TemplateEdgeConfig): Pick<Template, "components" | "edges"> => ({
+  components: [
+    { id: `client${mark}`, componentId: "browser", label: "Customers", at: [0, row], config: { rps: 150 } },
+    { id: `api${mark}`, componentId: "api-server", label: "Shop API", at: [1, row], config: { capacity: 2000 } },
+    { id: `db${mark}`, componentId: "postgresql", at: [2, row], config: { capacity: 300, buffer: 1000 } },
+  ],
+  edges: [
+    { from: `client${mark}`, to: `api${mark}` },
+    { from: `api${mark}`, to: `db${mark}`, retries: 3, timeoutMs: 1000, ...calls },
+  ],
+});
 
 // The most common shapes come first. What the notes promise, and what there is
 // to try, is checked against the engine in `template-notes.test.ts`.
@@ -424,5 +438,22 @@ export const templates: Template[] = [
       { from: "api", to: "db" },
       { from: "api", to: "dep", share: 0.4, retries: 3, breakerThreshold: 0.7 },
     ],
+  },
+  {
+    id: "retry-storm",
+    name: "Retry storm",
+    description: "The same shop twice, with and without a limit on retries",
+    concepts: ["retry storm", "retry limit", "recovery"],
+    groups: [],
+    note: "# No limit on retries\n\nA call that fails is tried 3 more times, even when PostgreSQL is full.",
+    tries: [
+      { asks: "Does it recover after a short spike?", does: "Send a 3× spike", load: SHORT, answer: 125 },
+      { asks: "What does a limit on retries change?", does: "Run both together", load: SHORT, both: true, answer: 125 },
+    ],
+    ...shop("", 0, {}),
+    beside: {
+      note: "# At most 10% retries\n\nThe same shop, but it tries only 10 again for every 100 new calls.",
+      ...shop("-2", 1, { retryLimit: 0.1 }),
+    },
   },
 ];

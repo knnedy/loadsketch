@@ -87,6 +87,8 @@ export interface Template {
   tries: Try[];
   components: TemplateComponent[];
   edges: TemplateEdge[];
+  // The same system done differently, below it. A run tests one of them or both.
+  beside?: Pick<Template, "note" | "components" | "edges">;
 }
 
 export type TemplateIds = (kind: "node" | "group" | "note") => number;
@@ -100,7 +102,12 @@ export interface BuiltTemplate {
   edges: Edge<TopologyEdgeData>[];
 }
 
+// Nothing more to suggest here. No template has this id.
+export const NO_TRIES = "none";
+
 const NOTE = { width: 440, height: 124 };
+// Beside its cards, so that two designs are close enough to compare.
+const SIDE_NOTE = { width: 304, height: 124 };
 
 // Traffic cards are narrower, so they move over to keep the gaps equal.
 function placeOf({ componentId, at: [column, row] }: TemplateComponent) {
@@ -129,10 +136,14 @@ export function buildTemplate(
   origin: { x: number; y: number },
 ): BuiltTemplate {
   const ids = new Map<string, string>();
+  const designs = template.beside ? [template, template.beside] : [template];
+  const components = designs.flatMap((design) => design.components);
+  // Which design a client or a note is of, only where there are two.
+  const markOf = (index: number) => (designs.length > 1 ? { design: index + 1 } : {});
   const boxes = new Map(
     template.groups.map(({ id }) => [
       id,
-      around(template.components.filter((item) => item.group === id)),
+      around(components.filter((item) => item.group === id)),
     ]),
   );
 
@@ -150,7 +161,7 @@ export function buildTemplate(
     };
   });
 
-  const componentNodes = template.components.map(
+  const componentNodes = components.map(
     (item): Node<TopologyNodeData> => {
       const component = componentCatalog.find((c) => c.id === item.componentId);
       if (!component) {
@@ -178,6 +189,7 @@ export function buildTemplate(
           label: item.label ?? component.label,
           category: component.category,
           ...item.config,
+          ...(component.category === "client" && markOf(designs.findIndex((design) => design.components.includes(item)))),
         },
       };
       if (parentId) node.parentId = parentId;
@@ -185,19 +197,22 @@ export function buildTemplate(
     },
   );
 
-  const all = around(template.components);
-  const note: Node<TopologyNoteData> = {
-    id: `note-${nextId("note")}`,
-    type: "note",
-    position: {
-      x: origin.x + all.x + PAD,
-      y: origin.y + all.y + all.height + NOTE_GAP,
-    },
-    style: { width: NOTE.width, height: NOTE.height },
-    data: { text: template.note, color: NOTE_COLOR, tries: template.id },
-  };
+  const notes = designs.map((design, index): Node<TopologyNoteData> => {
+    const all = around(design.components);
+    const size = template.beside ? SIDE_NOTE : NOTE;
+    const at = template.beside
+      ? { x: all.x + all.width - PAD + NOTE_GAP, y: all.y + TITLE + (CARD.height - size.height) / 2 }
+      : { x: all.x + PAD, y: all.y + all.height + NOTE_GAP };
+    return {
+      id: `note-${nextId("note")}`,
+      type: "note",
+      position: { x: origin.x + at.x, y: origin.y + at.y },
+      style: { ...size },
+      data: { text: design.note, color: NOTE_COLOR, tries: index ? NO_TRIES : template.id, ...markOf(index) },
+    };
+  });
 
-  const edges = template.edges.map(
+  const edges = designs.flatMap((design) => design.edges).map(
     ({ from, to, style, ...config }): Edge<TopologyEdgeData> => {
       const source = ids.get(from);
       const target = ids.get(to);
@@ -214,7 +229,7 @@ export function buildTemplate(
     },
   );
 
-  return { nodes: [...groupNodes, ...componentNodes, note], edges };
+  return { nodes: [...groupNodes, ...componentNodes, ...notes], edges };
 }
 
 export { templates } from "./template-list";

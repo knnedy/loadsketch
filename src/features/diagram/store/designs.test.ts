@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { componentCatalog } from "@/lib/catalog/components";
 import { templates } from "@/lib/catalog/templates";
-import { designsIn, designTested, idsAside } from "@/lib/topology/designs";
+import { designsIn, designTested, idsAside, startWith } from "@/lib/topology/designs";
 import { validateTopology } from "@/lib/topology/io";
 import { isPart } from "@/lib/topology/kinds";
 import { createTopologyStore } from "./topology-store";
@@ -25,7 +25,19 @@ function canvas(...ids: string[]) {
 }
 
 it("takes every template for one design, also in two pieces", () => {
-  for (const { id } of templates) expect(canvas(id).names()).toEqual([]);
+  for (const { id, beside } of templates) if (!beside) expect(canvas(id).names()).toEqual([]);
+});
+
+it("knows the two designs of a template, also beside another one", () => {
+  const two = ["No limit on retries", "At most 10% retries"];
+  const { get, names } = canvas("retry-storm");
+  expect(names()).toEqual(two);
+  const [first, second] = designsIn(get().nodes, get().edges);
+  expect(first.ids.size + second.ids.size).toBe(get().nodes.length);
+  expect(startWith(get().nodes, get().edges)).toEqual({ design: first.mark });
+  expect(canvas("saas-starter", "retry-storm").names()).toEqual(["SaaS starter", ...two]);
+  const one = canvas("saas-starter").get();
+  expect(startWith(one.nodes, one.edges)).toEqual({});
 });
 
 it("keeps templates apart, and the pieces of one together", () => {

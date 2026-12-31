@@ -8,6 +8,7 @@ import { projects, topologies } from "@/server/db/schema";
 import { getSession } from "@/server/session";
 import { isUuid, normalizeProjectName } from "@/lib/utils";
 import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
+import { startWith } from "@/lib/topology/designs";
 import { validateTopology } from "@/lib/topology/io";
 import type { AppEdge, AppNode } from "@/lib/topology/types";
 
@@ -57,12 +58,13 @@ export async function createProjectFromTemplate(
     return { ok: false, error: "invalid" };
   }
 
+  const runSettings = sanitizeRunSettings(startWith(topology.nodes, topology.edges));
   const projectId = await db.transaction(async (tx) => {
     const [project] = await tx
       .insert(projects)
       .values({ userId: session.user.id, name: normalized })
       .returning({ id: projects.id });
-    await tx.insert(topologies).values({ projectId: project.id, ...topology });
+    await tx.insert(topologies).values({ projectId: project.id, ...topology, runSettings });
     return project.id;
   });
 

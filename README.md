@@ -16,7 +16,7 @@ designs are kept on the server, with earlier versions and templates of your own.
 ## What it does
 
 - **Design:** put real parts like PostgreSQL, Kafka and Stripe on a canvas, link them,
-  group them and write notes. Start from one of 12 finished designs or an empty canvas.
+  group them and write notes. Start from one of 13 finished designs or an empty canvas.
 - **Run it:** send steady traffic, a spike, a surge or a ramp through it, and drag the
   traffic up and down. The results lead with what broke first, when and why.
 - **Break it:** take a component down, slow it down or lose one copy.

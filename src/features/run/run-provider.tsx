@@ -51,11 +51,13 @@ const sameParts = (a: AppNode[], b: AppNode[]) =>
 function followDiagram(topology: TopologyStore, store: RunStore) {
   const read = () => {
     const { nodes, edges, running, aside: old } = topology.getState();
-    const { designs: known, design: chosen, input: last } = store.getState();
+    const { designs: known, design: chosen, input: last, parts } = store.getState();
     const designs = designsIn(nodes, edges);
     // Someone who adds a design wants to try that one.
     const added = last !== "" && designs.some(({ mark }) => !known.some((design) => design.mark === mark));
-    const design = added ? undefined : chosen;
+    // Of two that came together, that is the first.
+    const [first, ...others] = designs.filter(({ ids }) => ![...ids].some((id) => parts.has(id)));
+    const design = added ? (others.length ? first.mark : undefined) : chosen;
     const aside = idsAside(designs, running ? designTested(designs, design) : null);
     if (aside.size || old.size) topology.setState({ aside });
     const input = inputOf(topology);

@@ -2,7 +2,9 @@ import type { LoadProfile } from "@/lib/simulation/load-profile";
 import type { Outage } from "@/lib/simulation/run-settings";
 import { isNote, isPart } from "@/lib/topology/kinds";
 import type { AppNode, TopologyNoteData } from "@/lib/topology/types";
-import { templates, type Template, type TemplateConfig } from "./templates";
+import { NO_TRIES, templates, type Template, type TemplateConfig } from "./templates";
+
+export { NO_TRIES };
 
 // Something worth trying in a template: a question, and a button that finds
 // out. The run gives the answer, because the design can have changed.
@@ -14,6 +16,10 @@ export interface Try {
   // Components go by their id in the template.
   down?: string;
   set?: Record<string, TemplateConfig>;
+  // Runs both designs of the template at once.
+  both?: boolean;
+  // The second that has the answer, when it takes longer than usual.
+  answer?: number;
 }
 
 export interface NextTry {
@@ -33,9 +39,6 @@ function findPart(nodes: AppNode[], template: Template, id: string) {
   const [found] = named.length === 1 ? named : same.length === 1 ? same : [];
   return found?.id;
 }
-
-// Nothing more to suggest here. No template has this id.
-export const NO_TRIES = "none";
 
 // Notes from before templates left a mark still have the template's title.
 const templateOf = ({ tries, text }: TopologyNoteData) =>
@@ -76,20 +79,21 @@ export interface Playing {
   load: LoadProfile;
   outages: Outage[];
   second: number;
+  both: boolean;
 }
 
 // Long enough to have seen what it does.
 const SEEN_S = 8;
 
 // Whether it is being done, by its button or by hand, and has been seen.
-export function progressOf({ item, down, set }: NextTry, nodes: AppNode[], { load, outages, second }: Playing) {
+export function progressOf({ item, down, set }: NextTry, nodes: AppNode[], { load, outages, second, both }: Playing) {
   const outage = outages.find(({ id, copies, slow }) => id === down && !copies && !slow);
   const isSet = [...set].every(([id, config]) => {
     const data = nodes.find((node) => node.id === id)?.data as TemplateConfig | undefined;
     return Object.entries(config).every(([key, value]) => data?.[key as keyof TemplateConfig] === value);
   });
-  const doing = isSet && (!item.load || load.kind === item.load.kind) && (!down || !!outage);
+  const doing = isSet && (!item.both || both) && (!item.load || load.kind === item.load.kind) && (!down || !!outage);
   if (!doing) return "waiting" as const;
   const from = Math.max(outage?.from ?? 0, item.load && load.kind !== "constant" ? load.startS : 0);
-  return second >= from + SEEN_S ? ("seen" as const) : ("doing" as const);
+  return second >= (item.answer ?? from + SEEN_S) ? ("seen" as const) : ("doing" as const);
 }

@@ -18,6 +18,7 @@ import {
   type Draft,
 } from "@/lib/draft";
 import { sanitizeRunSettings } from "@/lib/simulation/run-settings";
+import { startWith } from "@/lib/topology/designs";
 import { buildProjectPreview } from "@/lib/topology/preview";
 import { WorkspaceShell } from "./workspace-shell";
 
@@ -31,7 +32,10 @@ type Shown =
 function start(example: string | undefined, replacing: Draft | null): Shown {
   const found = example ? exampleWithNote(example) : null;
   const draft = found
-    ? newDraft(found.name, { ...EMPTY, ...found.topology }, replacing)
+    ? newDraft(found.name, {
+        ...found.topology,
+        run: { ...EMPTY.run, ...startWith(found.topology.nodes, found.topology.edges) },
+      }, replacing)
     : newDraft("Untitled project", EMPTY, replacing);
   return { kind: "open", draft, started: true };
 }

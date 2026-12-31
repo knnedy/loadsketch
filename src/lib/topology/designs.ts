@@ -107,6 +107,12 @@ export function designsIn(nodes: AppNode[], edges: AppEdge[]): Design[] {
 export const designTested = (designs: Design[], testing?: Testing): Design | null =>
   testing === "all" ? null : (designs.find(({ mark }) => mark === testing) ?? designs.at(-1) ?? null);
 
+// Someone who opens a template with two of them starts with the first.
+export function startWith(nodes: AppNode[], edges: AppEdge[]): { design?: number } {
+  const [first] = designsIn(nodes, edges);
+  return first ? { design: first.mark } : {};
+}
+
 // What a run leaves alone.
 export const idsAside = (designs: Design[], tested: Design | null): Set<string> =>
   new Set(tested ? designs.filter((design) => design !== tested).flatMap(({ ids }) => [...ids]) : []);

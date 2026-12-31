@@ -97,6 +97,7 @@ describe("what the template notes promise", () => {
     ["ride-hailing", ["Matching service", "Google Maps"]],
     ["iot-telemetry", [null, null]],
     ["resilient-api", ["PostgreSQL", "Twilio"]],
+    ["retry-storm", ["PostgreSQL", "PostgreSQL"]],
   ])("%s: its buttons do what they ask about", (id, expected) => {
     const template = templates.find((item) => item.id === id)!;
     let last = 0;
@@ -107,13 +108,13 @@ describe("what the template notes promise", () => {
       expect(next.index).toBe(index);
       const load = next.item.load ?? STEADY;
       const outages = next.down ? [{ id: next.down, from: 60, until: 120 }] : [];
-      const playing = { load, outages, second: 50 };
+      const playing = { load, outages, second: 50, both: !!next.item.both };
       nodes = nodes.map((node) => ({ ...node, data: { ...node.data, ...next.set.get(node.id) } }) as AppNode);
       if (next.down || next.item.load) {
         expect(progressOf(next, nodes, playing)).toBe("doing");
         expect(progressOf(next, nodes, { ...playing, load: STEADY, outages: [] })).toBe("waiting");
       }
-      expect(progressOf(next, nodes, { ...playing, second: 70 })).toBe("seen");
+      expect(progressOf(next, nodes, { ...playing, second: next.item.answer ?? 70 })).toBe("seen");
       const result = recordRun(resolveGraph(fromTopology(nodes, edges)), load, outages);
       const names = new Map(nodes.map((node) => [node.id, String(node.data.label)]));
       nodes = nodes.map((node) =>
@@ -328,6 +329,18 @@ describe("what the template notes promise", () => {
     expect(down.at("Alerts", 185).queue).toBeLessThan(1);
     expect(down.summary!.lost).toBe(0);
     expect(down.peak("TimescaleDB", refused)).toBe(0);
+  });
+
+  it("retry storm: after a short spike only the shop with a limit recovers", () => {
+    const template = templates.find(({ id }) => id === "retry-storm")!;
+    const after = [template, { ...template, ...template.beside! }].map((design) => {
+      const { nodes, edges } = buildTemplate({ ...design, beside: undefined }, ((n) => () => ++n)(0), { x: 0, y: 0 });
+      const result = recordRun(resolveGraph(fromTopology(nodes, edges)), template.tries[0].load!);
+      const at = (second: number) => result.frames[second - 1].totals.goodput;
+      return { lasting: findingsOf(result, new Map()).lasting !== null, answered: [50, 125, 300].map(at) };
+    });
+    expect(after[0]).toEqual({ lasting: true, answered: [150, 0, 0].map((n) => expect.closeTo(n, 0)) });
+    expect(after[1]).toEqual({ lasting: false, answered: [150, 150, 150].map((n) => expect.closeTo(n, 0)) });
   });
 
   it("resilient: at 80% errors, retries double the calls", () => {
