@@ -38,7 +38,7 @@ export default defineConfig({
       // The mailbox stands in for Resend. Google is only asked, never reached.
       RESEND_API_KEY: "for-tests",
       RESEND_URL: `http://localhost:${MAIL_PORT}/`,
-      EMAIL_FROM: "Loadsketch <loadsketch@example.test>",
+      EMAIL_FROM: "Surgescape <surgescape@example.test>",
       GOOGLE_CLIENT_ID: "for-tests",
       GOOGLE_CLIENT_SECRET: "for-tests",
     },

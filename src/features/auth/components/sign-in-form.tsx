@@ -72,7 +72,7 @@ export function SignInForm({
         </form>
         <AuthKeeps redirectTo={redirectTo} />
       </AuthBody>
-      <AuthOther question="New to Loadsketch?" href={`/sign-up${query}`} link="Create an account" />
+      <AuthOther question="New to Surgescape?" href={`/sign-up${query}`} link="Create an account" />
     </>
   );
 }

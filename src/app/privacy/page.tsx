@@ -9,7 +9,7 @@ import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "What Loadsketch keeps about you, where it is kept, who else is involved and how to delete it.",
+  description: "What Surgescape keeps about you, where it is kept, who else is involved and how to delete it.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
         <section className="border-y bg-card py-16 sm:py-24">
           <div className={band}>
             <h2 className={heading}>Who else is involved</h2>
-            <p className={lead}>Loadsketch is made by one person and uses these companies to run. They get what their job needs, and no more.</p>
+            <p className={lead}>Surgescape is made by one person and uses these companies to run. They get what their job needs, and no more.</p>
             <dl className="mt-8 grid gap-x-10 gap-y-8 sm:mt-10 sm:grid-cols-2 xl:grid-cols-4">
               {OTHERS.map(({ who, does }) => (
                 <div key={who}>

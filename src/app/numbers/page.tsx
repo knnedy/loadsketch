@@ -15,7 +15,7 @@ import { kindOf } from "@/lib/topology/kinds";
 export const metadata: Metadata = {
   title: "How the numbers are made",
   description:
-    "Loadsketch checks its runs against a simulation that follows every single request. See how close the two are, where the starting numbers come from, and what is left out.",
+    "Surgescape checks its runs against a simulation that follows every single request. See how close the two are, where the starting numbers come from, and what is left out.",
   alternates: { canonical: "/numbers" },
 };
 

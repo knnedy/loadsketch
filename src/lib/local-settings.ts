@@ -1,9 +1,9 @@
 export type SettingStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const PREFIX = "loadsketch:";
+const PREFIX = "surgescape:";
 // The app's former names, newest first. What was saved under them moves over
 // on first read, designs included.
-const FORMER_PREFIXES = ["faultscape:", "loadscape:"];
+const FORMER_PREFIXES = ["loadsketch:", "faultscape:", "loadscape:"];
 
 // These all throw when storage is blocked, so callers choose a fallback.
 export function readSetting(

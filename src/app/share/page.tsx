@@ -6,7 +6,7 @@ import { LinkViewer } from "@/features/share/components/link-viewer";
 
 export const metadata: Metadata = {
   title: "Shared design",
-  description: "A system designed in Loadsketch. Look around, run traffic through it, or make a copy.",
+  description: "A system designed in Surgescape. Look around, run traffic through it, or make a copy.",
   robots: { index: false, follow: false },
 };
 

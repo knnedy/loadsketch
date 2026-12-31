@@ -45,7 +45,7 @@ export const auth = betterAuth({
           sendEmail({
             to: user.email,
             subject: "Choose a new password",
-            text: "Someone asked for a new password for your Loadsketch account. The link works for one hour.",
+            text: "Someone asked for a new password for your Surgescape account. The link works for one hour.",
             button: "Choose a password",
             url,
             after: "Wasn’t it you? Then do nothing, and your password stays as it is.",
@@ -60,7 +60,7 @@ export const auth = betterAuth({
           sendEmail({
             to: user.email,
             subject: "Confirm your email",
-            text: "This address was given for a Loadsketch account. Confirm that it is yours. The link works for one day.",
+            text: "This address was given for a Surgescape account. Confirm that it is yours. The link works for one day.",
             button: "Confirm my email",
             url,
             after: "Wasn’t it you? Then don’t open the link.",

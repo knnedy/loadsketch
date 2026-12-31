@@ -11,7 +11,7 @@ import { ShareViewer } from "./share-viewer";
 
 // Signing in leaves the page, and the design may not go along in an address
 // that a server reads. So this tab remembers it.
-const KEPT = "loadsketch:link";
+const KEPT = "surgescape:link";
 
 function kept() {
   try {
@@ -61,7 +61,7 @@ export function LinkViewer({ account, saveCopy }: { account?: ReactNode; saveCop
         title="This link doesn’t work"
         action={
           <Link href="/" className={`${primary} h-11! px-5! text-sm!`}>
-            See what Loadsketch is
+            See what Surgescape is
           </Link>
         }>
         Part of it is missing. The whole design is in the link, so it is long, and some apps cut it off. Ask for it again, or

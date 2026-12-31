@@ -28,7 +28,7 @@ const returned: Record<string, string> = {
   access_denied: "You closed the Google window before it was done. Try again, or use your email.",
   account_not_linked: "This email already has an account with a password. Sign in with that, and connect Google in your settings.",
   "email_doesn't_match": "That Google account has a different email. Pick the one with the email you use here.",
-  account_already_linked_to_different_user: "That Google account belongs to another Loadsketch account.",
+  account_already_linked_to_different_user: "That Google account belongs to another Surgescape account.",
   TOKEN_EXPIRED: "That link has run out. Ask for a new one.",
   INVALID_TOKEN: "That link has been used or has run out. Ask for a new one.",
 };

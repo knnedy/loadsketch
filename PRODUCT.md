@@ -1,6 +1,6 @@
 # Product
 
-Loadsketch lets you design a system on a canvas. When you want, run traffic through it
+Surgescape lets you design a system on a canvas. When you want, run traffic through it
 and see where it breaks. The drawing is worth having on its own.
 
 ## Who it is for

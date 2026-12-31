@@ -49,7 +49,7 @@ function Chart({ run, wrong, from, until }: { run: Played; wrong: string; from: 
               className="panel absolute bottom-2 grid w-45 grid-cols-[1fr_auto] gap-x-3 px-2.5 py-1.5 text-xs whitespace-nowrap"
               style={{ [at > count / 2 ? "right" : "left"]: `clamp(0px, ${100 * Math.min(at + 0.5, count - at - 0.5) / count}% + 8px, 100% - 11.25rem)` }}>
               <dt className="col-span-2 mb-0.5 text-muted-foreground">Answered a second, at {clock(at * STEP)}</dt>
-              <dt>Loadsketch</dt>
+              <dt>Surgescape</dt>
               <dd className="text-right font-semibold">{ours.answered[at]}</dd>
               <dt>Every request</dt>
               <dd className="text-right font-semibold">{each.answered[at]}</dd>
@@ -75,7 +75,7 @@ export function Comparison({ runs, looks }: { runs: Played[]; looks: Record<stri
   const now = SITUATIONS.find(({ id }) => id === chosen)!;
   const run = runs.find(({ id }) => id === chosen)!;
   const ways = [
-    { name: "Loadsketch", share: run.ours.successRate, line: "h-[3px] bg-(--answered)" },
+    { name: "Surgescape", share: run.ours.successRate, line: "h-[3px] bg-(--answered)" },
     { name: "Following every request", share: run.each.successRate, line: "h-px bg-muted-foreground" },
   ];
   return (

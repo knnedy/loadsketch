@@ -1,4 +1,4 @@
-# Loadsketch
+# Surgescape
 
 Design a system, run traffic through it, and see where it breaks.
 
@@ -9,7 +9,7 @@ Design a system, run traffic through it, and see where it breaks.
 
 <p align="center"><sub>A URL shortener gets three times its traffic. PostgreSQL runs out of room, and two read copies fix it.</sub></p>
 
-Loadsketch is for people learning system design and for engineers planning real
+Surgescape is for people learning system design and for engineers planning real
 systems. You don't need an account to design, run, export or share. With one, your
 designs are kept on the server, with earlier versions and templates of your own.
 
@@ -114,7 +114,7 @@ They create accounts, so give them an empty database of their own:
 
 ```bash
 pnpm exec playwright install chromium
-E2E_DATABASE_URL=postgres://user:password@localhost:5432/loadsketch_tests pnpm test:browser --project=chromium
+E2E_DATABASE_URL=postgres://user:password@localhost:5432/surgescape_tests pnpm test:browser --project=chromium
 ```
 
 ## How it is built

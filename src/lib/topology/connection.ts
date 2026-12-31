@@ -2,7 +2,7 @@ import type { Connection, Edge } from "@xyflow/react";
 import type { AppEdge } from "./types";
 
 // Marks a component dragged from the library onto the canvas.
-export const DRAG_TYPE = "application/x-loadsketch-component";
+export const DRAG_TYPE = "application/x-surgescape-component";
 
 export const newEdge = (
   link: Pick<Connection, "source" | "target"> & Partial<Connection>,

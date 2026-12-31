@@ -17,7 +17,7 @@ const escape = (text: string) =>
 const html = ({ subject, text, button, url, after }: Email) => `<!doctype html>
 <html lang="en"><body style="margin:0;padding:32px 16px;background:#eef2f2;font-family:Helvetica,Arial,sans-serif;color:#16262b">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px"><tr><td style="padding:32px">
-<p style="margin:0 0 24px;font-size:14px;font-weight:bold;color:#006d75">Loadsketch</p>
+<p style="margin:0 0 24px;font-size:14px;font-weight:bold;color:#006d75">Surgescape</p>
 <h1 style="margin:0 0 12px;font-size:22px;line-height:28px">${escape(subject)}</h1>
 <p style="margin:0 0 24px;font-size:15px;line-height:22px">${escape(text)}</p>
 <a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#006d75;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none">${escape(button)}</a>

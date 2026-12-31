@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for looking at Loadsketch. Reports, questions and pull requests are all welcome.
+Thanks for looking at Surgescape. Reports, questions and pull requests are all welcome.
 
 ## A result looks wrong
 
@@ -8,7 +8,7 @@ This is the most useful report there is. Open the results of the run, choose
 **This looks wrong**, and say what you expected instead. Attach the design if you can share
 it, because then the same run can be repeated.
 
-For anything else, [open an issue](https://github.com/knnedy/loadsketch/issues). For
+For anything else, [open an issue](https://github.com/knnedy/surgescape/issues). For
 something that is a security problem, please don't write how to use it in public. Open an
 issue that only asks for a way to get in touch.
 

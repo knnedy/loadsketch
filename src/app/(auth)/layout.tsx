@@ -12,10 +12,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <header className="dark px-5 pt-5 sm:px-8 sm:pt-7">
         <Link
           href="/"
-          aria-label="Loadsketch, home page"
+          aria-label="Surgescape, home page"
           className="press flex h-9 w-fit items-center gap-2.5 rounded-lg text-base font-semibold tracking-tight text-foreground">
           <Mark className="size-6.5" />
-          Loadsketch
+          Surgescape
         </Link>
       </header>
       <main className="flex flex-1 flex-col pt-16 sm:items-center sm:justify-center sm:px-5 sm:pt-6 sm:pb-22">

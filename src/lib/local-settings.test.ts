@@ -23,14 +23,14 @@ describe("local settings", () => {
     const storage = fakeStorage();
     writeSetting("view", "list", storage);
     expect(readSetting("view", storage)).toBe("list");
-    expect([...storage.values.keys()]).toEqual(["loadsketch:view"]);
+    expect([...storage.values.keys()]).toEqual(["surgescape:view"]);
   });
 
-  it.each(["faultscape", "loadscape"])("moves a setting saved as %s", (former) => {
+  it.each(["loadsketch", "faultscape", "loadscape"])("moves a setting saved as %s", (former) => {
     const storage = fakeStorage({ [`${former}:view`]: "list" });
     expect(readSetting("view", storage)).toBe("list");
     expect(Object.fromEntries(storage.values)).toEqual({
-      "loadsketch:view": "list",
+      "surgescape:view": "list",
     });
   });
 
@@ -48,7 +48,7 @@ describe("local settings", () => {
   it("prefers the new setting over an old one", () => {
     const storage = fakeStorage({
       "loadscape:view": "list",
-      "loadsketch:view": "grid",
+      "surgescape:view": "grid",
     });
     expect(readSetting("view", storage)).toBe("grid");
   });

@@ -127,7 +127,7 @@ describe("a design kept in the browser", () => {
   it("hands over text it can't read instead of dropping it", () => {
     for (const text of ["{", '{"nodes":[{}],"edges":[]}']) {
       const storage = browser();
-      storage.values.set("loadsketch:design", text);
+      storage.values.set("surgescape:design", text);
       expect(readDraft(storage)).toEqual({ kind: "unreadable", text });
     }
   });
@@ -169,7 +169,7 @@ describe("a design kept in the browser", () => {
 
   it("asks before copying over a damaged design, and says when there is no room", () => {
     const storage = browser();
-    storage.values.set("loadsketch:design", "{");
+    storage.values.set("surgescape:design", "{");
     expect(keepCopy("Shop", work, null, storage)).toEqual({ ok: false, error: "taken", key: "{", name: null });
     expect(keepCopy("Shop", work, "{", storage)).toEqual({ ok: true });
     const full = browser({ full: true });
@@ -179,8 +179,8 @@ describe("a design kept in the browser", () => {
   it("only takes known fields", () => {
     const storage = browser();
     saveDraft(work, 0, storage);
-    const raw = JSON.parse(storage.values.get("loadsketch:design")!);
-    storage.values.set("loadsketch:design", JSON.stringify({ ...raw, id: "x", name: 7, version: "9", extra: 1 }));
+    const raw = JSON.parse(storage.values.get("surgescape:design")!);
+    storage.values.set("surgescape:design", JSON.stringify({ ...raw, id: "x", name: 7, version: "9", extra: 1 }));
     const draft = read(storage);
     expect(draft).not.toHaveProperty("extra");
     expect(draft.name).toBe("Untitled project");

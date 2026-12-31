@@ -6,7 +6,7 @@ import { readSetting, writeSetting } from "@/lib/local-settings";
 export type ViewMode = "grid" | "list";
 
 const SETTING = "projects-view";
-const CHANGE_EVENT = "loadsketch:projects-view-change";
+const CHANGE_EVENT = "surgescape:projects-view-change";
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);

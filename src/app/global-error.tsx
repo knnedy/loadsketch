@@ -23,7 +23,7 @@ export default function GlobalError(props: ErrorProps) {
   return (
     <html lang="en" className={`${fonts} ${dark ? "dark" : ""} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <title>Something broke | Loadsketch</title>
+        <title>Something broke | Surgescape</title>
         <ErrorPage {...props} title="Something broke on our side">
           It isn’t anything you did. Try again, and if it still doesn’t
           work, give it a few minutes.

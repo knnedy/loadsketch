@@ -1,9 +1,9 @@
 @AGENTS.md
 
-# Loadsketch
+# Surgescape
 
 Design a system on a canvas, run traffic through it, and see where it breaks.
-Formerly Loadscape, then Faultscape. For people learning system design and engineers planning real systems.
+Formerly Loadscape, Faultscape, then Loadsketch. For people learning system design and engineers planning real systems.
 Next.js 16 (App Router), React 19, TypeScript, Tailwind v4, shadcn (Base UI),
 React Flow, Zustand + zundo, Drizzle + Postgres, Better Auth, pnpm.
 
@@ -37,5 +37,5 @@ React Flow, Zustand + zundo, Drizzle + Postgres, Better Auth, pnpm.
 
 ## Git
 
-- Remote is SSH: git@github.com:knnedy/loadsketch.git
+- Remote is SSH: git@github.com:knnedy/surgescape.git
 - No Co-Authored-By, "Generated with Claude Code", Claude-Session or any AI attribution in commits.

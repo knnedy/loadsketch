@@ -108,9 +108,9 @@ function Design({ wanted }: { wanted: Wanted }) {
     return (
       <Frame
         title="This design can’t be opened"
-        text="The copy in this browser is damaged, or from another version of Loadsketch. Keep it as a file before you start again.">
+        text="The copy in this browser is damaged, or from another version of Surgescape. Keep it as a file before you start again.">
         <div className="mt-6 flex flex-wrap gap-2">
-          <button type="button" onClick={() => downloadText(shown.text, "loadsketch-design.json", "application/json")} className={`${primary} ${big}`}>
+          <button type="button" onClick={() => downloadText(shown.text, "surgescape-design.json", "application/json")} className={`${primary} ${big}`}>
             Download it
           </button>
           <button
