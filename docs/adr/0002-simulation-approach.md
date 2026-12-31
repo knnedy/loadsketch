@@ -366,3 +366,14 @@ A wait never gets longer than the line allows or people wait, and past the limit
 | 1,000 a second, 98% busy, 20 workers | 31 / 93 / 132 | 51 / 170 / 247 | 51 / 140 / 193 |
 
 Runs differ up to six times from each other there, so the test only asks to be among them.
+
+## A second is all of its ticks, January 2027
+
+A run shows 300 seconds of ten ticks each, and used to show only the last tick of each. Retries come back in waves,
+often exactly once a second, so that tick could always miss them: a server that got 120 requests a second said 60.
+Now every rate is the average of the ten ticks (`second.ts`). Lines and response times are still those at the end of
+the second. The 12 templates as they are change by at most 0.2 points. With three retries on every link, SaaS starter
+went from 53.8% to 62.1% answered, and the others by less than a point.
+
+The ticks in between leave out response times (`count` in `step.ts`), but a run still takes about 15% longer, and
+about 30% longer with 434 components.

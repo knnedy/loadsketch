@@ -73,7 +73,7 @@ describe("losing some copies", () => {
     const names = new Map([["api", "API"]]);
     const { problem } = findingsOf(play(chain([client(150), api()]), lost(1)).run, names);
     expect(problem).toMatchObject({ cause: "down", title: "API loses a copy at 1:01", fix: { kind: "revive", id: "api" } });
-    expect(problem!.why).toMatch(/^1 of its 3 copies went down\. .* noticed after 7 seconds\./);
+    expect(problem!.why).toMatch(/^1 of its 3 copies went down\. .* noticed after 8 seconds\./);
     const full = findingsOf(play(chain([client(280), api({ buffer: 5 })]), lost(1)).run, names);
     expect(full.problem!.why).toContain("copies");
   });

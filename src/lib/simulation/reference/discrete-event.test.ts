@@ -3,6 +3,7 @@ import { orderGraph } from "../graph";
 import { resolveGraph, type EdgeInput, type GraphInput, type NodeOverrides } from "../presets";
 import { recordRun } from "../recording";
 import type { Outage } from "../run-settings";
+import { secondOf } from "../second";
 import { createState, step } from "../step";
 import { summarizeRun } from "../summary";
 import type { Frame } from "../types";
@@ -64,12 +65,13 @@ function flow(input: GraphInput) {
   if (!ordered.ok) throw new Error(ordered.error);
   let state = createState();
   const frames: Frame[] = [];
+  const ticks: Frame[] = [];
   while (state.tick < SECONDS * 10) {
     const result = step(graph, ordered.order, state, 1);
     state = result.state;
-    if (state.tick > WARMUP * 10 && state.tick % 10 === 0) {
-      frames.push(result.frame);
-    }
+    if (state.tick <= WARMUP * 10) continue;
+    ticks.push(result.frame);
+    if (state.tick % 10 === 0) frames.push(secondOf(ticks.splice(0)));
   }
   const summary = summarizeRun(frames, graph);
   if (!summary) throw new Error("The run produced no summary.");

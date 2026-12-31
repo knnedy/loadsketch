@@ -278,8 +278,6 @@ interface Plan {
   // Edges that leave a queue, by the queue and by who reads from it.
   readers: Map<string, SimEdge[]>;
   reads: Map<string, SimEdge[]>;
-  // Where it changes what comes next whether requests end well.
-  judged: Set<string>;
   // Where it matters that a request is tried again, so it is known what it asks for.
   followed: Map<string, Followed>;
 }
@@ -318,7 +316,6 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     timed: [],
     readers: new Map(),
     reads: new Map(),
-    judged: new Set(),
     followed: new Map(),
   };
 
@@ -380,15 +377,6 @@ function planFor(graph: SimGraph, order: string[]): Plan {
     for (const { id } of waits.nodes) plan.counted.add(id);
   }
 
-  for (const { target } of [...plan.retried, ...plan.breakable]) plan.judged.add(target);
-  for (const id of plan.reads.keys()) plan.judged.add(id);
-  // How a request ends depends on everything it waits for.
-  for (const id of plan.judged) {
-    for (const edge of outgoing.get(id) ?? []) {
-      if (!plan.async.has(edge.id)) plan.judged.add(edge.target);
-    }
-  }
-
   const again = new Set(plan.retried.map(({ target }) => target));
   const waitedFor = (id: string) =>
     outgoing.get(id)!.filter((edge) => edge.share > 0 && !plan.async.has(edge.id) && !plan.looped.has(edge.id));
@@ -426,7 +414,7 @@ function usualOf(plan: Plan, passes: Map<string, Pass>): Map<string, Usual> {
 }
 
 // How often a request to each node ends well, worked out from the last node back.
-// This decides what happens next, so every tick needs it. Times come after.
+// This decides what happens next. Times come after.
 function successes(
   plan: Plan,
   passes: Map<string, Pass>,
@@ -434,7 +422,6 @@ function successes(
   gateOf: (edge: SimEdge) => number,
   portionOf: (edge: SimEdge) => number,
   callTimes: Record<string, CallTimes>,
-  all: boolean,
 ) {
   const { order, nodes, outgoing, followed } = plan;
   const ok = new Map<string, number>();
@@ -463,7 +450,6 @@ function successes(
   };
   for (let i = order.length - 1; i >= 0; i--) {
     const id = order[i];
-    if (!all && !plan.judged.has(id)) continue;
     const node = nodes.get(id);
     const pass = passes.get(id);
     if (!node || !pass) continue;
@@ -694,18 +680,15 @@ type Tick = [
   losses?: ReadonlyMap<string, number>,
 ];
 
-export const step = (...tick: Tick): StepResult => {
-  const { state, frame } = advance(tick, true);
-  return { state, frame: frame! };
-};
+export const step = (...tick: Tick): StepResult => advance(tick, true);
 
-// The same step for a tick nobody looks at, without the frame.
-export const skip = (...tick: Tick): SimState => advance(tick, false).state;
+// The same step without response times in the frame, which are most of the work.
+export const count = (...tick: Tick): StepResult => advance(tick, false);
 
 function advance(
   [graph, order, state, loadFactor, killed = NO_FAULTS, losses = NO_LOSSES]: Tick,
-  seen: boolean,
-): { state: SimState; frame: Frame | null } {
+  timed: boolean,
+): StepResult {
   const factor = Math.max(0, loadFactor);
   const nextTick = state.tick + 1;
   const plan = planFor(graph, order);
@@ -1186,9 +1169,8 @@ function advance(
   }
   const measures =
     nextTick % MEASURE_TICKS === 0 && (plan.limited.size > 0 || plan.timed.length > 0);
-  const filling = Object.keys(state.filled).length > 0;
   const usual = usualOf(plan, passes);
-  const { ok, fetched, kinds: endsOf } = successes(plan, passes, usual, gateOf, portionOf, state.calls, seen || filling);
+  const { ok, fetched, kinds: endsOf } = successes(plan, passes, usual, gateOf, portionOf, state.calls);
   const filled: Record<string, number> = {};
   for (const id of new Set([...Object.keys(state.filled), ...faults, ...emptier.keys()])) {
     const node = nodes.get(id);
@@ -1220,7 +1202,7 @@ function advance(
     for (const { volume, more } of [...(sent.get(edge.id) ?? []), ...(released.get(edge.id) ?? [])]) mix.add(volume, more);
     return mix.groups;
   };
-  const times = seen || measures ? endings(plan, passes, usual, sentOf, gateOf, portionOf, state.calls) : null;
+  const times = timed || measures ? endings(plan, passes, usual, sentOf, gateOf, portionOf, state.calls) : null;
   const over = new Map<string, { answered: number; worked: number }>();
   const attemptsOver = (edge: SimEdge) => {
     const known = over.get(edge.id);
@@ -1349,13 +1331,10 @@ function advance(
     started,
     calls: callsNext,
   };
-  if (!seen || !times) return { state: next, frame: null };
-
   const frame = frameOf(graph, plan, {
     tick: nextTick,
     passes,
-    outcomes: times.outcomes,
-    owns: times.owns,
+    times,
     successOf,
     attemptsOver,
     fleets,
@@ -1379,8 +1358,7 @@ function frameOf(
   {
     tick,
     passes,
-    outcomes,
-    owns,
+    times,
     successOf,
     attemptsOver,
     fleets,
@@ -1396,8 +1374,8 @@ function frameOf(
   }: {
     tick: number;
     passes: Map<string, Pass>;
-    outcomes: Map<string, Outcome>;
-    owns: Map<string, number>;
+    // Left out where nobody looks at them.
+    times: { outcomes: Map<string, Outcome>; owns: Map<string, number> } | null;
     successOf: (id: string) => number;
     attemptsOver: (edge: SimEdge) => { answered: number; worked: number };
     fleets: Map<string, Fleet>;
@@ -1429,7 +1407,7 @@ function frameOf(
     const pass = passes.get(id);
     if (!node || !pass) continue;
 
-    const { good } = outcomes.get(id) ?? DONE;
+    const { good } = times?.outcomes.get(id) ?? DONE;
     nodeFrames[id] = {
       offered: pass.arrivals / DT,
       admitted: pass.admitted / DT,
@@ -1444,7 +1422,7 @@ function frameOf(
       success: successOf(id),
       latencyMs: good.mean,
       latencyVariance: good.variance,
-      ownLatencyMs: owns.get(id) ?? 0,
+      ownLatencyMs: times?.owns.get(id) ?? 0,
     };
     if (good.groups) nodeFrames[id].latencyGroups = good.groups;
     if (plan.limited.has(id)) {

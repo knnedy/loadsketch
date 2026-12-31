@@ -13,7 +13,7 @@ import {
   PROBE_SHARE,
   createState,
   rateBucketSize,
-  skip,
+  count,
   step,
 } from "./step";
 import { relevantTo } from "./relevant";
@@ -594,8 +594,8 @@ describe("places and giving up", () => {
 const edgeShare = (edge: SimEdge, source: SimNode) =>
   source.fanout === "split" ? 1 : edge.share;
 
-describe("a tick nobody looks at", () => {
-  it("leaves everything as the full step does", () => {
+describe("a tick without response times", () => {
+  it("does the same as the full step", () => {
     fc.assert(
       fc.property(scenarioArb, fc.boolean(), ({ input, loads, outage }, plain) => {
         // Without retries and breakers most of the work is left out.
@@ -608,9 +608,12 @@ describe("a tick nobody looks at", () => {
         let state = createState();
         loads.forEach((load, i) => {
           const down = new Set(i >= outage.from ? outage.ids : []);
-          const full = step(graph, ordered.order, state, load, down).state;
-          state = skip(graph, ordered.order, state, load, down);
-          expect(state).toEqual(full);
+          const full = step(graph, ordered.order, state, load, down);
+          const short = count(graph, ordered.order, state, load, down);
+          expect(short.state).toEqual(full.state);
+          expect(short.frame.totals).toEqual(full.frame.totals);
+          expect(short.frame.edges).toEqual(full.frame.edges);
+          state = short.state;
         });
       }),
       { numRuns: NUM_RUNS },

@@ -6,7 +6,8 @@ import { loadFactorAt, type LoadProfile } from "@/lib/simulation/load-profile";
 import { relevantTo } from "@/lib/simulation/relevant";
 import { SECONDS, type Outage } from "@/lib/simulation/run-settings";
 import { markSlow, slowing } from "@/lib/simulation/slow";
-import { DT, createState, skip, step } from "@/lib/simulation/step";
+import { secondOf } from "@/lib/simulation/second";
+import { DT, count, createState, step } from "@/lib/simulation/step";
 import {
   REFUSAL_FLOOR,
   summarizeRun,
@@ -57,6 +58,7 @@ export function* framesOf(
     nodes: graph.nodes.map((node) => (node.role === "source" && !sending.has(node) ? { ...node, rps: 0 } : node)),
   });
   for (let second = 0; second < SECONDS; second++) {
+    const ticks: Frame[] = [];
     for (let i = 1; i <= TICKS_PER_SECOND; i++) {
       const at = state.tick / TICKS_PER_SECOND;
       const now = outages.filter(({ from, until }) => at >= from && at < until);
@@ -64,14 +66,13 @@ export function* framesOf(
       const lost = new Map(now.flatMap(({ id, copies }) => (copies ? [[id, copies]] : [])));
       const load = loadFactorAt(profile, state.tick);
       const design = designAt(now);
-      if (i < TICKS_PER_SECOND) {
-        state = skip(design, order, state, load, down, lost);
-        continue;
-      }
-      const result = step(design, order, state, load, down, lost);
+      const result = (i < TICKS_PER_SECOND ? count : step)(design, order, state, load, down, lost);
       state = result.state;
-      markSlow(result.frame, now, design);
-      yield result.frame;
+      ticks.push(result.frame);
+      if (i < TICKS_PER_SECOND) continue;
+      const frame = secondOf(ticks);
+      markSlow(frame, now, design);
+      yield frame;
     }
   }
 }

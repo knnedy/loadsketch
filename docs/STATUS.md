@@ -125,9 +125,9 @@ the run took about 370 ms.
 Measured again at the end of Stage 5, in a browser with 498 components and 497 links: the run
 is explained after 3.4 s, the right size is found in 1.6 s (it was 18 s), and the limit in
 12 s, of which 7 s is the climb being shown. Response times are worked out only for the
-moments that are shown, unless a link has retries or a breaker. **Still slow:** with retries on
-every link of such a design, a run takes about 25 s (measured on 2027-01-01 without a browser, 17 s before
-requests that are tried again were told apart). Finding a size took about a minute before that, and was not measured again.
+last tick of each second. Since then every tick is counted (ADR 2), which makes a run of a large design about 30% longer. **Still slow:** with retries on
+every link of such a design, a run takes about 25 s (measured on 2027-01-01 without a browser and before every tick
+was counted, 17 s before requests that are tried again were told apart). Finding a size took about a minute before that, and was not measured again.
 
 ## Packages
 

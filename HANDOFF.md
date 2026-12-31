@@ -228,8 +228,10 @@ Every issue found goes in the stage that will fix it. Details are in
 - [x] Retries found what the cache didn't have the first time, so the Web app at double traffic said 100% instead of 74% (ADR 2)
 - [x] The slowest times behind a full line of 20 places or fewer were twice too long (ADR 2)
 - [x] Waits stopped growing at 95% busy, so a server right at its limit seemed 5 to 16 times faster than it is (ADR 2)
+- [x] Each second showed only its last tick, which could miss every wave of retries: 60 a second instead of 120 (ADR 2)
 - [ ] One small burst can push a server at 90% of its limit into a retry storm. Averages don't show that
-- [ ] With retries on every link, 500 components take 25 s instead of 17, and 47 instead of 19 when many calls are optional
+- [ ] With retries on every link, 500 components take 25 s instead of 17, and 47 instead of 19 when many calls are optional.
+  Counting every tick adds up to 30% to that
 
 **Old stage 5, features**
 
