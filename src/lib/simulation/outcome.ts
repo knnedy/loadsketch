@@ -3,7 +3,6 @@ import {
   constant,
   last,
   mixture,
-  repeat,
   sum,
   within,
   type Moments,
@@ -102,26 +101,28 @@ export function givingUp(
 // A call that is tried again after each failure, with one more attempt and one
 // fixed wait per entry in `delaysMs`.
 export function withRetries(attempt: Outcome, delaysMs: number[]): Outcome {
-  if (delaysMs.length === 0) return attempt;
+  if (delaysMs.length === 0 || attempt.ok >= 1) return attempt;
 
   const fail = 1 - clamp(attempt.ok);
   const good: { weight: number; moments: Moments }[] = [];
   let reach = 1;
   let waited = 0;
+  let failures = ZERO;
   for (let failed = 0; failed <= delaysMs.length; failed++) {
     good.push({
       weight: reach * (1 - fail),
       moments: sum(
-        sum(repeat(attempt.bad, failed), attempt.good),
+        sum(failures, attempt.good),
         constant(waited),
       ),
     });
     reach *= fail;
+    failures = sum(failures, attempt.bad);
     waited += Math.max(0, delaysMs[failed] ?? 0);
   }
   return {
     ok: 1 - reach,
     good: mixture(good),
-    bad: sum(repeat(attempt.bad, delaysMs.length + 1), constant(waited)),
+    bad: sum(failures, constant(waited)),
   };
 }

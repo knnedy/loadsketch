@@ -4,7 +4,6 @@ import {
   constant,
   estimateLatency,
   exponential,
-  repeat,
   type Moments,
 } from "./latency-estimate";
 import { latencyOf, withRetries as retry } from "./outcome";
@@ -14,13 +13,6 @@ import type { Frame } from "./types";
 
 const near = (actual: number, expected: number) =>
   expect(actual).toBeCloseTo(expected, 6);
-
-describe("repeat", () => {
-  it("does the same independent step several times in a row", () => {
-    expect(repeat(exponential(10), 3)).toEqual({ mean: 30, variance: 300 });
-    expect(repeat(constant(5), 0)).toEqual({ mean: 0, variance: 0 });
-  });
-});
 
 // A call whose attempts take equally long, whether they fail or not.
 const withRetries = (attempt: Moments, fail: number, delaysMs: number[]) =>

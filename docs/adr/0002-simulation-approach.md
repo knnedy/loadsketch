@@ -328,3 +328,24 @@ of a database share one line, because "Can keep waiting" is meant for all of the
 
 A caller that moves on isn't told when the call fails. Only what was refused counted as lost, and a call that got in and
 failed after that, there or further on, didn't count at all. Now it does. A queue still puts its failed jobs back.
+
+## Trying again asks for the same thing, December 2026
+
+Every attempt used to be a new draw: a request that missed the cache could find it there the second time. So
+retries seemed to get around a full database. The Web app at double traffic, with 3 retries on every link, said
+100%. The reference made the same mistake, so the tests agreed. It was changed first.
+
+- What a cache didn't have, it doesn't have for the next attempt either. A call that only some requests need is
+  needed again by those. A load balancer may pick another server, where the request is still the same.
+- The engine tells such **kinds** of requests apart (`src/lib/simulation/again.ts`), only below links with
+  retries. New requests and those tried again travel as two groups, because after a cache nearly all that is
+  left can be ones it has already missed.
+- That design now says 74%. At a tenth of its size it is 72.9% against 72.1%. With retries only at the
+  client it is 92%. As they come, all 12 templates give the same numbers as before.
+- **Limit:** a component tells at most 24 kinds apart, enough for four calls that only some requests need. For the
+  calls after those, every attempt still counts as a new request. With six we say 26% where it is 23%.
+- **Left out:** an item that comes into the cache while the request waits to be tried again.
+- Not seen by averages: a server at 90% of its limit can fall into a retry storm from one small burst, and stay there.
+
+Such a design also showed an older mistake. A full line of 20 places or fewer counted as very uneven, so the slowest
+5% showed 2,318 ms where the reference has 1,063. Everyone waits about as long there, and now it says 1,007.

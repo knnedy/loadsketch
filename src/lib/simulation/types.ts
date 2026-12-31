@@ -75,6 +75,8 @@ export interface RetryEntry {
   due: number;
   attempt: number;
   volume: number;
+  // How much more often than usual each thing holds for them, see again.ts.
+  more?: number[];
 }
 
 // Requests that arrived in the same tick and are still waiting in a node's
@@ -169,6 +171,8 @@ export interface CallTimes {
   good: number;
   bad: number;
   failMs: number;
+  // The same for each kind of request, where those are told apart.
+  kinds?: { good: number; bad: number }[];
 }
 
 // `success` is the share of requests to this node that end well, with every call

@@ -123,6 +123,7 @@ describe("the average-flow engine agrees with the reference", () => {
     ["ten workers, 80% load", single(80, { latencyMs: 100 }), 0.1],
     ["ten workers, 95% load", single(95, { latencyMs: 100 }), 0.2],
     ["overload", single(150, { latencyMs: 100, buffer: 100 }), 0.2],
+    ["a short line that is full", single(150, { latencyMs: 100, buffer: 20 }), 0.2],
     [
       "timeouts",
       single(130, { latencyMs: 100, buffer: 1000, timeoutMs: 500 }),
@@ -308,6 +309,39 @@ describe("some requests are much faster than others", () => {
     within(estimate.p50, measured.p50, 0.1);
     within(estimate.p95, measured.p95, 0.1);
     within(estimate.p99, measured.p99, 0.1);
+  });
+});
+
+describe("trying again asks for the same thing", () => {
+  const small: Part = ["db", { capacity: 30, latencyMs: 20, buffer: 100 }];
+  const cache: Part = ["cache", { latencyMs: 1, hitRatio: 0.8 }];
+  const again = { retries: 2, timeoutMs: 1000 };
+  const more = (rps: number, input: GraphInput): GraphInput => {
+    input.nodes[0].overrides = { rps };
+    return input;
+  };
+  it.each([
+    ["the caller tries again", more(200, design([["api", {}], cache, small], [["client", "api", { retries: 3 }], ["api", "cache"], ["cache", "db"]]))],
+    ["the caller gives up and tries again", more(200, design([["api", {}], cache, small], [["client", "api", again], ["api", "cache"], ["cache", "db"]]))],
+    [
+      "everyone does, with two caches",
+      more(400, design([["cdn", { hitRatio: 0.6 }], ["api", {}], cache, small], [["client", "cdn", again], ["cdn", "api", again], ["api", "cache", again], ["cache", "db", again]])),
+    ],
+    ["the database fails now and then", more(200, design([["api", {}], cache, ["db", { failRate: 0.3 }]], [["client", "api", { retries: 2 }], ["api", "cache"], ["cache", "db"]]))],
+    ["some need a service that is full", design([["api", {}], ["pay", { capacity: 20, latencyMs: 50, buffer: 10 }]], [["client", "api", { retries: 3 }], ["api", "pay", { share: 0.4 }]])],
+    [
+      "four calls that some need",
+      design(
+        [["api", {}], ...["a", "b", "c", "d"].map((id): Part => [id, { capacity: 30, latencyMs: 100, buffer: 20 }])],
+        [["client", "api", { retries: 3 }], ...["a", "b", "c", "d"].map((id): [string, string, Partial<EdgeInput>] => ["api", id, { share: 0.4 }])],
+      ),
+    ],
+  ])("the engine agrees when %s", (name, input) => {
+    const estimate = flow(input);
+    const measured = simulateRequests(resolveGraph(input), { seconds: 90, warmupSeconds: WARMUP, seed: 7 });
+    saw("again", name, estimate, measured);
+    expect(Math.abs(estimate.successRate - measured.successRate)).toBeLessThan(0.025);
+    within(estimate.latency!.p50, measured.p50, 0.15);
   });
 });
 

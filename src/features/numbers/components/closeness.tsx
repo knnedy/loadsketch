@@ -6,7 +6,7 @@ import { mostOff, type Group, type Measure } from "../agreement";
 const MEASURES: { id: Measure; name: string; unit: string; edge: number; less: string; more: string }[] = [
   { id: "answered", name: "Requests answered", unit: "points", edge: 5, less: "we say fewer", more: "we say more" },
   { id: "typical", name: "Typical answer", unit: "%", edge: 30, less: "we say faster", more: "we say slower" },
-  { id: "slowest", name: "Slowest 1%", unit: "%", edge: 30, less: "we say faster", more: "we say slower" },
+  { id: "slowest", name: "Slowest 1%", unit: "%", edge: 60, less: "we say faster", more: "we say slower" },
 ];
 
 const amount = (value: number, unit: string) => (unit === "%" ? `${value}%` : `${value} ${value === 1 ? "point" : unit}`);

@@ -29,6 +29,7 @@ export interface Group {
 const ABOUT: Record<string, string> = {
   load: "Traffic up to a limit, and past it",
   calls: "Slow calls, and callers that give up",
+  again: "Failed requests that are tried again",
   full: "Busy servers before a full database",
   groups: "Some answers fast, others slow",
   balancer: "A server down behind a load balancer",

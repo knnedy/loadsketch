@@ -38,8 +38,8 @@ const LEFT_OUT = [
     means: "A link takes no time, and every request weighs the same. Calls between continents and large files take longer than we show.",
   },
   {
-    what: "Popular items",
-    means: "A cache is asked for everything equally often. In real life a few things are asked for most, so an empty cache recovers sooner at first.",
+    what: "What a cache gets asked",
+    means: "Everything equally often. In real life a few things are asked for most, so an empty cache recovers sooner. And a request that missed it misses it again on the next try, even if the item came in by then.",
   },
   {
     what: "A new main database",

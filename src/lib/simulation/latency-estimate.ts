@@ -132,13 +132,6 @@ function grouped(mean: number, variance: number, all: Group[]): Moments {
   return groups.length > 1 ? { mean, variance, groups } : { mean, variance };
 }
 
-// The same independent step done `count` times in a row.
-export function repeat(moments: Moments, count: number): Moments {
-  let all = ZERO;
-  for (let i = 0; i < count; i++) all = sum(all, moments);
-  return all;
-}
-
 // A fixed time and then an exponential one, with the same mean and variance.
 // Exact for both on their own, and the last of two such steps is a formula.
 function lastOf(x: Group, y: Group): Group {

@@ -40,6 +40,21 @@ interface Station {
 
 type Done = (ok: boolean) => void;
 
+// What a request asks for stays the same when it is tried again: whether a cache
+// has it, and which calls it needs. A load balancer only picks another server.
+interface Asked {
+  cached: Map<string, { known: boolean; item: number }>;
+  needs: Map<string, boolean>;
+  below: Map<string, Asked>;
+}
+
+const asks = (): Asked => ({ cached: new Map(), needs: new Map(), below: new Map() });
+
+function remembered<T>(known: Map<string, T>, id: string, find: () => T): T {
+  if (!known.has(id)) known.set(id, find());
+  return known.get(id)!;
+}
+
 // How much the last request counts for how many of them only read.
 const RECENT = 0.01;
 const DRAIN_S = 60;
@@ -236,7 +251,7 @@ export function simulateRequests(
 
   // `reads` is whether a request only reads. That matters for databases with copies.
   const mixed = graph.nodes.some(sharesReads);
-  function call(edge: SimEdge, attempt: number, reads: boolean, done: Done) {
+  function call(edge: SimEdge, attempt: number, reads: boolean, asked: Asked, done: Done) {
     // Whoever gives up doesn't stop the work it asked for.
     let over = false;
     const end = (ok: boolean) => {
@@ -244,14 +259,14 @@ export function simulateRequests(
       over = true;
       if (ok || attempt >= edge.retries) return done(ok);
       const wait = (edge.backoffMs * 2 ** attempt) / 1000;
-      agenda.add(now + wait, () => call(edge, attempt + 1, reads, done));
+      agenda.add(now + wait, () => call(edge, attempt + 1, reads, asked, done));
     };
-    arrive(edge.target, reads, end);
+    arrive(edge.target, reads, asked, end);
     if (edge.timeoutMs > 0) agenda.add(now + edge.timeoutMs / 1000, () => end(false));
   }
 
   // Calls run in parallel and the caller waits for all the synchronous ones.
-  function callAll(node: SimNode, reads: boolean, done: Done) {
+  function callAll(node: SimNode, reads: boolean, asked: Asked, done: Done) {
     let edges = outgoing.get(node.id) ?? [];
     if (node.fanout === "split") {
       const used = edges.filter(({ id }) => !unused.has(id));
@@ -261,7 +276,7 @@ export function simulateRequests(
       const chosen = edges.find((edge) => (pick -= edge.share) < 0);
       edges = chosen ? [chosen] : [];
     } else {
-      edges = edges.filter((edge) => random() < edge.share);
+      edges = edges.filter((edge) => remembered(asked.needs, edge.target, () => random() < edge.share));
     }
 
     let open = 1;
@@ -273,10 +288,11 @@ export function simulateRequests(
     };
     for (const edge of edges) {
       if (isAsyncEdge(edge, node)) {
-        call({ ...edge, retries: 0, timeoutMs: 0 }, 0, false, () => {});
+        call({ ...edge, retries: 0, timeoutMs: 0 }, 0, false, asks(), () => {});
       } else {
         open += 1;
-        call(edge, 0, reads, finish);
+        const next = node.fanout === "split" ? asked : remembered(asked.below, edge.target, asks);
+        call(edge, 0, reads, next, finish);
       }
     }
     finish(true);
@@ -290,16 +306,16 @@ export function simulateRequests(
     }
   }
 
-  function arrive(id: string, reads: boolean, done: Done) {
+  function arrive(id: string, reads: boolean, asked: Asked, done: Done) {
     const whole = stations.get(id)!;
     const { node } = whole;
     const { copies, gone, left, each } = whole;
     const goesOn = outgoing.get(id)?.some((edge) => !isAsyncEdge(edge, node));
     const onlyReads = each.length > 0 ? reads : true;
     if (gone > left && onlyReads && random() < (gone - left) / (copies - left)) {
-      return node.passesOn && goesOn ? callAll(node, reads, done) : done(false);
+      return node.passesOn && goesOn ? callAll(node, reads, asked, done) : done(false);
     }
-    if (each.length === 0) return void enter(whole, id, reads, done);
+    if (each.length === 0) return void enter(whole, id, reads, asked, done);
     // The first copy does the writing, and the others repeat it.
     const up = each.slice(0, copies - Math.max(gone, left));
     // They keep so many waiting in all, and a write waits at every one of them.
@@ -307,8 +323,8 @@ export function simulateRequests(
     readings.set(id, reading);
     const line = Math.round(node.buffer * (reading / up.length + 1 - reading));
     const load = ({ busy, waiting }: Station) => busy + waiting.length;
-    if (reads) return void enter(up.reduce((a, b) => (load(b) < load(a) ? b : a)), id, reads, done, line);
-    if (enter(up[0], id, reads, done, line)) up.slice(1).forEach(repeat);
+    if (reads) return void enter(up.reduce((a, b) => (load(b) < load(a) ? b : a)), id, reads, asked, done, line);
+    if (enter(up[0], id, reads, asked, done, line)) up.slice(1).forEach(repeat);
   }
 
   function repeat(place: Station) {
@@ -324,12 +340,19 @@ export function simulateRequests(
   }
 
   // Says whether there was room for it.
-  function enter(place: Station, id: string, reads: boolean, done: Done, most = place.node.buffer): boolean {
+  function enter(
+    place: Station,
+    id: string,
+    reads: boolean,
+    asked: Asked,
+    done: Done,
+    most = place.node.buffer,
+  ): boolean {
     const { node } = place;
     const queue = node.role === "queue";
     if (isDown(id)) {
       const goesOn = outgoing.get(id)?.some((edge) => !isAsyncEdge(edge, node));
-      if (node.passesOn && goesOn) callAll(node, reads, done);
+      if (node.passesOn && goesOn) callAll(node, reads, asked, done);
       else done(false);
       return false;
     }
@@ -347,10 +370,12 @@ export function simulateRequests(
           if (!queue) done(ok && !failed);
         };
         const items = kept.get(id);
-        const item = items ? Math.floor(random() * items.length) : 0;
-        const known = random() < (mixed ? (reads ? node.hitRatio / node.reading : 0) : node.hitRatio);
+        const { known, item } = remembered(asked.cached, id, () => ({
+          item: items ? Math.floor(random() * items.length) : 0,
+          known: random() < (mixed ? (reads ? node.hitRatio / node.reading : 0) : node.hitRatio),
+        }));
         if (known && (!items || items[item])) return reply(true);
-        callAll(node, reads, (ok) => {
+        callAll(node, reads, asked, (ok) => {
           if (known && ok && items && !isDown(id)) items[item] = 1;
           reply(ok);
         });
@@ -392,7 +417,7 @@ export function simulateRequests(
         generated += 1;
         open += 1;
       }
-      callAll(node, mixed && random() < node.reading, (ok) => {
+      callAll(node, mixed && random() < node.reading, asks(), (ok) => {
         if (!counted) return;
         open -= 1;
         if (!ok) return;
