@@ -80,6 +80,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Skills installed by other tools:
     ".agents/**",
+    // What browser tests leave behind:
+    "test-results/**",
   ]),
 ]);
 

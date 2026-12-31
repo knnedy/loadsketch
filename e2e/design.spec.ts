@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { cards, everywhere, expect, openExample, test } from "./test";
+import { cards, everywhere, expect, openExample, signUp, test } from "./test";
 
 // Small screens have a button of their own for it.
 const shape = (page: Page) => page.getByTitle("What happens to traffic").filter({ visible: true });
@@ -486,4 +486,19 @@ test("several cards are lined up from the bar above them, and looked at closely"
   await expect.poll(width).toBeGreaterThan(before * 1.1);
   await page.keyboard.press("Shift+Digit1");
   await expect.poll(width).toBeLessThan(before * 1.1);
+});
+
+test("an example with two designs becomes a project, and starts with the problem", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/projects?example=retry-storm");
+  await page.getByRole("button", { name: "Use this example" }).click();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+  await expect(cards(page)).toHaveCount(6);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const tested = page.getByRole("group", { name: "What to test" });
+  await expect(tested.getByRole("button", { name: "No limit on retries" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Send a 3× spike" }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  // The answer waits until the run gets there.
+  await expect(results).toContainText("PostgreSQL doesn't recover after the spike", { timeout: 30_000 });
 });
