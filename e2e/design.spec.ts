@@ -382,7 +382,8 @@ test("a template replaces the design or goes beside it, and a run tests one of t
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(choice.getByRole("button", { name: "Three-tier web app" })).toHaveAttribute("aria-pressed", "true");
   const left = page.locator(".react-flow__node-component [data-aside]");
-  // The run is close to the tested one, and cards off screen aren't drawn.
+  // The view moves to the tested one first, and cards off screen aren't drawn.
+  await expect(cards(page)).toHaveCount(7);
   await expect(async () => {
     await page.getByRole("button", { name: "Zoom out" }).click();
     await expect(left).toHaveCount(6, { timeout: 500 });
