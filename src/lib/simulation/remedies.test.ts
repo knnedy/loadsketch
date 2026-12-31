@@ -22,7 +22,7 @@ const change = (graph: SimGraph, id: string, patch: Partial<SimGraph["nodes"][nu
 function applied(graph: SimGraph, id: string, remedy: Remedy): SimGraph | null {
   if (remedy.kind === "machine") return remedy.size && change(graph, id, { [remedy.key]: remedy.size }) || null;
   if (remedy.kind === "copies") return remedy.count ? change(graph, id, { instances: remedy.count }) : null;
-  if (!remedy.hits) return null;
+  if (remedy.kind === "limit" || remedy.kind === "stop" || !remedy.hits) return null;
   return remedy.kind === "caching"
     ? change(graph, remedy.cache, { hitRatio: remedy.hits })
     : withCache(graph, id, remedy.hits);

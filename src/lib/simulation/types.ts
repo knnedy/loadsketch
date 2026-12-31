@@ -62,6 +62,8 @@ export interface SimEdge {
   mode: EdgeMode;
   share: number;
   retries: number;
+  // Retries it may make for each new request, lately. 0 is no limit.
+  retryLimit: number;
   backoffMs: number;
   // How long the caller waits for one answer. 0 means forever.
   timeoutMs: number;
@@ -131,6 +133,10 @@ export interface SimState {
   tick: number;
   queues: Record<string, number>;
   retries: Record<string, RetryEntry[]>;
+  // For links with a limit: the retries still to spend, and the part of the
+  // failed attempts that was tried again.
+  spare: Record<string, number>;
+  allowed: Record<string, number>;
   waiting: Record<string, WaitingCohort[]>;
   breakers: Record<string, BreakerState>;
   // Tokens left in each rate limiter's bucket, in requests.

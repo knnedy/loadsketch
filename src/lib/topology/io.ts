@@ -7,6 +7,7 @@ import {
   sanitizeBreakerThreshold,
   sanitizeOverrides,
   sanitizeRetries,
+  sanitizeRetryLimit,
   sanitizeShare,
 } from "@/lib/simulation/presets";
 import {
@@ -175,6 +176,7 @@ function cleanEdgeData(data: Raw): TopologyEdgeData {
       label: typeof data.label === "string" ? label(data.label, "") : undefined,
       share: sanitizeShare(data.share),
       retries: sanitizeRetries(data.retries),
+      retryLimit: sanitizeRetryLimit(data.retryLimit),
       backoffMs: sanitizeBackoff(data.backoffMs),
       timeoutMs: sanitizePatience(data.timeoutMs),
       breakerThreshold: sanitizeBreakerThreshold(data.breakerThreshold),

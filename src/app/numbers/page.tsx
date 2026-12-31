@@ -54,6 +54,10 @@ const LEFT_OUT = [
     means: "A job that fails is tried again at once, for as long as it takes. Real queues wait a while, and set a job aside after a number of tries.",
   },
   {
+    what: "Who counts the retries",
+    means: "A limit on retries counts for a whole link, over about ten seconds. In real life each server keeps its own count, so a few more or fewer get through.",
+  },
+  {
     what: "Scaling on anything but work",
     means: "New copies come when the others are busy working. A server that is full of requests that only wait doesn't get more, as with the usual rule in Kubernetes.",
   },

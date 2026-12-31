@@ -8,6 +8,7 @@ import {
   type SizeKey,
   type Work,
 } from "@/lib/simulation/recording";
+import { searchFewerRetries } from "@/lib/simulation/fewer-retries";
 import { searchRemedies, type Remedy } from "@/lib/simulation/remedies";
 import type { Outage } from "@/lib/simulation/run-settings";
 import { searchMost } from "@/lib/simulation/traffic";
@@ -30,6 +31,8 @@ export type Job = Setup & { id: number } & (
     | { kind: "size"; key: SizeKey; node: string; watch?: string }
     // Everything that would help a full database.
     | { kind: "remedies"; keys: SizeKey[]; copies: boolean; node: string; watch?: string }
+    // The same run with fewer retries on these links.
+    | { kind: "retries"; node: string; links: string[] }
   );
 
 // Frames are sent as they are ready, so a long run never arrives as one lump.
@@ -87,6 +90,11 @@ export function createJobs(send: (answer: Answer) => void) {
     }
     if (job.kind === "remedies") {
       const done = await finish(searchRemedies({ ...job, id: job.node }, graph, load, outages), current);
+      send(done ? { id, kind: "remedies", remedies: done.value } : { id, kind: "dropped" });
+      return;
+    }
+    if (job.kind === "retries") {
+      const done = await finish(searchFewerRetries({ id: job.node, links: job.links }, graph, load, outages), current);
       send(done ? { id, kind: "remedies", remedies: done.value } : { id, kind: "dropped" });
       return;
     }

@@ -65,6 +65,9 @@ export const DT = 0.1;
 const MEASURE_TICKS = 5;
 const IN_TIME: CallTimes = { good: 1, bad: 1, failMs: 0 };
 
+// A limit on retries looks back about ten seconds, as Finagle's does.
+const KEPT = 1 - DT / 10;
+
 const MIN_RETRY_VOLUME = 1e-9;
 const MIN_ATTEMPTS = 1e-9;
 // Rounding aside, all it can do is asked of it.
@@ -130,6 +133,8 @@ export function createState(): SimState {
     tick: 0,
     queues: {},
     retries: {},
+    spare: {},
+    allowed: {},
     waiting: {},
     breakers: {},
     tokens: {},
@@ -422,6 +427,7 @@ function successes(
   gateOf: (edge: SimEdge) => number,
   portionOf: (edge: SimEdge) => number,
   callTimes: Record<string, CallTimes>,
+  allowed: Record<string, number>,
 ) {
   const { order, nodes, outgoing, followed } = plan;
   const ok = new Map<string, number>();
@@ -431,7 +437,11 @@ function successes(
   const fetched = new Map<string, number>();
   const callOver = (edge: SimEdge, there: number, inTime: number) => {
     const fails = 1 - gateOf(edge) * there * inTime;
-    return edge.retries > 0 ? 1 - fails ** (edge.retries + 1) : 1 - fails;
+    const again = allowed[edge.id] ?? 1;
+    if (again >= 1) return edge.retries > 0 ? 1 - fails ** (edge.retries + 1) : 1 - fails;
+    let good = 1 - fails;
+    for (let i = 0; i < edge.retries; i++) good = 1 - fails + fails * again * good;
+    return good;
   };
   const callAs = (edge: SimEdge, kind: number) => {
     const times = callTimes[edge.id];
@@ -502,6 +512,7 @@ function endings(
   gateOf: (edge: SimEdge) => number,
   portionOf: (edge: SimEdge) => number,
   callTimes: Record<string, CallTimes>,
+  allowed: Record<string, number>,
 ) {
   const { order, nodes, outgoing, followed } = plan;
   const outcomes = new Map<string, Outcome>();
@@ -526,7 +537,7 @@ function endings(
             { weight: open, outcome: target },
             { weight: 1 - open, outcome: REFUSED },
           ]);
-    return [target, withRetries(attempt, plan.retryDelaysMs.get(edge.id) ?? [])];
+    return [target, withRetries(attempt, plan.retryDelaysMs.get(edge.id) ?? [], allowed[edge.id])];
   };
   // The same for every kind of request it can be, once for each edge.
   const called = new Map<string, Outcome[]>();
@@ -1170,7 +1181,7 @@ function advance(
   const measures =
     nextTick % MEASURE_TICKS === 0 && (plan.limited.size > 0 || plan.timed.length > 0);
   const usual = usualOf(plan, passes);
-  const { ok, fetched, kinds: endsOf } = successes(plan, passes, usual, gateOf, portionOf, state.calls);
+  const { ok, fetched, kinds: endsOf } = successes(plan, passes, usual, gateOf, portionOf, state.calls, state.allowed);
   const filled: Record<string, number> = {};
   for (const id of new Set([...Object.keys(state.filled), ...faults, ...emptier.keys()])) {
     const node = nodes.get(id);
@@ -1202,7 +1213,7 @@ function advance(
     for (const { volume, more } of [...(sent.get(edge.id) ?? []), ...(released.get(edge.id) ?? [])]) mix.add(volume, more);
     return mix.groups;
   };
-  const times = timed || measures ? endings(plan, passes, usual, sentOf, gateOf, portionOf, state.calls) : null;
+  const times = timed || measures ? endings(plan, passes, usual, sentOf, gateOf, portionOf, state.calls, state.allowed) : null;
   const over = new Map<string, { answered: number; worked: number }>();
   const attemptsOver = (edge: SimEdge) => {
     const known = over.get(edge.id);
@@ -1265,6 +1276,8 @@ function advance(
   }
 
   const retries: Record<string, RetryEntry[]> = {};
+  const spare: Record<string, number> = {};
+  const allowed: Record<string, number> = {};
   const breakersNext: Record<string, BreakerState> = {};
   // Attempts the breaker blocked fail too, so they are retried like any
   // other failure.
@@ -1296,14 +1309,27 @@ function advance(
     const pending = waiting.get(edge.id)!;
     const known = nextTick + Math.round((state.calls[edge.id]?.failMs ?? 0) / (DT * 1000));
     const failing = failsOver(edge);
-    const again = (attempt: number, volume: number, more: More) => {
+    const again: { attempt: number; volume: number; left: More }[] = [];
+    const add = (attempt: number, volume: number, more: More) => {
       if (!(volume > MIN_RETRY_VOLUME)) return;
       const { fail, left } = failing(more);
-      schedule(pending, known + retryDelayTicks(edge.backoffMs, attempt), attempt, volume * fail, left);
+      again.push({ attempt, volume: volume * fail, left });
     };
-    for (const { volume, more } of sent.get(edge.id) ?? []) again(1, volume, more);
+    for (const { volume, more } of sent.get(edge.id) ?? []) add(1, volume, more);
     for (const { attempt, volume, more } of released.get(edge.id) ?? []) {
-      if (attempt < edge.retries) again(attempt + 1, volume, more);
+      if (attempt < edge.retries) add(attempt + 1, volume, more);
+    }
+    let part = 1;
+    if (edge.retryLimit > 0) {
+      const wanted = again.reduce((sum, { volume }) => sum + volume, 0);
+      const fresh = (sent.get(edge.id) ?? []).reduce((sum, { volume }) => sum + volume, 0);
+      const most = (state.spare[edge.id] ?? 0) * KEPT + fresh * edge.retryLimit;
+      if (wanted > most) part = most / wanted;
+      spare[edge.id] = most - wanted * part;
+      allowed[edge.id] = part;
+    }
+    for (const { attempt, volume, left } of again) {
+      schedule(pending, known + retryDelayTicks(edge.backoffMs, attempt), attempt, volume * part, left);
     }
     if (pending.length > 0) retries[edge.id] = pending;
   }
@@ -1312,6 +1338,8 @@ function advance(
     tick: nextTick,
     queues,
     retries,
+    spare,
+    allowed,
     waiting: waitingNext,
     breakers: breakersNext,
     tokens: tokensNext,

@@ -176,14 +176,12 @@ export function useAnswer(): Reply {
     };
   }
   let next: Action | null = null;
-  // What started it has passed, so taking that away says nothing about the design.
-  const change = lasting
-    ? outages.length ? null : ({ kind: "grow", id: lasting.id } as const)
-    : problem?.fix;
+  // What started it has passed, so taking that away changes nothing about the design.
+  const change = lasting ? ({ kind: "grow", id: lasting.id } as const) : problem?.fix;
   const shown = lasting ?? problem;
   const slowed = outages.some(({ id, slow }) => slow && id === change?.id);
   if (problem && change?.kind === "grow" && !readOnly) {
-    next = { label: "Find the right size", run: () => {}, grow: { id: change.id, watch: lasting?.id ?? problem.id } };
+    next = { label: "Find the right size", run: () => {}, grow: { id: change.id, watch: lasting?.id ?? problem.id, retries: lasting ? { links: lasting.links, only: outages.length > 0 } : undefined } };
   } else if (change?.kind === "revive") {
     next = { label: slowed ? "Back to full speed" : "Bring it back", run: () => bringBack(change.id) };
   }

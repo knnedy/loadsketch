@@ -47,6 +47,7 @@ export type TemplateEdgeConfig = Partial<
     | "label"
     | "share"
     | "retries"
+    | "retryLimit"
     | "backoffMs"
     | "timeoutMs"
     | "breakerThreshold"

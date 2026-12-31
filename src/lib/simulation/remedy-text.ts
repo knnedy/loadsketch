@@ -1,3 +1,5 @@
+import { RETRY_LIMIT } from "./fewer-retries";
+import { clock } from "./recording";
 import { MOST_READERS, type Remedy } from "./remedies";
 import type { SimNode } from "./types";
 
@@ -13,11 +15,26 @@ interface About {
 const number = (value: number) => value.toLocaleString("en");
 const share = (part: number) => `${Math.round(part * 100)}%`;
 
-export const isEnough = (remedy: Remedy) =>
-  (remedy.kind === "machine" ? remedy.size : remedy.kind === "copies" ? remedy.count : remedy.hits) !== null;
+export function isEnough(remedy: Remedy) {
+  if (remedy.kind === "limit" || remedy.kind === "stop") return remedy.over !== null;
+  return (remedy.kind === "machine" ? remedy.size : remedy.kind === "copies" ? remedy.count : remedy.hits) !== null;
+}
+
+const recovers = (over: number) => (over === 0 ? "Then it is never overloaded." : `It recovers by ${clock(over)}.`);
 
 // What a choice is called, and what it does or why it isn't enough.
 export function remedyText(remedy: Remedy, { node, nameOf, hosted, alone }: About): { label: string; says: string } {
+  if (remedy.kind === "limit") {
+    const label = "Limit the retries";
+    const most = Math.round(RETRY_LIMIT * 100);
+    if (remedy.over === null) return { label, says: `Not enough. Even ${most} for every 100 new requests keep it overloaded.` };
+    return { label, says: `At most ${most} for every 100 new requests. ${recovers(remedy.over)}` };
+  }
+  if (remedy.kind === "stop") {
+    const label = "Stop trying again";
+    if (remedy.over === null) return { label, says: "Not enough. It stays overloaded without retries too." };
+    return { label, says: `${recovers(remedy.over)} A call that fails once then fails its request.` };
+  }
   if (remedy.kind === "machine") {
     const { key, size } = remedy;
     const label = hosted ? "A higher limit" : "A bigger machine";

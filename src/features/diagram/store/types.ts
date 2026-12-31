@@ -83,7 +83,7 @@ export interface NodesSlice {
 }
 
 export type EdgeRetryPatch = Partial<
-  Pick<TopologyEdgeData, "retries" | "backoffMs" | "timeoutMs">
+  Pick<TopologyEdgeData, "retries" | "retryLimit" | "backoffMs" | "timeoutMs">
 >;
 
 export type EdgeBreakerPatch = Partial<

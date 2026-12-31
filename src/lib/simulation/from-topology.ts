@@ -89,6 +89,7 @@ export function fromTopology(
       mode: edge.data?.style === "async" ? "async" : "sync",
       share: numberOrUndefined(edge.data?.share),
       retries: numberOrUndefined(edge.data?.retries),
+      retryLimit: numberOrUndefined(edge.data?.retryLimit),
       backoffMs: numberOrUndefined(edge.data?.backoffMs),
       timeoutMs: numberOrUndefined(edge.data?.timeoutMs),
       breakerThreshold: numberOrUndefined(edge.data?.breakerThreshold),

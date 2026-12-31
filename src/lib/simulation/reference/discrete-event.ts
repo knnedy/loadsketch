@@ -249,15 +249,30 @@ export function simulateRequests(
     if (!copies) agenda.add(from, () => items.fill(0));
   }
 
+  // What each link with a limit on retries can still spend. It fades in ten seconds.
+  const budgets = new Map<string, { left: number; at: number }>();
+  const spareOf = (id: string) => {
+    const { left, at } = budgets.get(id) ?? { left: 0, at: now };
+    const budget = { left: left * Math.exp((at - now) / 10), at: now };
+    budgets.set(id, budget);
+    return budget;
+  };
+
   // `reads` is whether a request only reads. That matters for databases with copies.
   const mixed = graph.nodes.some(sharesReads);
   function call(edge: SimEdge, attempt: number, reads: boolean, asked: Asked, done: Done) {
+    if (attempt === 0 && edge.retryLimit > 0) spareOf(edge.id).left += edge.retryLimit;
     // Whoever gives up doesn't stop the work it asked for.
     let over = false;
     const end = (ok: boolean) => {
       if (over) return;
       over = true;
       if (ok || attempt >= edge.retries) return done(ok);
+      if (edge.retryLimit > 0) {
+        const spare = spareOf(edge.id);
+        if (spare.left < 1) return done(ok);
+        spare.left -= 1;
+      }
       const wait = (edge.backoffMs * 2 ** attempt) / 1000;
       agenda.add(now + wait, () => call(edge, attempt + 1, reads, asked, done));
     };

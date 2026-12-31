@@ -46,7 +46,7 @@ it("keeps a diagram edited through the store", () => {
   state().updateEdgeLabel(edgeId, "HTTP");
   state().updateEdgeDirection(edgeId, "bidirectional");
   state().updateEdgeShare(edgeId, 0.4);
-  state().updateEdgeRetry(edgeId, { retries: 2, backoffMs: 50 });
+  state().updateEdgeRetry(edgeId, { retries: 2, retryLimit: 0.1, backoffMs: 50 });
   state().updateEdgeBreaker(edgeId, {
     breakerThreshold: 0.3,
     breakerCooldownMs: 900,

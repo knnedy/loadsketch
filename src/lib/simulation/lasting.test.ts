@@ -33,6 +33,7 @@ describe("trouble that outlives its cause", () => {
       title: "Orders doesn't recover after the spike",
       because: "Failed requests keep being tried again.",
       why: expect.stringMatching(/^Failed requests keep being tried again\. It still gets [\d.]+K\/s and can handle 300\/s\. Before the spike it got 150\/s\.$/),
+      links: ["on", "in"],
     });
   });
 

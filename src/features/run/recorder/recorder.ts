@@ -64,6 +64,13 @@ export function createRecorder() {
           resolve(answer.kind === "remedies" ? answer.remedies : undefined),
         );
       }),
+    // The same, for retries that keep a component overloaded.
+    findFewerRetries: (about: { node: string; links: string[] }, setup: Setup) =>
+      new Promise<Remedy[] | undefined>((resolve) => {
+        ask({ kind: "retries", ...about, ...setup }, (answer) =>
+          resolve(answer.kind === "remedies" ? answer.remedies : undefined),
+        );
+      }),
     // The same, for the most traffic it keeps up with.
     findMost: (setup: Setup) =>
       new Promise<number | null | undefined>((resolve) => {

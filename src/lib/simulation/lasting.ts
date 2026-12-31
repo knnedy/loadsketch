@@ -1,5 +1,5 @@
 import { limitOf, perSecond } from "./recording";
-import type { Frame, NodeFrame, SimGraph, SimNode } from "./types";
+import type { Frame, NodeFrame, SimEdge, SimGraph, SimNode } from "./types";
 
 // Trouble that is still there long after what started it has passed.
 export interface Lasting {
@@ -10,6 +10,8 @@ export interface Lasting {
   // What keeps it that way, and then with the numbers.
   because: string;
   why: string;
+  // The links on the way there that try again.
+  links: string[];
 }
 
 // This long after the cause, a line that only has to empty is mostly gone.
@@ -30,7 +32,7 @@ const lostShare = ({ totals: { generated, goodput, lost } }: Frame) =>
   generated > 0 ? (Math.max(0, generated - goodput) + lost) / generated : 0;
 
 // It turns requests away, or its line is longer than what it does in a second.
-const overloadedIn = (id: string, frames: Frame[]) => {
+export const overloadedIn = (id: string, frames: Frame[]) => {
   const over = (pick: (now: NodeFrame) => number) => mean(frames, ({ nodes }) => pick(nodes[id]));
   return (
     over(({ served, queue }) => served + queue) > 0 &&
@@ -55,18 +57,19 @@ function causeIn(frames: Frame[]) {
   return { name: whatIn(frames[until - 1])!, from: frames.findIndex((frame) => whatIn(frame) !== null), until };
 }
 
-// Whether requests that are tried again reach it, on any link that leads there.
-function triedAgain(id: string, { nodes, edges }: SimGraph, frames: Frame[]) {
+// Every link that leads there on which calls are tried again.
+function retriesOn(id: string, { nodes, edges }: SimGraph, frames: Frame[]): SimEdge[] {
   const queues = new Set(nodes.filter(({ role }) => role === "queue").map((node) => node.id));
   const reached = new Set([id]);
+  const found: SimEdge[] = [];
   for (const at of reached) {
     for (const edge of edges) {
       if (edge.target !== at || edge.share === 0 || queues.has(edge.source)) continue;
-      if (mean(frames, (frame) => frame.edges[edge.id].retry) >= VISIBLE_RATE) return true;
+      if (mean(frames, (frame) => frame.edges[edge.id].retry) >= VISIBLE_RATE) found.push(edge);
       reached.add(edge.source);
     }
   }
-  return false;
+  return found;
 }
 
 // What stays overloaded by requests that are tried again, once the traffic and
@@ -90,7 +93,7 @@ export function lastingIn(
   const [worst] = graph.nodes
     .filter(({ id, role }) => role !== "source" && overloadedIn(id, end) && !overloadedIn(id, before))
     .map((node) => ({ node, limit: limitOf(node, last.nodes[node.id]), usual: offered(node, before), gets: offered(node, end) }))
-    .filter(({ node, usual, gets }) => gets > usual * MORE && triedAgain(node.id, graph, end))
+    .filter(({ node, usual, gets }) => gets > usual * MORE && retriesOn(node.id, graph, end).length > 0)
     .sort((a, b) => b.gets / b.limit - a.gets / a.limit);
   if (!worst) return null;
   const { node, limit, usual, gets } = worst;
@@ -100,5 +103,6 @@ export function lastingIn(
     title: `${nameOf(node.id)} doesn't recover after ${cause.name}`,
     because: BECAUSE,
     why: `${BECAUSE} It still gets ${perSecond(gets)} and can handle ${perSecond(limit)}. Before ${cause.name} it got ${perSecond(usual)}.`,
+    links: retriesOn(node.id, graph, end).map((edge) => edge.id),
   };
 }

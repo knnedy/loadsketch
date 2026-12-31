@@ -72,6 +72,7 @@ const links: Row<SimEdge>[] = [
   { name: "used by", of: (e) => share(e.share) },
   { name: "gives up after", of: (e) => or("never", time)(e.timeoutMs), matters: waits },
   { name: "tries again", of: (e) => or("never", (n) => `${n}×`)(e.retries), matters: waits },
+  { name: "extra from retries", of: (e) => or("no limit", (n) => `at most ${share(n)}`)(e.retryLimit), matters: (e) => waits(e) && e.retries > 0 },
   { name: "waits before retrying", of: (e) => time(e.backoffMs), matters: (e) => waits(e) && e.retries > 0 },
   { name: "circuit breaker", of: (e) => or("off", share)(e.breakerThreshold), matters: waits },
   { name: "tests again after", of: (e) => time(e.breakerCooldownMs), matters: (e) => waits(e) && e.breakerThreshold > 0 },

@@ -44,6 +44,7 @@ describe("what changed between two runs", () => {
     expect(said(tested({ nodes: set("db", { rateBurst: 50 }) }))).toEqual([]);
     expect(said(tested({ edges: link("2", { backoffMs: 900, breakerCooldownMs: 900 }) }))).toEqual([]);
     expect(said(tested({ edges: link("2", { retries: 2, backoffMs: 900 }) }))).toEqual(["API to Postgres: tries again never → 2×"]);
+    expect(said(tested({ edges: link("2", { retryLimit: 0.1 }) }))).toEqual([]);
   });
 
   it("puts traffic and outages first", () => {

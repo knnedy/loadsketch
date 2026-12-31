@@ -71,6 +71,7 @@ export interface TopologyEdgeData extends Record<string, unknown> {
   direction: EdgeDirection;
   share?: number;
   retries?: number;
+  retryLimit?: number;
   backoffMs?: number;
   timeoutMs?: number;
   breakerThreshold?: number;

@@ -377,3 +377,19 @@ went from 53.8% to 62.1% answered, and the others by less than a point.
 
 The ticks in between leave out response times (`count` in `step.ts`), but a run still takes about 15% longer, and
 about 30% longer with 434 components.
+
+## A limit on retries, January 2027
+
+A link can limit its retries to a part of its new requests, such as 10%. It is off by default, so no design changes by
+itself. Finagle and Envoy have the same idea. Each new request adds that part to a budget, a retry takes 1, and what is
+left fades over about ten seconds (`step.ts`). When more calls fail than the budget covers, that part of them isn't
+tried again, and those requests have failed.
+
+Six templates with three retries on every link were tried with a limit of 10%, 20% and none, after a 3x spike and a
+slow component. The limit always beat unlimited retries after the spike. Five of the six recovered with it. Web app
+didn't: with a limit on every link the retries still add up. With 5% failing at random the limit costs nothing on
+five of the six, but M-Pesa checkout answers 79% instead of 97.5%.
+It isn't always better: Resilient API with a slow component answers 82.7% with it and 92.7% without.
+
+Next to the simulator that follows every request, a spike on a slow database gives 10.2% against 10.2% without the
+limit and 75.5% against 75.9% with it. The budget counts for a whole link, where real servers each keep their own.

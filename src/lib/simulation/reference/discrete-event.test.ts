@@ -356,6 +356,11 @@ describe("trying again asks for the same thing", () => {
         [["client", "api", { retries: 3 }], ...["a", "b", "c", "d"].map((id): [string, string, Partial<EdgeInput>] => ["api", id, { share: 0.4 }])],
       ),
     ],
+    ["half of it fails, with a limit on retries", design([["api", { failRate: 0.5 }]], [["client", "api", { retries: 3, retryLimit: 0.2 }]])],
+    [
+      "it is overloaded, with a limit on every link",
+      more(200, design([["api", {}], cache, small], [["client", "api", { ...again, retryLimit: 0.1 }], ["api", "cache"], ["cache", "db", { ...again, retryLimit: 0.1 }]])),
+    ],
   ])("the engine agrees when %s", (name, input) => {
     const estimate = flow(input);
     const measured = simulateRequests(resolveGraph(input), { seconds: 90, warmupSeconds: WARMUP, seed: 7 });
@@ -445,6 +450,18 @@ function agree(about: string, name: string, input: GraphInput, outages: Outage[]
   saw(about, name, { successRate: summary!.successRate }, { successRate: rate });
   expect(Math.abs(summary!.successRate - rate)).toBeLessThan(most);
 }
+
+describe("a limit on retries lets a database recover", () => {
+  const spiked = (retryLimit: number): GraphInput => ({
+    nodes: [{ id: "client", preset: "client", overrides: { rps: 100 } }, { id: "db", preset: "database", overrides: { capacity: 200, latencyMs: 20, buffer: 600 } }],
+    edges: [{ id: "on", source: "client", target: "db", mode: "sync", retries: 3, timeoutMs: 1000, retryLimit }],
+  });
+  const spike: LoadProfile = { kind: "spike", startS: 30, durationS: 30, factor: 3 };
+  it.each([
+    ["a spike with retries on a slow database", 0],
+    ["the same spike with a limit on them", 0.1],
+  ])("the engine agrees on %s", (name, retryLimit) => agree("again", name, spiked(retryLimit), [], 3, 0.025, spike));
+});
 
 describe("some copies go down", () => {
   const servers = (api: NodeOverrides, lb: NodeOverrides = {}): GraphInput => ({

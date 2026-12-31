@@ -13,6 +13,9 @@ describe("what the choices for a full database say", () => {
     [{ kind: "copies", count: 3, writes: 0.05 }, "Read copies", "2 more, for reading only. They can be a moment behind."],
     [{ kind: "caching", cache: "c", was: 0.8, hits: 0.9, most: 0.94 }, "More caching", "Sessions answers 90% itself, was 80%. Answers can be a little old."],
     [{ kind: "cache", hits: 0.8, most: 0.94, links: [] }, "A cache in front of it", "Redis answers 80% itself. Answers can be a little old."],
+    [{ kind: "limit", links: ["on"], over: 131 }, "Limit the retries", "At most 10 for every 100 new requests. It recovers by 2:11."],
+    [{ kind: "limit", links: ["on"], over: 0 }, "Limit the retries", "At most 10 for every 100 new requests. Then it is never overloaded."],
+    [{ kind: "stop", links: ["on"], over: 125 }, "Stop trying again", "It recovers by 2:05. A call that fails once then fails its request."],
   ])("what helps: %o", (remedy, label, text) => {
     expect(isEnough(remedy)).toBe(true);
     expect(says(remedy)).toEqual({ label, says: text });
@@ -24,6 +27,8 @@ describe("what the choices for a full database say", () => {
     [{ kind: "cache", hits: null, most: 0, links: [] }, "No use here. It is asked to store things, not to look them up."],
     [{ kind: "caching", cache: "c", was: 0.8, hits: null, most: 0.86 }, "Not enough, even if Sessions answers nearly all the reading. The writing still gets here."],
     [{ kind: "machine", key: "capacity", size: null }, "Not enough, whatever its size."],
+    [{ kind: "limit", links: ["on"], over: null }, "Not enough. Even 10 for every 100 new requests keep it overloaded."],
+    [{ kind: "stop", links: ["on"], over: null }, "Not enough. It stays overloaded without retries too."],
   ])("why something doesn't: %o", (remedy, text) => {
     expect(isEnough(remedy)).toBe(false);
     expect(says(remedy).says).toBe(text);

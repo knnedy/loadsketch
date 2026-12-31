@@ -8,14 +8,17 @@ import { relevantTo } from "./relevant";
 import type { Outage } from "./run-settings";
 import type { SimGraph } from "./types";
 
-// What can be done about a full database. Null means that it isn't enough alone.
+// What can be done about a full component. Null means that it isn't enough alone.
 export type Remedy =
   | { kind: "machine"; key: SizeKey; size: number | null }
   // The part of what it gets that writes decides whether copies help.
   | { kind: "copies"; count: number | null; writes: number }
   // The cache in front of it answers more, or there is a new one.
   | { kind: "caching"; cache: string; was: number; hits: number | null; most: number }
-  | { kind: "cache"; hits: number | null; most: number; links: string[] };
+  | { kind: "cache"; hits: number | null; most: number; links: string[] }
+  // Fewer retries on the way there, or none, and when it is over then.
+  | { kind: "limit"; links: string[]; over: number | null }
+  | { kind: "stop"; links: string[]; over: number | null };
 
 export const NEW_CACHE = { componentId: "redis", category: "cache" } as const;
 const NEW_ID = "new cache";

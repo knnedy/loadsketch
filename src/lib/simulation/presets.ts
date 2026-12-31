@@ -37,6 +37,7 @@ export interface EdgeInput {
   mode: EdgeMode;
   share?: number;
   retries?: number;
+  retryLimit?: number;
   backoffMs?: number;
   timeoutMs?: number;
   breakerThreshold?: number;
@@ -75,6 +76,7 @@ const RANGES = {
   partitions: { min: 0, max: MAX_INSTANCES },
   share: { min: 0, max: 1 },
   retries: { min: 0, max: 5 },
+  retryLimit: { min: 0, max: 1 },
   backoffMs: { min: 0, max: 5000 },
   patienceMs: { min: 0, max: 600_000 },
   // A smoothed failure share never quite reaches 1, so the threshold stops
@@ -111,6 +113,7 @@ const WHOLE = new Set<string>(["instances", "maxInstances", "atOnce", "items", "
 export const EDGE_DEFAULTS = {
   share: 1,
   retries: 0,
+  retryLimit: 0,
   backoffMs: 100,
   // As long as Heroku waits before it answers for a server that doesn't.
   timeoutMs: 30_000,
@@ -285,6 +288,10 @@ export function sanitizeRetries(value: unknown): number | undefined {
   return clamped === undefined ? undefined : Math.round(clamped);
 }
 
+export function sanitizeRetryLimit(value: unknown): number | undefined {
+  return bounded(value, RANGES.retryLimit);
+}
+
 export function sanitizeBackoff(value: unknown): number | undefined {
   return bounded(value, RANGES.backoffMs);
 }
@@ -331,6 +338,7 @@ export function resolveEdge(input: EdgeInput): SimEdge {
     mode: input.mode === "async" ? "async" : "sync",
     share: sanitizeShare(input.share) ?? EDGE_DEFAULTS.share,
     retries: sanitizeRetries(input.retries) ?? EDGE_DEFAULTS.retries,
+    retryLimit: sanitizeRetryLimit(input.retryLimit) ?? EDGE_DEFAULTS.retryLimit,
     backoffMs: sanitizeBackoff(input.backoffMs) ?? EDGE_DEFAULTS.backoffMs,
     timeoutMs: sanitizePatience(input.timeoutMs) ?? EDGE_DEFAULTS.timeoutMs,
     breakerThreshold:

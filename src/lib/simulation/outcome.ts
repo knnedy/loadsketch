@@ -99,12 +99,14 @@ export function givingUp(
 }
 
 // A call that is tried again after each failure, with one more attempt and one
-// fixed wait per entry in `delaysMs`.
-export function withRetries(attempt: Outcome, delaysMs: number[]): Outcome {
+// fixed wait per entry in `delaysMs`. With a limit on retries only a part of the
+// failures is `allowed` another attempt.
+export function withRetries(attempt: Outcome, delaysMs: number[], allowed = 1): Outcome {
   if (delaysMs.length === 0 || attempt.ok >= 1) return attempt;
 
   const fail = 1 - clamp(attempt.ok);
   const good: { weight: number; moments: Moments }[] = [];
+  const gaveUp: { weight: number; moments: Moments }[] = [];
   let reach = 1;
   let waited = 0;
   let failures = ZERO;
@@ -118,11 +120,16 @@ export function withRetries(attempt: Outcome, delaysMs: number[]): Outcome {
     });
     reach *= fail;
     failures = sum(failures, attempt.bad);
+    if (allowed < 1 && failed < delaysMs.length) {
+      gaveUp.push({ weight: reach * (1 - allowed), moments: sum(failures, constant(waited)) });
+      reach *= allowed;
+    }
     waited += Math.max(0, delaysMs[failed] ?? 0);
   }
+  gaveUp.push({ weight: reach, moments: sum(failures, constant(waited)) });
   return {
-    ok: 1 - reach,
+    ok: 1 - gaveUp.reduce((all, { weight }) => all + weight, 0),
     good: mixture(good),
-    bad: sum(failures, constant(waited)),
+    bad: gaveUp.length > 1 ? mixture(gaveUp) : gaveUp[0].moments,
   };
 }

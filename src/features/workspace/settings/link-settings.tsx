@@ -31,8 +31,10 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
   const to = names.get(target);
   const waits = data.style !== "async" && !queue;
   const retries = data.retries ?? 0;
+  const limit = data.retryLimit ?? 0;
   const threshold = data.breakerThreshold ?? 0;
   const drop = (value: number, base: number) => (value === base ? undefined : value);
+  const count = (value: number) => Number(value.toFixed(1)).toLocaleString("en");
   const failed = now?.failed ?? 0;
   const breaker = { off: "None", closed: "Closed", open: "Open", "half-open": "Testing" }[
     now?.breaker ?? "off"
@@ -168,7 +170,7 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
             label="Tries again"
             hint={
               retries
-                ? `One request can become ${retries + 1} calls, which can keep ${to} down.`
+                ? `One request can become ${retries + 1} calls${limit ? "." : `, which can keep ${to} down.`}`
                 : "A failed call fails the request."
             }
             min={0}
@@ -180,8 +182,30 @@ export function LinkSettings({ edge }: { edge: AppEdge }) {
             onChange={(next) =>
               edit(`${id}:retries`, () => setRetry(id, { retries: drop(Math.round(next), 0) }))
             }
-            onReset={() => setRetry(id, { retries: undefined, backoffMs: undefined })}
+            onReset={() => setRetry(id, { retries: undefined, retryLimit: undefined, backoffMs: undefined })}
           />
+          {retries > 0 && (
+            <Field
+              label="Extra calls at most"
+              hint={
+                limit
+                  ? `${count(limit * 100)} retries for every 100 new calls, counted over about 10 seconds.`
+                  : "When a lot fails, a limit keeps retries from piling up."
+              }
+              unit="%"
+              min={0}
+              max={100}
+              step={5}
+              off="No limit"
+              start={10}
+              value={Math.round(limit * 1000) / 10}
+              changed={data.retryLimit !== undefined}
+              onChange={(next) =>
+                edit(`${id}:retry-limit`, () => setRetry(id, { retryLimit: drop(next / 100, 0) }))
+              }
+              onReset={() => setRetry(id, { retryLimit: undefined })}
+            />
+          )}
           {retries > 0 && (
             <Field
               label="Waits before retrying"

@@ -30,7 +30,7 @@ describe("what happened, in order", () => {
   });
 
   it("says what is still overloaded, after what started it is over", () => {
-    const lasting = { id: "db", second: 150, title: "", because: "Failed requests keep being tried again.", why: "" };
+    const lasting = { id: "db", second: 150, title: "", because: "Failed requests keep being tried again.", why: "", links: [] };
     const moments = tell({ problem, lasting }, { kind: "spike", startS: 60, durationS: 60, factor: 3 });
     expect(moments.map(({ second, title, text }) => [second, title, text]).slice(2)).toEqual([
       [120, "Traffic is back to normal", undefined],
