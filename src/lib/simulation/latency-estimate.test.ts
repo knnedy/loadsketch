@@ -231,14 +231,27 @@ describe("waitForWorker", () => {
     expect(waitForWorker({ ...load, maxWaitMs: 0 }).mean).toBe(0);
   });
 
-  it("never falls as load rises, and stays finite in overload", () => {
+  it("never falls as load rises, up to what a line reaches in a run", () => {
     let last = 0;
-    for (let percent = 0; percent <= 300; percent++) {
+    for (let percent = 0; percent <= 100; percent++) {
       const { mean } = waitForWorker({ ...load, utilization: percent / 100 });
       expect(mean).toBeGreaterThanOrEqual(last);
       last = mean;
     }
-    expect(last).toBeCloseTo(200, 6);
+    expect(last).toBeCloseTo((4000 / 3) * Math.sqrt(300 / (Math.PI * 100)), 6);
+  });
+
+  it("leaves the wait to the line itself in overload", () => {
+    expect(waitForWorker({ ...load, utilization: 2 }).mean).toBeCloseTo(10, 6);
+  });
+
+  it("is never longer than people wait or the line allows", () => {
+    for (const utilization of [0.5, 0.9, 0.99, 1]) {
+      const { mean, variance } = waitForWorker({ ...load, utilization, maxWaitMs: 100 });
+      expect(mean).toBeLessThanOrEqual(50 + 1e-9);
+      expect(variance).toBeLessThanOrEqual(100 ** 2 / 4);
+    }
+    expect(waitForWorker({ ...load, utilization: 1, maxWaitMs: 100 }).mean).toBeGreaterThan(48);
   });
 });
 

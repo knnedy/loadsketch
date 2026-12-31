@@ -126,7 +126,7 @@ Measured again at the end of Stage 5, in a browser with 498 components and 497 l
 is explained after 3.4 s, the right size is found in 1.6 s (it was 18 s), and the limit in
 12 s, of which 7 s is the climb being shown. Response times are worked out only for the
 moments that are shown, unless a link has retries or a breaker. **Still slow:** with retries on
-every link of such a design, a run takes about 35 s (measured on 2026-12-31 without a browser, 18 s before
+every link of such a design, a run takes about 25 s (measured on 2027-01-01 without a browser, 17 s before
 requests that are tried again were told apart). Finding a size took about a minute before that, and was not measured again.
 
 ## Packages

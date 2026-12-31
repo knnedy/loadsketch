@@ -23,8 +23,9 @@ export interface LatencyEstimate {
 
 export const ZERO: Moments = { mean: 0, variance: 0 };
 
-// Keeps the wait finite as load nears capacity.
-const MIN_HEADROOM = 0.05;
+// At its limit a line grows with the square root of time, so the wait depends on
+// how long that lasts. This is a whole run, in seconds.
+const RUN_S = 300;
 
 // More groups cost time and stop making the percentiles any better.
 const MOST_GROUPS = 4;
@@ -70,11 +71,32 @@ export function waitForWorker(load: {
 
   const workers = Math.max(1, Math.round((capacity * latencyMs) / 1000));
   const busy = Math.min(1, Math.max(0, load.utilization));
-  const wait = 1000 / (capacity * Math.max(1 - busy, MIN_HEADROOM));
+  // The shorter one decides: the wait in the long run, or what a line reaches on
+  // average in a run. Past the limit the line itself grows, and this is what is on top.
+  const inRun = (4000 / 3) * Math.sqrt(RUN_S / (Math.PI * capacity));
+  const inTheEnd = 1000 / (capacity * Math.abs(1 - Math.max(0, load.utilization)));
+  const wait = Math.min(inTheEnd, inRun);
   const chance = busy ** (Math.sqrt(2 * (workers + 1)) - 1);
   // Not two groups: with the work itself, waiting or not blends into one curve.
-  const { mean, variance } = thin(exponential(Math.min(wait, maxWaitMs)), chance);
+  const line = upTo(wait, maxWaitMs);
+  // A line that long changes slowly, so within one run the waits differ less.
+  const slow = Math.max(0, line.mean / inRun - 0.1);
+  const { mean, variance } = thin({ mean: line.mean, variance: line.variance * (1 - (2 / 3) * slow) }, chance);
   return { mean, variance };
+}
+
+// An exponential wait that can't be longer than `most`, because the line is full
+// or people give up. Far beyond it, every wait up to there is as likely.
+function upTo(wait: number, most: number): Moments {
+  if (!(most > 0)) return ZERO;
+  const x = most / wait;
+  if (x > 50) return exponential(wait);
+  if (x < 1e-3) return { mean: most / 2, variance: most ** 2 / 12 };
+  const rest = Math.expm1(x);
+  return {
+    mean: wait - most / rest,
+    variance: Math.max(0, wait ** 2 - (most / rest) ** 2 * (rest + 1)),
+  };
 }
 
 // Two independent steps one after the other.
@@ -82,6 +104,15 @@ export function sum(a: Moments, b: Moments): Moments {
   const mean = a.mean + b.mean;
   const variance = a.variance + b.variance;
   if (!a.groups && !b.groups) return { mean, variance };
+  if (!a.groups || !b.groups) {
+    const one = a.groups ? b : a;
+    const groups = (a.groups ?? b.groups)!.map((group) => ({
+      share: group.share,
+      mean: group.mean + one.mean,
+      variance: group.variance + one.variance,
+    }));
+    return { mean, variance, groups };
+  }
   return grouped(
     mean,
     variance,
@@ -118,18 +149,31 @@ function join(a: Group, b: Group): Group {
 
 // Joins the neighbours that differ least until few enough are left.
 function grouped(mean: number, variance: number, all: Group[]): Moments {
-  const groups = all.filter(({ share }) => share > EPSILON).sort((a, b) => a.mean - b.mean);
-  const costs = groups.slice(1).map((group, i) => costOf(groups[i], group));
-  while (groups.length > 1) {
-    let least = 0;
-    for (let i = 1; i < costs.length; i++) if (costs[i] < costs[least]) least = i;
-    if (groups.length <= MOST_GROUPS && costs[least] > SAME) break;
-    groups.splice(least, 2, join(groups[least], groups[least + 1]));
-    costs.splice(least, 1);
-    if (least > 0) costs[least - 1] = costOf(groups[least - 1], groups[least]);
-    if (least < costs.length) costs[least] = costOf(groups[least], groups[least + 1]);
+  // This runs more than anything else, so it moves things along by hand.
+  const groups: Group[] = [];
+  for (const group of all) {
+    if (!(group.share > EPSILON)) continue;
+    let i = groups.length;
+    groups.push(group);
+    for (; i > 0 && groups[i - 1].mean > group.mean; i--) groups[i] = groups[i - 1];
+    groups[i] = group;
   }
-  return groups.length > 1 ? { mean, variance, groups } : { mean, variance };
+  let size = groups.length;
+  const costs: number[] = [];
+  for (let i = 1; i < size; i++) costs.push(costOf(groups[i - 1], groups[i]));
+  while (size > 1) {
+    let least = 0;
+    for (let i = 1; i < size - 1; i++) if (costs[i] < costs[least]) least = i;
+    if (size <= MOST_GROUPS && costs[least] > SAME) break;
+    groups[least] = join(groups[least], groups[least + 1]);
+    size--;
+    for (let i = least + 1; i < size; i++) groups[i] = groups[i + 1];
+    for (let i = least; i < size - 1; i++) costs[i] = costs[i + 1];
+    if (least > 0) costs[least - 1] = costOf(groups[least - 1], groups[least]);
+    if (least < size - 1) costs[least] = costOf(groups[least], groups[least + 1]);
+  }
+  groups.length = size;
+  return size > 1 ? { mean, variance, groups } : { mean, variance };
 }
 
 // A fixed time and then an exponential one, with the same mean and variance.
@@ -192,7 +236,7 @@ export function mixture(
     mean += share * moments.mean;
     second += share * (moments.variance + moments.mean ** 2);
     for (const group of groupsOf(moments)) {
-      groups.push({ ...group, share: share * group.share });
+      groups.push({ share: share * group.share, mean: group.mean, variance: group.variance });
     }
   }
   return grouped(mean, Math.max(0, second - mean ** 2), groups);

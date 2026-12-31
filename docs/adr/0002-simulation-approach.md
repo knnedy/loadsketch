@@ -349,3 +349,20 @@ retries seemed to get around a full database. The Web app at double traffic, wit
 
 Such a design also showed an older mistake. A full line of 20 places or fewer counted as very uneven, so the slowest
 5% showed 2,318 ms where the reference has 1,063. Everyone waits about as long there, and now it says 1,007.
+
+## Waits close to the limit, January 2027
+
+The wait for a free worker stopped growing at 95% busy, so it was never more than 20 times the time between two
+requests. In the reference a server at exactly its limit has a typical answer of 979 ms where we said 151.
+
+At its limit a line has no usual length. It grows with the square root of time, and over a run of T seconds it is
+4/3 x sqrt(T / (pi x capacity)) seconds long on average. The wait is now that or the usual formula, whichever is
+shorter (`waitForWorker` in `latency-estimate.ts`). So nothing changes until a server is nearly full.
+A wait never gets longer than the line allows or people wait, and past the limit the line itself says how long it is.
+
+| Typical / slowest 5% / slowest 1%, ms | Before | Now | Middle of six runs of the reference |
+| --- | --- | --- | --- |
+| 100 a second, 100% busy, one worker | 151 / 608 / 922 | 1,145 / 2,894 / 3,937 | 979 / 3,354 / 3,841 |
+| 1,000 a second, 98% busy, 20 workers | 31 / 93 / 132 | 51 / 170 / 247 | 51 / 140 / 193 |
+
+Runs differ up to six times from each other there, so the test only asks to be among them.

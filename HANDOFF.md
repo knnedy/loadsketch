@@ -227,9 +227,9 @@ Every issue found goes in the stage that will fix it. Details are in
 
 - [x] Retries found what the cache didn't have the first time, so the Web app at double traffic said 100% instead of 74% (ADR 2)
 - [x] The slowest times behind a full line of 20 places or fewer were twice too long (ADR 2)
-- [ ] With two caches and retries on every link, the slowest 1% is 55% too fast. The bursts that retries make aren't in the averages
-- [ ] A run with retries on every link takes about twice as long as before: 35 s against 18 with 500 components, and a
-  quarter longer on the templates. The time goes into adding up response times for each kind of request
+- [x] Waits stopped growing at 95% busy, so a server right at its limit seemed 5 to 16 times faster than it is (ADR 2)
+- [ ] One small burst can push a server at 90% of its limit into a retry storm. Averages don't show that
+- [ ] With retries on every link, 500 components take 25 s instead of 17, and 47 instead of 19 when many calls are optional
 
 **Old stage 5, features**
 

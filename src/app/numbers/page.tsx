@@ -31,7 +31,7 @@ const burstsOff = Math.round((bursts.ours - bursts.each) * 100);
 const LEFT_OUT = [
   {
     what: "Small bursts",
-    means: `Traffic arrives evenly here. Real requests come in bunches. A server that is 80% busy with nowhere to wait answers ${Math.round(bursts.each * 100)}% when every request is followed, and we say ${Math.round(bursts.ours * 100)}%. With a waiting line the two agree.`,
+    means: `Traffic arrives evenly here. Real requests come in bunches. A server that is 80% busy with nowhere to wait answers ${Math.round(bursts.each * 100)}% when every request is followed, and we say ${Math.round(bursts.ours * 100)}%. With a waiting line the two agree, but right at a limit the waits differ a lot from run to run.`,
   },
   {
     what: "Distance and size",

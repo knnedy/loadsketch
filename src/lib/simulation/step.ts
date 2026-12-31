@@ -234,18 +234,18 @@ function schedule(
   more: More,
 ) {
   if (!(volume > MIN_RETRY_VOLUME)) return;
-  const existing = list.find(
-    (entry) => entry.due === due && entry.attempt === attempt,
-  );
-  if (!existing) {
-    list.push({ due, attempt, volume, ...(more && { more }) });
+  // The latest ones are at the end. An entry can be part of an earlier state, so
+  // it is replaced and never changed.
+  let at = list.length - 1;
+  while (at >= 0 && (list[at].due !== due || list[at].attempt !== attempt)) at--;
+  if (at < 0) {
+    list.push(more ? { due, attempt, volume, more } : { due, attempt, volume });
     return;
   }
-  const all = existing.volume + volume;
-  if (more && existing.more) {
-    existing.more = existing.more.map((was, i) => (was * existing.volume + more[i] * volume) / all);
-  }
-  existing.volume = all;
+  const before = list[at];
+  const all = before.volume + volume;
+  const known = more && before.more?.map((was, i) => (was * before.volume + more[i] * volume) / all);
+  list[at] = { ...before, volume: all, ...(known && { more: known }) };
 }
 
 // Everything a tick needs that only depends on the diagram.
@@ -914,7 +914,7 @@ function advance(
     const rest: RetryEntry[] = [];
     for (const entry of isDown(edge.source) && !isPassing(edge.source) ? [] : (state.retries[edge.id] ?? [])) {
       if (entry.due <= nextTick) due.push(entry);
-      else rest.push({ ...entry });
+      else rest.push(entry);
     }
     waiting.set(edge.id, rest);
     const others = instead.get(edge.id);

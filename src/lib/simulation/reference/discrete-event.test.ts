@@ -149,6 +149,24 @@ describe("the average-flow engine agrees with the reference", () => {
   });
 });
 
+// Runs differ a lot there, so this only asks to be where they are.
+describe("close to its limit the engine is where the runs are", () => {
+  it.each([
+    ["98%, one worker", single(98, { latencyMs: 10 })],
+    ["98%, ten workers", single(98, { latencyMs: 100 })],
+    ["100%, one worker", single(100, { latencyMs: 10 })],
+    ["100%, ten workers", single(100, { latencyMs: 100 })],
+  ])("%s", (_, input) => {
+    const { latency } = flow(input);
+    const runs = [1, 2, 3, 4, 5, 6].map((seed) => simulateRequests(resolveGraph(input), { seconds: SECONDS, seed }));
+    for (const key of ["p50", "p95"] as const) {
+      const times = runs.map((run) => run[key]);
+      expect(latency![key]).toBeGreaterThan(Math.min(...times));
+      expect(latency![key]).toBeLessThan(Math.max(...times));
+    }
+  });
+});
+
 type Part = [id: string, overrides: Record<string, number>];
 
 // Everything has plenty of room, so only the paths make a difference.
