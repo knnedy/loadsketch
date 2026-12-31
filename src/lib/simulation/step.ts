@@ -493,7 +493,7 @@ function endings(
         ? ZERO
         : sum(
             exponential(node.latencyMs),
-            full || lineMs > forWorker.mean ? constant(lineMs) : forWorker,
+            full || (lineMs > 0 && lineMs >= forWorker.mean * FULL) ? constant(lineMs) : forWorker,
           );
     owns.set(id, own.mean);
     holds.set(id, (node.latencyMs + (1 - pass.hits) * latencyOf(calls).mean) / 1000);

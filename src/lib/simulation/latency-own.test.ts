@@ -57,6 +57,20 @@ describe("own latency", () => {
     near(frame.nodes.client.latencyMs, 28.333333333);
   });
 
+  it("is about the same for everyone in a short line that is full", () => {
+    const input: GraphInput = {
+      nodes: [
+        { id: "client", preset: "client", overrides: { rps: 150 } },
+        { id: "api", preset: "compute", overrides: { capacity: 100, latencyMs: 100, buffer: 20 } },
+      ],
+      edges: [edge("client", "api")],
+    };
+    const { latencyMs, latencyVariance } = run(input, 100).nodes.api;
+    near(latencyMs, 300);
+    // Only the work itself differs, not the 200 ms in the line.
+    near(latencyVariance, 100 ** 2);
+  });
+
   it("includes the wait in a buffer", () => {
     // After ten ticks a database at 80 req/s against 40 req/s holds 40
     // requests, which is 1 s of waiting on top of the 5 ms of service.
