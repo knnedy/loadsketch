@@ -123,8 +123,30 @@ function createActions(
     const larger = around(system);
     return larger.zoom > all.zoom * WORTH_MOVING ? larger : all;
   };
+
+  // On its way somewhere, the view counts as being there already. What is seen
+  // halfway is no place to come back to.
+  let heading: { view: Viewport; until: number } | null = null;
+  const headFor = (view: Viewport) => {
+    // Only counts when the view never gets there, because someone moved it.
+    return (heading = { view, until: performance.now() + 1000 });
+  };
+  const destination = () =>
+    heading && performance.now() < heading.until ? heading.view : flow.getViewport();
+  const glide = async (view: Viewport, duration = calmly()) => {
+    const to = headFor(view);
+    await flow.setViewport(view, { duration });
+    if (heading === to) heading = null;
+    return true;
+  };
+
+  const zoom = (closer: () => Promise<boolean>) => {
+    heading = null;
+    void closer();
+  };
+
   const isAt = (view: Viewport | null) => {
-    const now = flow.getViewport();
+    const now = destination();
     return (
       !!view &&
       Math.abs(view.zoom - now.zoom) < 0.01 &&
@@ -142,7 +164,7 @@ function createActions(
     // Waits for React Flow to measure what was just added.
     setTimeout(() => {
       const view = wholeView(beside(), notes);
-      if (view) void flow.setViewport(view, { duration: calmly() });
+      if (view) void glide(view);
     }, 60);
   };
 
@@ -156,7 +178,7 @@ function createActions(
     const first = parts.reduce((a, b) => (b.x < a.x ? b : a));
     const size = { width: pane.clientWidth, height: pane.clientHeight };
     const view = startView(flow.getNodesBounds(tested(flow.getNodes())), first, size);
-    void flow.setViewport(view, { duration: moving ? calmly() : 0 });
+    void glide(view, moving ? calmly() : 0);
   };
   const tooSmall = () => {
     return phone() && (wholeView()?.zoom ?? 1) < READABLE;
@@ -179,7 +201,7 @@ function createActions(
     if (!pane || !ids.length) return;
     const { clientWidth: width, clientHeight: height } = pane;
     const view = getViewportForBounds(flow.getNodesBounds(ids), width, height, FIT.minZoom, CLOSE, padding());
-    void flow.setViewport(view, { duration: calmly() });
+    void glide(view);
   };
 
   // Puts what is selected in the middle of what a sheet leaves free.
@@ -196,7 +218,7 @@ function createActions(
       // More above, for the bar on a selection and the headline of a run.
       { x: "16px", top: topology().running ? "124px" : "68px", bottom: "20px" },
     );
-    return flow.setViewport(view, { duration: calmly() });
+    return glide(view);
   };
 
   // Moves the view only when the item can't be seen, and no further than it
@@ -224,15 +246,13 @@ function createActions(
       : into(y * at.zoom + at.y, height * at.zoom, pane.clientHeight - BAR, 72);
     if (!right && !down) return;
     if (at.zoom < 0.6 && !sideways) {
+      heading = null;
       return flow.setCenter(x + width / 2, y + height / 2, {
         zoom: 0.6,
         duration: calmly(),
       });
     }
-    return flow.setViewport(
-      { x: at.x + right, y: at.y + down, zoom: at.zoom },
-      { duration: calmly() },
-    );
+    return glide({ x: at.x + right, y: at.y + down, zoom: at.zoom });
   };
 
   // The results cover part of the canvas. If the whole diagram was in view it
@@ -243,7 +263,10 @@ function createActions(
     change();
     const next = whole && wholeView();
     // Better covered than too small to read.
-    if (next && next.zoom >= Math.min(READABLE, flow.getZoom())) showAll();
+    if (next && next.zoom >= Math.min(READABLE, destination().zoom)) {
+      headFor(next);
+      showAll();
+    }
   };
 
   // Settings opened in a run, with the results on the other side. False when
@@ -252,13 +275,14 @@ function createActions(
     const pane = paneOf();
     const open = beside();
     if (!pane || !topology().running || !open.right) return false;
-    const whole = isWhole({ ...open, right: 0 });
+    // Opened right after the results, it may be making room for both already.
+    const whole = isWhole({ ...open, right: 0 }) || isWhole(open);
     // Two panels leave too little of the design, so the results become a line.
     if (open.left) topology().setShowRun(false);
     if (!whole) return false;
     const next = wholeView();
     if (!next || next.zoom < READABLE) return false;
-    return flow.setViewport(next, { duration: calmly() });
+    return glide(next);
   };
 
   // They closed again, and the diagram is still where it made room for them.
@@ -338,8 +362,8 @@ function createActions(
     }),
     arrangements: () => arrangementsFor(toArrange()),
     arrange: (how: Arrangement) => topology().moveNodes(arrange(toArrange(), how)),
-    zoomIn: () => void flow.zoomIn(),
-    zoomOut: () => void flow.zoomOut(),
+    zoomIn: () => zoom(flow.zoomIn),
+    zoomOut: () => zoom(flow.zoomOut),
     showChosen,
     edit,
     select,
@@ -348,6 +372,8 @@ function createActions(
     revealAbove,
     fitBetween,
     fitAgain,
+    destination,
+    glide,
     showAll: () => showAll(true),
     showStart: () => showStart(),
     showTested: showNewDesign,

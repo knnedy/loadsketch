@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useReactFlow, type Viewport } from "@xyflow/react";
+import type { Viewport } from "@xyflow/react";
 import { useDiagram } from "@/features/diagram/diagram-actions";
 import {
   useTopologyStore,
@@ -9,7 +9,7 @@ import {
 } from "@/features/diagram/store/topology-provider";
 
 const same = (a: Viewport, b: Viewport) =>
-  a.x === b.x && a.y === b.y && a.zoom === b.zoom;
+  Math.hypot(a.x - b.x, a.y - b.y) < 0.5 && Math.abs(a.zoom - b.zoom) < 0.001;
 
 // How much of the canvas the settings cover from below, on a narrow window.
 const covered = () =>
@@ -21,9 +21,8 @@ const covered = () =>
 // it, or in a run to fit everything, and back when they close, unless someone
 // moved it in between.
 export function useSettingsView(open: boolean) {
-  const { reveal, revealAbove, fitBetween, fitAgain } = useDiagram();
+  const { reveal, revealAbove, fitBetween, fitAgain, destination, glide } = useDiagram();
   const store = useTopologyStoreApi();
-  const { getViewport, setViewport } = useReactFlow();
   const after = useRef<Viewport | null>(null);
   // Above a sheet there is only room for what is selected now.
   const chosen = useTopologyStore((s) =>
@@ -32,7 +31,7 @@ export function useSettingsView(open: boolean) {
 
   useEffect(() => {
     if (!open) return;
-    const before = getViewport();
+    const before = destination();
     let started = false;
     after.current = null;
 
@@ -49,7 +48,7 @@ export function useSettingsView(open: boolean) {
       started = true;
       if (covered()) return;
       await makeRoom();
-      after.current = getViewport();
+      after.current = destination();
     }, 60);
 
     return () => {
@@ -57,11 +56,11 @@ export function useSettingsView(open: boolean) {
       if (!started) return;
       if (fitAgain()) return;
       // Closed on the way there, or while nobody had moved it since.
-      if (!after.current || same(after.current, getViewport())) {
-        setViewport(before, { duration: 200 });
+      if (!after.current || same(after.current, destination())) {
+        void glide(before);
       }
     };
-  }, [open, reveal, fitBetween, fitAgain, store, getViewport, setViewport]);
+  }, [open, reveal, fitBetween, fitAgain, destination, glide, store]);
 
   useEffect(() => {
     if (!open || !chosen) return;
@@ -72,8 +71,8 @@ export function useSettingsView(open: boolean) {
       store.getState().setShowRun(false);
       after.current = null;
       await revealAbove(height);
-      after.current = getViewport();
+      after.current = destination();
     }, 70);
     return () => clearTimeout(settle);
-  }, [open, chosen, revealAbove, store, getViewport]);
+  }, [open, chosen, revealAbove, store, destination]);
 }
