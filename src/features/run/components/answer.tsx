@@ -71,7 +71,7 @@ function limitText(limits: Limit[], nameOf: (id: string) => string) {
 
 // What the run shows, in one sentence, and the next step.
 export function useAnswer(): Reply {
-  const { problem, calm } = useRun((s) => s.findings);
+  const { problem, lasting, calm } = useRun((s) => s.findings);
   const readiness = useRun((s) => s.readiness);
   const summary = useRun((s) => s.run.summary);
   const pending = useRun((s) => s.pending);
@@ -176,16 +176,20 @@ export function useAnswer(): Reply {
     };
   }
   let next: Action | null = null;
-  const change = problem?.fix;
+  // What started it has passed, so taking that away says nothing about the design.
+  const change = lasting
+    ? outages.length ? null : ({ kind: "grow", id: lasting.id } as const)
+    : problem?.fix;
+  const shown = lasting ?? problem;
   const slowed = outages.some(({ id, slow }) => slow && id === change?.id);
   if (problem && change?.kind === "grow" && !readOnly) {
-    next = { label: "Find the right size", run: () => {}, grow: { id: change.id, watch: problem.id } };
+    next = { label: "Find the right size", run: () => {}, grow: { id: change.id, watch: lasting?.id ?? problem.id } };
   } else if (change?.kind === "revive") {
     next = { label: slowed ? "Back to full speed" : "Bring it back", run: () => bringBack(change.id) };
   }
-  let other: Action | null = problem && {
+  let other: Action | null = shown && {
     label: "Show me",
-    run: () => goTo({ kind: "node", id: problem.id }, problem.second),
+    run: () => goTo({ kind: "node", id: shown.id }, shown.second),
   };
   // A set error rate is not something more room would change.
   if (!next && summary.generated > 0 && (!problem || problem.cause === "errors")) {
@@ -201,10 +205,10 @@ export function useAnswer(): Reply {
   }
   return {
     tone: problem ? (problem.covered ? "warm" : "hot") : summary.generated > 0 ? "ok" : "warm",
-    title: problem?.title ?? calm.title,
+    title: shown?.title ?? calm.title,
     why:
       message?.text ??
-      problem?.why ??
+      shown?.why ??
       calm.why,
     next,
     other,

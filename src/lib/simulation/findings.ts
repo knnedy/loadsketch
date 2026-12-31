@@ -1,6 +1,7 @@
 import { cacheAt, missingCache } from "./cache";
 import { idleCopies, partLeft } from "./copies";
 import { byPlaces } from "./hold";
+import { lastingIn, type Lasting } from "./lasting";
 import { asIn, timesSlower } from "./slow";
 import { behindIn, calmOf, leftText, type Calm } from "./verdict";
 import { mostCopies, scales } from "@/lib/simulation/autoscale";
@@ -44,6 +45,8 @@ export interface Note {
 
 export interface Findings {
   problem: Problem | null;
+  // What stays overloaded after the spike or outage that started it.
+  lasting: Lasting | null;
   // What to say when nothing went wrong.
   calm: Calm;
   // Everything else that failed, waited or came close, worst first.
@@ -445,7 +448,7 @@ function refilled(config: SimNode, frames: Frame[]) {
 // Turns a finished run into what a person needs to know, worst first.
 export function findingsOf(run: Run, names: Map<string, string>): Findings {
   const { summary, frames, graph } = run;
-  if (!summary) return { problem: null, calm: NOTHING, notes: [], growth: null, answered: 1, lost: 0 };
+  if (!summary) return { problem: null, lasting: null, calm: NOTHING, notes: [], growth: null, answered: 1, lost: 0 };
 
   const configOf = new Map(graph.nodes.map((node) => [node.id, node]));
   const name = (id: string) => names.get(id) ?? id;
@@ -648,6 +651,7 @@ export function findingsOf(run: Run, names: Map<string, string>): Findings {
     : told;
   return {
     problem,
+    lasting: lastingIn(run, name),
     calm: calmOf(run, name),
     notes: notes.filter(({ target, text }) => problem?.cause !== "behind" || target.id !== problem.id || !text.startsWith("Up to")),
     growth,

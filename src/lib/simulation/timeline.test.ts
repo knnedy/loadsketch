@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Findings } from "./findings";
 import { timelineOf } from "./timeline";
 
-const quiet: Findings = { problem: null, calm: { title: "", why: "" }, notes: [], growth: null, answered: 1, lost: 0 };
+const quiet: Findings = { problem: null, lasting: null, calm: { title: "", why: "" }, notes: [], growth: null, answered: 1, lost: 0 };
 const names: Record<string, string> = { api: "API", db: "PostgreSQL" };
 const tell = (findings: Partial<Findings>, load: Parameters<typeof timelineOf>[1] = { kind: "constant" }) =>
   timelineOf({ ...quiet, ...findings }, load, 300, (id) => names[id]);
@@ -26,6 +26,15 @@ describe("what happened, in order", () => {
       [66, "PostgreSQL runs out of room", undefined],
       [70, "API", "Refused 2K"],
       [120, "Traffic is back to normal", undefined],
+    ]);
+  });
+
+  it("says what is still overloaded, after what started it is over", () => {
+    const lasting = { id: "db", second: 150, title: "", because: "Failed requests keep being tried again.", why: "" };
+    const moments = tell({ problem, lasting }, { kind: "spike", startS: 60, durationS: 60, factor: 3 });
+    expect(moments.map(({ second, title, text }) => [second, title, text]).slice(2)).toEqual([
+      [120, "Traffic is back to normal", undefined],
+      [150, "PostgreSQL is still overloaded", "Failed requests keep being tried again."],
     ]);
   });
 

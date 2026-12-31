@@ -93,6 +93,9 @@ export const ComponentEdge = memo(function ComponentEdge({
   const between = sourcePosition === "right" && targetPosition === "left" ? targetX - sourceX : 0;
   const maxWidth = between > 0 ? Math.max(between - LABEL.margin * 2, LABEL.least[detail === "simple" ? "simple" : "other"]) : undefined;
 
+  // Narrower sides leave room for a rate like +13.1K/s on one line.
+  const tight = retrying && maxWidth !== undefined && maxWidth < 70;
+
   const chip = [
     data?.label,
     (share < 0.995 || now?.part !== undefined) &&
@@ -139,7 +142,7 @@ export const ComponentEdge = memo(function ComponentEdge({
               zIndex: hover || selected ? 10 : 0,
             }}>
             {chip.length > 0 && (
-              <span className="rounded-md border border-border bg-card px-1.5 py-0.5 font-medium">
+              <span className={`rounded-md border border-border bg-card py-0.5 font-medium ${tight ? "px-0.5 tracking-tight" : "px-1.5"}`}>
                 <span className={hover || selected ? "" : "line-clamp-3"}>{chip.join("\u00a0· ")}</span>
               </span>
             )}

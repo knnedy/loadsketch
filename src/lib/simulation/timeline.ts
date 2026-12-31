@@ -34,12 +34,16 @@ const untimed = (text: string, second: number) => text.replace(new RegExp(`,? (a
 // Everything a run has to tell, in the order it happened. At the same
 // second, what caused it comes first.
 export function timelineOf(findings: Findings, load: LoadProfile, seconds: number, nameOf: (id: string) => string): Moment[] {
-  const { problem, notes, growth } = findings;
+  const { problem, lasting, notes, growth } = findings;
   const moments = trafficMoments(load, seconds);
   const told = growth?.steps.some(({ second, tone }) => growth.id === problem?.id && second === problem.second && tone === "hot");
   if (problem && !told) {
     const { id, second, title, covered } = problem;
     moments.push({ second, title: untimed(title, second), tone: covered ? "warm" : "hot", target: { kind: "node", id } });
+  }
+  if (lasting) {
+    const { id, second, because } = lasting;
+    moments.push({ second, title: `${nameOf(id)} is still overloaded`, text: because, tone: "hot", target: { kind: "node", id } });
   }
   for (const { second, text, tone } of growth?.steps ?? []) {
     moments.push({ second, title: nameOf(growth!.id), text, tone, target: { kind: "node", id: growth!.id } });
