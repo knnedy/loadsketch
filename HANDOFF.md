@@ -265,7 +265,8 @@ Every issue found goes in the stage that will fix it. Details are in
   Firefox and WebKit, on GitHub
 - [x] Titles, descriptions, preview picture, sitemap and robots. What they say is in `src/lib/site.ts`
 - [x] The first CI run on GitHub found mistakes in the tests, and one in the app: the view didn't always
-  come back when settings opened while it was moving (`glide` in `diagram-actions.tsx`)
+  come back when settings opened while it was moving (`glide` in `diagram-actions.tsx`). A slow
+  phone could also open a design too small to read (`OpenSmall` in `view-switch.tsx`)
 - [x] One slow test of the limits has its own time limit of 90 seconds
 - [x] The database connection is set up for many short-lived servers (`src/server/db/index.ts`)
 - [x] Sign-in attempts were counted in memory, so each server on Vercel would count alone. They are in

@@ -36,7 +36,7 @@ import { Dots } from "./dots";
 import { EmptyCanvas } from "./empty-canvas";
 import { Finder } from "./finder";
 import { QuickBar } from "./quick-bar";
-import { ViewSwitch } from "./view-switch";
+import { OpenSmall, ViewSwitch } from "./view-switch";
 import { ZoomBar } from "./zoom-bar";
 
 const nodeTypes = {
@@ -63,7 +63,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
   const showMiniMap = useTopologyStore((s) => s.showMiniMap);
   const snapToGrid = useTopologyStore((s) => s.snapToGrid);
   const { guides, handleNodesChange, clearGuides } = useAlignmentGuides();
-  const { select, addComponent, openSmall } = useDiagram();
+  const { select, addComponent } = useDiagram();
   const { testDesignOf } = useDesigns();
   const { screenToFlowPosition } = useReactFlow();
   const drag = useDrag({ copies: !inPage });
@@ -188,7 +188,6 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
             maxZoom={2}
             fitView
             fitViewOptions={FIT}
-            onInit={() => !inPage && openSmall()}
             className={`bg-(--canvas)! ${inPage ? "in-page" : ""}`}>
             <Dots />
             {showMiniMap && (
@@ -208,6 +207,7 @@ export function Canvas({ inPage = false }: { inPage?: boolean }) {
         </EdgeRoutesProvider>
         {nodes.length === 0 && !inPage && <EmptyCanvas />}
         {!inPage && <ZoomBar />}
+        {!inPage && <OpenSmall />}
         {!inPage && <ViewSwitch />}
         {!inPage && <Finder />}
       </ContextMenu.Trigger>

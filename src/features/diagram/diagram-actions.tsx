@@ -145,8 +145,7 @@ function createActions(
     void closer();
   };
 
-  const isAt = (view: Viewport | null) => {
-    const now = destination();
+  const isAt = (view: Viewport | null, now: Viewport) => {
     return (
       !!view &&
       Math.abs(view.zoom - now.zoom) < 0.01 &&
@@ -154,10 +153,10 @@ function createActions(
     );
   };
 
-  const isWhole = (open = beside()) =>
+  const isWhole = (open = beside(), now = destination()) =>
     // A suggestion can have come or gone since.
     [0, 1, 2].some((lines) =>
-      [true, false].some((notes) => isAt(wholeView(open, notes, lines))),
+      [true, false].some((notes) => isAt(wholeView(open, notes, lines), now)),
     );
 
   const showAll = (notes?: boolean) => {
@@ -379,7 +378,8 @@ function createActions(
     showTested: showNewDesign,
     // Everywhere else a diagram opens whole.
     openSmall: () => tooSmall() && showStart(false),
-    isWhole: () => isWhole(),
+    // What is on screen now, not where it is going.
+    isWhole: () => isWhole(beside(), flow.getViewport()),
     toggleRun: () => {
       keepWhole(() => store.setState((s) => ({ running: !s.running, showRun: false, library: null })));
       // One of several designs, so the view goes to that one.
